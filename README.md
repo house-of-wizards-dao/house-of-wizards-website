@@ -43,6 +43,16 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+### Static responsive images
+
+The Next.js configuration generates static image variants during development startup and production builds, including direct `next build` commands. It does not run during production server startup or image requests. The script makes WebP sizes for still images in `public/img`, without enlarging the originals. Animations and prison game textures retain their source files. Run `pnpm images:generate` after adding or changing an image while the development server is running.
+
+Generated files live in ignored `public/images/generated/`. The small, versioned `src/lib/images/static-manifest.json` maps source paths to those files; include its changes alongside image edits. Existing outputs are reused, and source or encoder changes produce new filenames. Widths and encoding quality are configured in `src/config/image-sizes.json`.
+
+The custom Next.js image loader selects these static files for responsive `srcset` URLs. They are served with immutable cache headers; there is no request-time image transformation or Vercel Image Optimization endpoint. External tweet and NFT images are served directly from their providers. CMS artwork uploads already create stored thumbnail and web versions when uploaded.
+
+Run `pnpm images:test` to check generation, animation preservation, sizing, and cache reuse.
+
 ### Forgotten Prison local mainnet fork
 
 Install Foundry (`anvil` and `forge`) alongside the dependencies above, then run:

@@ -12,9 +12,12 @@ const components: TwitterComponents = {
       fill
       sizes="(max-width: 640px) calc(100vw - 4rem), (max-width: 1024px) 50vw, 420px"
       loading="lazy"
+      unoptimized
     />
   ),
-  AvatarImg: (props) => <Image {...props} alt={props.alt} loading="lazy" />,
+  AvatarImg: (props) => (
+    <Image {...props} alt={props.alt} loading="lazy" unoptimized />
+  ),
 };
 
 /** Tweet data arrives from the server; offscreen media is lazy and responsive. */

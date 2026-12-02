@@ -1,6 +1,11 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
+const { deviceSizes, imageSizes } = require("./src/config/image-sizes.json");
+const {
+  PHASE_DEVELOPMENT_SERVER,
+  PHASE_PRODUCTION_BUILD,
+} = require("next/constants");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -12,33 +17,24 @@ const nextConfig = {
     webpackMemoryOptimizations: true,
   },
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "pbs.twimg.com", pathname: "/media/**" },
+    // Responsive URLs point to files generated before the build, never an optimizer.
+    loader: "custom",
+    loaderFile: "./src/lib/images/static-loader.ts",
+    deviceSizes,
+    imageSizes,
+  },
+  async headers() {
+    return [
       {
-        protocol: "https",
-        hostname: "pbs.twimg.com",
-        pathname: "/profile_images/**",
+        source: "/images/generated/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
       },
-      {
-        protocol: "https",
-        hostname: "nfts.forgottenrunes.com",
-        pathname: "/ipfs/**",
-      },
-      {
-        protocol: "https",
-        hostname: "portal.forgottenrunes.com",
-        pathname: "/api/**",
-      },
-      {
-        protocol: "https",
-        hostname: "nftz.forgottenrunes.com",
-        pathname: "/**",
-      },
-      { protocol: "https", hostname: "i.seadn.io", pathname: "/**" },
-      { protocol: "https", hostname: "i2c.seadn.io", pathname: "/**" },
-    ],
-    formats: ["image/webp"],
-    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    ];
   },
   async rewrites() {
     return [
@@ -74,4 +70,11 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default async (phase) => {
+  if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_BUILD) {
+    const { generateStaticImages } =
+      await import("./scripts/generate-static-images.mjs");
+    await generateStaticImages();
+  }
+  return nextConfig;
+};

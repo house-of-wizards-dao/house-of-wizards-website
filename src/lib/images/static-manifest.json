@@ -1,0 +1,1304 @@
+{
+  "/img/banner.png": {
+    "hash": "508a60ea68e1561711f7",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920
+    ]
+  },
+  "/img/blog/daniela.webp": {
+    "hash": "663690687cc5703153f3",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1440
+    ]
+  },
+  "/img/blog/ilias.jpeg": {
+    "hash": "12c5ba806eea9915d688",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1371
+    ]
+  },
+  "/img/blog/javierece.jpg": {
+    "hash": "ff9b0625b0da6feed929",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1440
+    ]
+  },
+  "/img/blog/jesberart.jpeg": {
+    "hash": "07677d690405f6fe2287",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1440
+    ]
+  },
+  "/img/blog/marcofine.jpeg": {
+    "hash": "3bfba04eecb2e24e2fec",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920,
+      2048
+    ]
+  },
+  "/img/blog/maudo.webp": {
+    "hash": "85743bec0614e4ab9768",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1440
+    ]
+  },
+  "/img/blog/oropez.jpg": {
+    "hash": "723b9a144c90dc427569",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1440
+    ]
+  },
+  "/img/blog/sophie.jpg": {
+    "hash": "eea04bc449ba72948ffd",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1440
+    ]
+  },
+  "/img/blog/verito.jpg": {
+    "hash": "85e387991a0d7a24cbfb",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1440
+    ]
+  },
+  "/img/brekk.png": {
+    "hash": "6a6f376600c2e5c3e7bc",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920,
+      2048,
+      3840
+    ]
+  },
+  "/img/council/bambam.png": {
+    "hash": "3200dfc1cbc879c60efb",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/bridge.png": {
+    "hash": "dfaf4f09d50dd38c8d20",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/dfi.png": {
+    "hash": "128611fdb452eb7f2809",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/dotta.png": {
+    "hash": "08c091ec379c2b878d59",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/dragonfetus.png": {
+    "hash": "bd31caa9b1277a04a538",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/head_Artis.png": {
+    "hash": "a39855dd136991acfa5c",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Carly.png": {
+    "hash": "7f0426f7e8e1f49671cc",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Chookie.png": {
+    "hash": "65a789f913406dda3ac6",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Eyebol.png": {
+    "hash": "cc0b4969656fa5d433e2",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Jack.png": {
+    "hash": "a997bc19669520021df1",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Marlow.png": {
+    "hash": "d637b99402d72be3a0a3",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Pino.png": {
+    "hash": "34156a0d47ba62133e9d",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Ratko.png": {
+    "hash": "dc8e66222ee4954ca1a2",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Wizzy_purple.png": {
+    "hash": "d00589feaf600f6a87f4",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/head_Woomba.png": {
+    "hash": "c9096aa1760ddb91f54f",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/council/jitcy.png": {
+    "hash": "df989418e1533c14380f",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/madotsuki.png": {
+    "hash": "e421383fa1fd2ec9770d",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/meeple.png": {
+    "hash": "448497b417f4833bb9ce",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/meph.png": {
+    "hash": "6434a5c1363230d67558",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/R Y F.png": {
+    "hash": "4f082a3934925d979860",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/r3ptar.png": {
+    "hash": "30ba57e5c6fd080d36e2",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/reptar.png": {
+    "hash": "89a5c165e63b2b9d53ae",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/sharkchild.png": {
+    "hash": "35b119e4c68abc42835a",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/sharon.png": {
+    "hash": "6afbeec3af0a70c3cce1",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/Slickchick.png": {
+    "hash": "9823b768f64ecd83503d",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/tv.png": {
+    "hash": "876063c9e5fa9b674cb5",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/council/wazir.png": {
+    "hash": "15a8a69daa414a86068c",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/cultcontent.png": {
+    "hash": "b18357c7c94558653185",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1133
+    ]
+  },
+  "/img/dao.jpg": {
+    "hash": "3debf3810bc7f3202c56",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1638
+    ]
+  },
+  "/img/forgotten-prison/dread-tower.webp": {
+    "hash": "c91bba55b67be5d59797",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      720
+    ]
+  },
+  "/img/forgotten-prison/stank-death-guard.webp": {
+    "hash": "fa53efa0c26451309084",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      480
+    ]
+  },
+  "/img/gaming-hub/breadventure.webp": {
+    "hash": "7d50b3c304905f1e7715",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1400
+    ]
+  },
+  "/img/gaming-hub/demiurge.webp": {
+    "hash": "65cd7b743c21a53dab64",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1400
+    ]
+  },
+  "/img/gaming-hub/forgotten-runiverse.webp": {
+    "hash": "4de0953d47e9c0f71808",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1281
+    ]
+  },
+  "/img/gaming-hub/ichor-and-ashes.webp": {
+    "hash": "455f6b484277cb985267",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1400
+    ]
+  },
+  "/img/gaming-hub/rebel-shadows.webp": {
+    "hash": "31bd5f781cc065c54025",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1400
+    ]
+  },
+  "/img/gaming-hub/runes-tcg.webp": {
+    "hash": "3d3fb97b4ac28f057022",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      604
+    ]
+  },
+  "/img/gaming-hub/shucks-pumpkin-panic.webp": {
+    "hash": "d7c2cfc7052f0c790149",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1280
+    ]
+  },
+  "/img/logo-black.png": {
+    "hash": "35f7f5abae9e56043a7d",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1431
+    ]
+  },
+  "/img/logo-white.png": {
+    "hash": "662cd46fff43779d9266",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1406
+    ]
+  },
+  "/img/logo.png": {
+    "hash": "3af120ec27fe3ddc20ea",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1464
+    ]
+  },
+  "/img/merlin_last_supper.png": {
+    "hash": "084f2625c3a6f43a83f3",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1600
+    ]
+  },
+  "/img/ministry_art.png": {
+    "hash": "c00a19c237ecb038272c",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      328
+    ]
+  },
+  "/img/talent/Artis Rock.png": {
+    "hash": "0ef9528d922cf7033d88",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920,
+      2048,
+      2400
+    ]
+  },
+  "/img/talent/Aufek.png": {
+    "hash": "da79612c6fdbeee843ff",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/Beaver0.png": {
+    "hash": "ebbbf69c2334b63a2bdf",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      317
+    ]
+  },
+  "/img/talent/Cosmic Nightjar.png": {
+    "hash": "bd671b982b8842c6fcc9",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      962
+    ]
+  },
+  "/img/talent/Critikal.png": {
+    "hash": "4abbc276c10e724d417f",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      376
+    ]
+  },
+  "/img/talent/Dalawho.png": {
+    "hash": "d6cae180e8ff8ae88f64",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      480
+    ]
+  },
+  "/img/talent/Derek the Sphinx.png": {
+    "hash": "6e04973b4c78ca02390c",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      181
+    ]
+  },
+  "/img/talent/DoubleR.png": {
+    "hash": "abda7d959b7e8cbdb75a",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/Dr. Slurp.png": {
+    "hash": "4518bc9ee99dcc34deb3",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128
+    ]
+  },
+  "/img/talent/Dragonfetus.png": {
+    "hash": "7178c6a871bc013a1e16",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1000
+    ]
+  },
+  "/img/talent/Fabula.png": {
+    "hash": "5dc833607a9b02717323",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/Fan.png": {
+    "hash": "1eb7f4329491f571f6b4",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/fantasyfuturegyal.png": {
+    "hash": "a512dac88c38fb5a7b2d",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      480
+    ]
+  },
+  "/img/talent/feckless.png": {
+    "hash": "0231edc2c56b7545e2c4",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920,
+      2048,
+      3840
+    ]
+  },
+  "/img/talent/Grayling.png": {
+    "hash": "67f1bb9d1b9b39f659ab",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/JPOneSix.png": {
+    "hash": "56781587dbaa9e77f58a",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/Kel.png": {
+    "hash": "b8960fb354f2bee69f65",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      200
+    ]
+  },
+  "/img/talent/Lehnwa.png": {
+    "hash": "8f58d3bcb94f8c173d0a",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1803
+    ]
+  },
+  "/img/talent/Leif Dojang.png": {
+    "hash": "f17911e12d448c239231",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      512
+    ]
+  },
+  "/img/talent/link0x.png": {
+    "hash": "0b8d9f4b30e1f624e9c8",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      480
+    ]
+  },
+  "/img/talent/Mafriends.png": {
+    "hash": "49b15d5091eb423bef7e",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920,
+      2048,
+      3840
+    ]
+  },
+  "/img/talent/MeepleDad.png": {
+    "hash": "efaed12984d5359584c5",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      500
+    ]
+  },
+  "/img/talent/Meph.jpeg": {
+    "hash": "e57b25954262539b38e1",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      460
+    ]
+  },
+  "/img/talent/MewnCat.png": {
+    "hash": "5e69f18b5881a2ff474a",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/niftyminer.png": {
+    "hash": "cbec4d3d7dfdd9a429e7",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      460
+    ]
+  },
+  "/img/talent/PHLERP.png": {
+    "hash": "f70ec6e6793e202eae77",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      500
+    ]
+  },
+  "/img/talent/pleasures.png": {
+    "hash": "8197cccefe264be457c0",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      307
+    ]
+  },
+  "/img/talent/Purples.png": {
+    "hash": "9757e09d303d68c3bcc8",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      175
+    ]
+  },
+  "/img/talent/pva.png": {
+    "hash": "4a1944935af00bc386e3",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/RamiWrites.png": {
+    "hash": "ef66b7fa025ec7db0877",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/sami kitty.png": {
+    "hash": "9e8b6b3276be0f226c73",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      480
+    ]
+  },
+  "/img/talent/smolprotecc.png": {
+    "hash": "f08df32ecbbb792e84e0",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/swiftpaw.png": {
+    "hash": "e85f78a0670b881f8b72",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/Tad.png": {
+    "hash": "946af9270432548e2675",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/Tania del Rio.png": {
+    "hash": "b71040fcaa22a992abd7",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      580
+    ]
+  },
+  "/img/talent/taxil.png": {
+    "hash": "9db5434ad5214a00a400",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/talent/The Atelier of Ozzz.jpeg": {
+    "hash": "96eb98b122fd6fdf4122",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920,
+      2048,
+      2169
+    ]
+  },
+  "/img/talent/TV.png": {
+    "hash": "876063c9e5fa9b674cb5",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      250
+    ]
+  },
+  "/img/talent/youngwhizzie.png": {
+    "hash": "4017b73d9d38bc3813f5",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      400
+    ]
+  },
+  "/img/wizard-grid.png": {
+    "hash": "8ab5764f2f811c1930af",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      791
+    ]
+  }
+}

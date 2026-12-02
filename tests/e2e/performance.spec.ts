@@ -9,12 +9,18 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/lore", (route) => route.fulfill({ json: [] }));
 });
 
-test("home renders responsive images and opens the wallet on the first click", async ({
+test("home serves prebuilt responsive images and opens the wallet on the first click", async ({
   page,
   isMobile,
 }) => {
   const errors: string[] = [];
+  const imageOptimizationRequests: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/_next/image") {
+      imageOptimizationRequests.push(request.url());
+    }
+  });
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Cult Content Chronicle" }),
@@ -24,9 +30,28 @@ test("home renders responsive images and opens the wallet on the first click", a
     true,
   );
   const hero = page.getByAltText("House of Wizards Banner");
+  const heroSrc = await hero.evaluate(
+    (image) => (image as HTMLImageElement).currentSrc,
+  );
+  expect(new URL(heroSrc).pathname).toMatch(
+    /\/images\/generated\/[a-f0-9]+-\d+\.webp$/,
+  );
+  await expect(hero).toHaveAttribute("srcset", /640\.webp 640w/);
+  const heroResponse = await page.request.get(heroSrc);
+  expect(heroResponse.ok()).toBe(true);
+  expect(heroResponse.headers()["content-type"]).toContain("image/webp");
+  expect(heroResponse.headers()["cache-control"]).toContain("immutable");
+  expect((await heroResponse.body()).length).toBeLessThan(350_000);
   expect(
-    await hero.evaluate((image) => (image as HTMLImageElement).currentSrc),
-  ).toContain("/_next/image?");
+    (
+      await page.request.get(
+        "/_next/image?url=%2Fimg%2Fmerlin_last_supper.png&w=640&q=75",
+      )
+    ).status(),
+  ).toBe(404);
+  expect(
+    await hero.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+  ).toBeGreaterThan(0);
   if (isMobile) {
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await expect(
@@ -49,6 +74,7 @@ test("home renders responsive images and opens the wallet on the first click", a
     page.getByRole("dialog").filter({ hasText: "Connect a Wallet" }),
   ).toBeVisible();
   expect(errors).toEqual([]);
+  expect(imageOptimizationRequests).toEqual([]);
 });
 
 test("marketplace paginates and filters without shipping the character database", async ({

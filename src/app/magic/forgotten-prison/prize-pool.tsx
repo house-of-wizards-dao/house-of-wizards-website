@@ -27,6 +27,7 @@ export const CharacterPreview = ({
       {prize?.imageUrl ? (
         <Image
           src={prize.imageUrl}
+          unoptimized
           alt={prize.name ?? label}
           width={72}
           height={72}
