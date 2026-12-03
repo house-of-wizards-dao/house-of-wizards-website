@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatEther } from "viem";
 import type { PrisonTarget } from "@/lib/forgotten-prison/bidding";
 import {
   usePrisonIndex,
@@ -35,22 +34,11 @@ export const PrisonHistory = ({ target }: { target: PrisonTarget }) => {
       ) : null}
       {data ? (
         <>
-          <div className="grid grid-cols-2 gap-4 rounded-2xl border border-violet-300/20 bg-violet-300/5 p-6">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-violet-300/65">
-                Prisoners freed
-              </p>
-              <p className="mt-2 text-3xl">{data.finalizedCount}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-violet-300/65">
-                Total winning bids
-              </p>
-              <p className="mt-2 break-all text-2xl sm:text-3xl">
-                {formatEther(BigInt(data.totalWonWei))}{" "}
-                <span className="text-base text-violet-300">ETH</span>
-              </p>
-            </div>
+          <div className="rounded-2xl border border-violet-300/20 bg-violet-300/5 p-6">
+            <p className="text-xs uppercase tracking-wide text-violet-300/65">
+              Prisoners freed
+            </p>
+            <p className="mt-2 text-3xl">{data.finalizedCount}</p>
           </div>
           <IndexFreshness data={data} now={now} />
           {data.history.length ? (
