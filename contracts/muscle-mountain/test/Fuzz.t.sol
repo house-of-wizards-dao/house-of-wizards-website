@@ -60,7 +60,7 @@ contract FuzzTest is MountainTestBase {
     function testFuzz_BatchSizeDoesNotChangeResults(uint256 count, uint256 word, uint256 batch) external {
         count = bound(count, 2, 48);
         batch = bound(batch, 1, 9);
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enterMany(count);
         _close();
         _fulfill(word);
@@ -94,7 +94,7 @@ contract FuzzTest is MountainTestBase {
      *   losers who fall tracks the configured chance.
      */
     function test_MaxSeasonFitsInBlocks() external {
-        _create(2, 1024, _flatOdds(2500));
+        _create(2, _flatOdds(2500));
         _enterMany(1024);
         _close();
         _fulfill(0x5EED);

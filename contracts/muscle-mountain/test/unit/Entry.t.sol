@@ -19,7 +19,7 @@ contract EntryTest is MountainTestBase {
      * @dev Scenario: when a holder safe-transfers a Warrior during sign-up.
      */
     function test_WhenAHolderSafe_transfersAWarriorDuringSign_up() external {
-        uint256 seasonId = _create(2, 1024, _risingOdds());
+        uint256 seasonId = _create(2, _risingOdds());
         _enter(alice, 7);
         MuscleMountain.Entrant memory entrant = mountain.entrantOf(seasonId, 7);
         assertEq(entrant.tokenId, 7);
@@ -27,7 +27,6 @@ contract EntryTest is MountainTestBase {
         assertEq(uint256(entrant.status), uint256(MuscleMountain.EntrantStatus.Entered));
         assertEq(warriors.ownerOf(7), address(mountain));
         assertEq(mountain.custodySeason(7), seasonId);
-        assertTrue(mountain.hasEntered(seasonId, alice));
         assertEq(mountain.entrantCount(seasonId), 1);
     }
 
@@ -38,7 +37,7 @@ contract EntryTest is MountainTestBase {
     function test_RevertWhen_Sign_upIsNotOpen() external {
         _expectEntryRevert(alice, 1, MuscleMountain.SignupNotOpen.selector);
 
-        MuscleMountain.SeasonConfig memory rules = _rules(2, 1024, _risingOdds());
+        MuscleMountain.SeasonConfig memory rules = _rules(2, _risingOdds());
         rules.signupStart = uint64(block.timestamp + 1 days);
         rules.signupEnd = uint64(block.timestamp + 3 days);
         mountain.createSeason(rules);
@@ -53,7 +52,7 @@ contract EntryTest is MountainTestBase {
      * @dev Scenario: when another collection is sent.
      */
     function test_RevertWhen_AnotherCollectionIsSent() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         MockERC721 wizards = new MockERC721();
         wizards.mint(alice, 1);
         vm.prank(alice);
@@ -62,24 +61,38 @@ contract EntryTest is MountainTestBase {
     }
 
     /**
-     * @notice Verify: revert.
-     * @dev Scenario: when a wallet enters a second Warrior.
+     * @notice Verify: accept each one.
+     * @dev Scenario: when a wallet enters several Warriors.
      */
-    function test_RevertWhen_AWalletEntersASecondWarrior() external {
-        _create(2, 1024, _risingOdds());
+    function test_WhenAWalletEntersSeveralWarriors() external {
+        uint256 seasonId = _create(2, _risingOdds());
         _enter(alice, 1);
-        _expectEntryRevert(alice, 2, MuscleMountain.AlreadyEntered.selector);
+        _enter(alice, 2);
+        _enter(alice, 3);
+        assertEq(mountain.entrantCount(seasonId), 3);
+        for (uint256 tokenId = 1; tokenId <= 3; tokenId++) {
+            assertEq(mountain.entrantOf(seasonId, tokenId).owner, alice);
+        }
+
+        vm.prank(alice);
+        mountain.withdraw(2, alice);
+        assertEq(mountain.entrantCount(seasonId), 2);
+        assertEq(mountain.entrantOf(seasonId, 3).owner, alice);
     }
 
     /**
-     * @notice Verify: revert.
-     * @dev Scenario: when the season is full.
+     * @notice Verify: keep accepting entries.
+     * @dev Scenario: when the field grows past a thousand Warriors.
      */
-    function test_RevertWhen_TheSeasonIsFull() external {
-        _create(2, 2, _risingOdds());
-        _enter(alice, 1);
-        _enter(bob, 2);
-        _expectEntryRevert(carol, 3, MuscleMountain.SeasonFull.selector);
+    function test_WhenTheFieldGrowsPastAThousandWarriors() external {
+        uint256 seasonId = _create(2, _risingOdds());
+        _enterMany(1100);
+        assertEq(mountain.entrantCount(seasonId), 1100);
+        _close();
+        MuscleMountain.Season memory season = _season();
+        assertEq(season.bracketSize, 2048);
+        assertEq(season.byes, 948);
+        assertEq(season.totalRounds, 11);
     }
 
     /**
@@ -87,7 +100,7 @@ contract EntryTest is MountainTestBase {
      * @dev Scenario: when an entrant withdraws during sign-up.
      */
     function test_WhenAnEntrantWithdrawsDuringSign_up() external {
-        uint256 seasonId = _create(2, 1024, _risingOdds());
+        uint256 seasonId = _create(2, _risingOdds());
         _enter(alice, 7);
         _enter(bob, 8);
         _enter(carol, 9);
@@ -100,7 +113,6 @@ contract EntryTest is MountainTestBase {
         assertEq(mountain.entrantOf(seasonId, 8).owner, bob);
         assertEq(mountain.entrantOf(seasonId, 9).owner, carol);
         assertEq(mountain.custodySeason(7), 0);
-        assertFalse(mountain.hasEntered(seasonId, alice));
 
         vm.prank(alice);
         warriors.safeTransferFrom(alice, address(mountain), 7);
@@ -113,7 +125,7 @@ contract EntryTest is MountainTestBase {
      * @dev Scenario: when someone else withdraws an entrant's Warrior.
      */
     function test_RevertWhen_SomeoneElseWithdrawsAnEntrantsWarrior() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enter(alice, 7);
         vm.prank(bob);
         vm.expectRevert(MuscleMountain.NotEntrantOwner.selector);
@@ -133,7 +145,7 @@ contract EntryTest is MountainTestBase {
      * @dev Scenario: when a Warrior arrives by plain transfer.
      */
     function test_WhenAWarriorArrivesByPlainTransfer() external {
-        uint256 seasonId = _create(2, 1024, _risingOdds());
+        uint256 seasonId = _create(2, _risingOdds());
         warriors.mint(alice, 5);
         vm.prank(alice);
         warriors.transferFrom(alice, address(mountain), 5);

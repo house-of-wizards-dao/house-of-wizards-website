@@ -17,8 +17,8 @@ import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/V
 
 /**
  * @title Battle of Muscle Mountain
- * @notice Seasonal single-elimination tournament for Forgotten Runes Warriors. Holders enter one Warrior per
- *   wallet by transferring it here during sign-up. Every match is a fair coin flip, and the loser rolls
+ * @notice One-time single-elimination tournament for Forgotten Runes Warriors. Holders enter any number of
+ *   Warriors, with no cap on the field, by transferring them here during sign-up. Every match is a fair coin flip, and the loser rolls
  *   against a death chance that rises toward the final: a fallen Warrior is sent to the burn address, a
  *   surviving loser is returned. The last Warrior standing is crowned champion and returned to its owner.
  * @dev Chainlink VRF supplies one random word to seed each bracket and one per round. Anyone can advance a
@@ -30,10 +30,6 @@ import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/V
 contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiver, VRFConsumerBaseV2 {
     using SafeCast for uint256;
 
-    /**
-     * @notice Hard cap on entrants in one season, bounding bracket storage and batch counts.
-     */
-    uint256 public constant MAX_ENTRANTS = 1024;
     /**
      * @notice Shortest allowed gap in seconds between the end of one round and the start of the next.
      */
@@ -108,7 +104,6 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint64 signupEnd;
         uint64 roundInterval;
         uint16 minEntrants;
-        uint16 maxEntrants;
         uint16[5] deathBps;
     }
 
@@ -163,6 +158,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     error SeasonActive();
     /**
+     * @notice The tournament has already been held: a season finished with a champion.
+     */
+    error EventHeld();
+    /**
      * @notice The season is not in the state this action requires.
      */
     error WrongStatus();
@@ -178,14 +177,6 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice Only Warriors can be entered.
      */
     error NotWarrior();
-    /**
-     * @notice The entering wallet already has a Warrior in this season.
-     */
-    error AlreadyEntered();
-    /**
-     * @notice The season has reached its entrant cap.
-     */
-    error SeasonFull();
     /**
      * @notice The Warrior is not held by this contract.
      */
@@ -344,10 +335,6 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     mapping(uint256 tokenId => uint256 seasonId) public custodySeason;
     /**
-     * @notice Whether a wallet has a Warrior entered in a season.
-     */
-    mapping(uint256 seasonId => mapping(address wallet => bool)) public hasEntered;
-    /**
      * @notice Random word delivered for each season step; step zero seeds the bracket.
      */
     mapping(uint256 seasonId => mapping(uint256 round => uint256)) public roundWord;
@@ -387,19 +374,24 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
-     * @notice Schedule a new season once the previous one has ended.
+     * @notice Schedule the tournament. It is held once: after a season finishes with a champion no other
+     *   season can be created. A season cancelled for too few entrants, or aborted, may be rescheduled.
      * @dev Owner only. Rules are fixed for the season's lifetime. Reverts with SeasonActive while the
-     *   previous season is not terminal and InvalidSeasonConfig for invalid rules.
-     * @param config Sign-up window, round spacing, entrant limits, and death chances by round.
+     *   previous season is not terminal, EventHeld once a season has finished, and InvalidSeasonConfig for
+     *   invalid rules.
+     * @param config Sign-up window, round spacing, minimum entrants, and death chances by round.
      * @return seasonId Identifier of the new season.
      */
     function createSeason(SeasonConfig calldata config) external onlyOwner returns (uint256 seasonId) {
         uint256 previous = currentSeason;
-        require(previous == 0 || _isTerminal(_seasons[previous].status), SeasonActive());
+        if (previous != 0) {
+            SeasonStatus status = _seasons[previous].status;
+            require(status != SeasonStatus.Finished, EventHeld());
+            require(_isTerminal(status), SeasonActive());
+        }
         require(
             config.signupEnd > config.signupStart && config.signupEnd > block.timestamp
-                && config.roundInterval >= MIN_ROUND_INTERVAL && config.minEntrants >= 2
-                && config.maxEntrants >= config.minEntrants && config.maxEntrants <= MAX_ENTRANTS,
+                && config.roundInterval >= MIN_ROUND_INTERVAL && config.minEntrants >= 2,
             InvalidSeasonConfig()
         );
         uint256 highest = 0;
@@ -418,8 +410,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     /**
      * @notice Enter a Warrior by safe-transferring it to this contract during sign-up.
      * @dev Called by the Warriors collection. The previous owner (from) becomes the entrant. Reverts, which
-     *   returns the Warrior to its sender, outside sign-up, for other collections, for a second entry from
-     *   the same wallet, or when the season is full. Operator and data are unused.
+     *   returns the Warrior to its sender, outside sign-up or for other collections. A wallet may enter
+     *   any number of Warriors, and the field has no cap. Operator and data are unused.
      * @param from Wallet entering the Warrior.
      * @param tokenId Warrior being entered.
      * @return ERC721 receiver acceptance selector.
@@ -437,13 +429,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
                 && block.timestamp < season.config.signupEnd,
             SignupNotOpen()
         );
-        require(!hasEntered[seasonId][from], AlreadyEntered());
         Entrant[] storage entrants = _entrants[seasonId];
-        require(entrants.length < season.config.maxEntrants, SeasonFull());
         require(warriors.ownerOf(tokenId) == address(this), NotHeld(tokenId));
         entrants.push(Entrant(tokenId, from, EntrantStatus.Entered, 0));
         _entrantIndex[seasonId][tokenId] = entrants.length;
-        hasEntered[seasonId][from] = true;
         custodySeason[tokenId] = seasonId;
         emit Entered(seasonId, tokenId, from);
         return IERC721Receiver.onERC721Received.selector;
@@ -451,7 +440,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Leave the current season during sign-up and take the Warrior back.
-     * @dev Only the wallet that entered the Warrior. Frees the wallet to enter again.
+     * @dev Only the wallet that entered the Warrior.
      * @param tokenId Entered Warrior.
      * @param recipient Address receiving the Warrior.
      */
@@ -472,7 +461,6 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         _entrantIndex[seasonId][last.tokenId] = position;
         entrants.pop();
         delete _entrantIndex[seasonId][tokenId];
-        hasEntered[seasonId][entrantOwner] = false;
         delete custodySeason[tokenId];
         emit Withdrawn(seasonId, tokenId, entrantOwner, recipient);
         warriors.safeTransferFrom(address(this), recipient, tokenId);

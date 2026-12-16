@@ -5,10 +5,10 @@ EntryTest
 │   └── It should revert.
 ├── When another collection is sent
 │   └── It should revert.
-├── When a wallet enters a second Warrior
-│   └── It should revert.
-├── When the season is full
-│   └── It should revert.
+├── When a wallet enters several Warriors
+│   └── It should accept each one.
+├── When the field grows past a thousand Warriors
+│   └── It should keep accepting entries.
 ├── When an entrant withdraws during sign-up
 │   └── It should return the Warrior and allow re-entry.
 ├── When someone else withdraws an entrant's Warrior

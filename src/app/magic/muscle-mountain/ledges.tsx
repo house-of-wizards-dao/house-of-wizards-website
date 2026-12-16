@@ -19,8 +19,8 @@ export const Ledges = ({ odds }: { odds: DeathOdds }) => (
   <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_20rem]">
     <div>
       <p className="mb-5 max-w-xl leading-7 text-[#f2efe8]/65">
-        Only the loser of a fight rolls for death, so every season ends with a
-        living champion. The chance climbs with each ledge.
+        Only the loser of a fight rolls for death, so the climb always ends with
+        a living champion. The chance climbs with each ledge.
       </p>
       <dl className="space-y-2">
         {ledges.map(({ name, tier }, index) => (
@@ -48,7 +48,7 @@ export const Ledges = ({ odds }: { odds: DeathOdds }) => (
         ))}
       </dl>
       <p className="mt-6 text-xs text-[#f2efe8]/45">
-        Proposed odds. Each season&apos;s odds are fixed before sign-up opens.
+        Proposed odds, fixed before sign-up opens.
       </p>
     </div>
     <div>
@@ -56,11 +56,13 @@ export const Ledges = ({ odds }: { odds: DeathOdds }) => (
         Lost to the mountain, on average
       </h3>
       <dl className="mt-4 divide-y divide-[#f2efe8]/10">
-        {[32, 64, 128].map((field) => (
+        {[100, 1000, 5000].map((field) => (
           <div key={field} className="flex items-baseline justify-between py-3">
-            <dt className="text-sm text-[#f2efe8]/65">{field} Warriors</dt>
+            <dt className="text-sm text-[#f2efe8]/65">
+              {field.toLocaleString("en-US")} Warriors
+            </dt>
             <dd className="text-4xl font-extrabold tabular-nums font-stretch-condensed">
-              {expectedBurns(field, odds).toFixed(1)}
+              {Math.round(expectedBurns(field, odds)).toLocaleString("en-US")}
             </dd>
           </div>
         ))}

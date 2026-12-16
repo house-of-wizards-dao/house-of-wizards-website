@@ -94,19 +94,6 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
-    name: "MAX_ENTRANTS",
-    inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
-    stateMutability: "view",
-  },
-  {
-    type: "function",
     name: "MIN_ROUND_INTERVAL",
     inputs: [],
     outputs: [
@@ -263,11 +250,6 @@ export const muscleMountainAbi = [
           },
           {
             name: "minEntrants",
-            type: "uint16",
-            internalType: "uint16",
-          },
-          {
-            name: "maxEntrants",
             type: "uint16",
             internalType: "uint16",
           },
@@ -473,11 +455,6 @@ export const muscleMountainAbi = [
                 internalType: "uint16",
               },
               {
-                name: "maxEntrants",
-                type: "uint16",
-                internalType: "uint16",
-              },
-              {
                 name: "deathBps",
                 type: "uint16[5]",
                 internalType: "uint16[5]",
@@ -550,30 +527,6 @@ export const muscleMountainAbi = [
             internalType: "uint256",
           },
         ],
-      },
-    ],
-    stateMutability: "view",
-  },
-  {
-    type: "function",
-    name: "hasEntered",
-    inputs: [
-      {
-        name: "seasonId",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "wallet",
-        type: "address",
-        internalType: "address",
-      },
-    ],
-    outputs: [
-      {
-        name: "",
-        type: "bool",
-        internalType: "bool",
       },
     ],
     stateMutability: "view",
@@ -1192,11 +1145,6 @@ export const muscleMountainAbi = [
             internalType: "uint16",
           },
           {
-            name: "maxEntrants",
-            type: "uint16",
-            internalType: "uint16",
-          },
-          {
             name: "deathBps",
             type: "uint16[5]",
             internalType: "uint16[5]",
@@ -1351,12 +1299,12 @@ export const muscleMountainAbi = [
   },
   {
     type: "error",
-    name: "AlreadyEntered",
+    name: "CannotAbort",
     inputs: [],
   },
   {
     type: "error",
-    name: "CannotAbort",
+    name: "EventHeld",
     inputs: [],
   },
   {
@@ -1500,11 +1448,6 @@ export const muscleMountainAbi = [
   {
     type: "error",
     name: "SeasonActive",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "SeasonFull",
     inputs: [],
   },
   {

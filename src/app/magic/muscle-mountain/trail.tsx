@@ -1,7 +1,7 @@
 const waypoints = [
   {
     name: "Base camp",
-    text: "Each quarter, holders sign up one Warrior per wallet by sending it to the tournament. Entry is free and you can walk away until sign-up closes. Fewer than 32 Warriors and the season is called off, everyone returned.",
+    text: "The mountain opens once. Send in as many Warriors as you like, with no cap on the field. Entry is free and you can walk away until sign-up closes. Fewer than 32 Warriors and the climb is called off, everyone returned.",
   },
   {
     name: "The draw",

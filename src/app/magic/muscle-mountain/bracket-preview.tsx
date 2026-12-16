@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 type SimulatedSeason = { seedWord: bigint; roundWords: readonly bigint[] };
 
-// Fixed first season so the server render and hydration agree.
+// Fixed first climb so the server render and hydration agree.
 const FIRST_SEASON: SimulatedSeason = {
   seedWord: 0x6d6f756e7461696en,
   roundWords: [11n, 22n, 33n, 44n, 55n, 66n, 77n, 88n, 99n, 110n],
@@ -256,7 +256,7 @@ export const BracketPreview = ({
           }}
           className="px-5 py-2.5 text-sm font-semibold uppercase tracking-wide text-[#f2efe8] ring-1 ring-[#f2efe8]/30 hover:bg-[#f2efe8]/10"
         >
-          New preview season
+          New preview climb
         </button>
         {pending && next ? (
           <p className="text-xs text-[#f2efe8]/55">
@@ -267,7 +267,7 @@ export const BracketPreview = ({
 
       <p role="status" className="mt-4 min-h-6 text-sm text-[#f2efe8]/85">
         {bracket.champion
-          ? `${bracket.champion.name} is crowned Champion of Muscle Mountain. ${bracket.fallen.length} fell this season.`
+          ? `${bracket.champion.name} is crowned Champion of Muscle Mountain. ${bracket.fallen.length} fell on the way up.`
           : lastFought
             ? `${lastFought.name} decided. ${lastFallen === 0 ? "Every loser survived." : `${lastFallen} fell.`}`
             : "The bracket is drawn. No fights yet."}

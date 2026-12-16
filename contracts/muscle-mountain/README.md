@@ -1,17 +1,21 @@
 # Battle of Muscle Mountain
 
-Standalone Forge project for the Battle of Muscle Mountain: a seasonal, idle,
+Standalone Forge project for the Battle of Muscle Mountain: a one-time, idle,
 single-elimination tournament for Forgotten Runes Warriors. No frontend
 integration or onchain deployment is included yet.
 
 Read [ethskills](https://ethskills.com/SKILL.md) before changing Solidity or deploying.
 
-## How a season works
+## How the tournament works
 
-1. The owner schedules a season with fixed rules: sign-up window, round spacing,
-   minimum and maximum entrants, and death chances by round.
-2. Holders enter by safe-transferring one Warrior per wallet to the contract during
-   sign-up, and may withdraw until sign-up ends.
+The tournament is held once. Internally it is a "season": if a season is cancelled
+for too few entrants or aborted, the owner may schedule it again, but once a season
+finishes with a champion `createSeason` reverts with `EventHeld` forever.
+
+1. The owner schedules the season with fixed rules: sign-up window, round spacing,
+   minimum entrants, and death chances by round. There is no cap on entrants.
+2. Holders enter by safe-transferring Warriors to the contract during sign-up, as
+   many as they like, and may withdraw any of them until sign-up ends.
 3. Anyone calls `closeSignup`. Below the minimum, the season is cancelled and every
    Warrior is claimable. Otherwise the bracket is sized to the next power of two
    (the gap filled with first-round byes) and a Chainlink VRF seed is requested.
@@ -48,11 +52,13 @@ make check
 `make deps` downloads Solidity sources pinned by version and SHA-256 in
 `dependencies.lock.json` into the ignored `lib/` directory.
 
-The largest batch in a full 1,024-Warrior season (256 shuffle steps or 128 matches)
-uses about 10M gas; see `test_MaxSeasonFitsInBlocks`.
+Every step runs in caller-sized batches, so field size never pushes a transaction
+past the block gas limit. The largest batch in a 1,024-Warrior season (256 shuffle
+steps or 128 matches) uses about 10M gas; see `test_MaxSeasonFitsInBlocks`. A full
+Warriors field (16,000) means more batches, not bigger ones.
 
 ## Not yet included
 
 - Memorial and champion trophy token contract
-- Deployment script and mainnet fork tests against the real Warriors contract and VRF
+- Deployment script (fork tests exist but need `MAINNET_RPC_URL`)
 - Invariant tests

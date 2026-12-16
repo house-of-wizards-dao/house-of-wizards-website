@@ -11,7 +11,7 @@ import { Trail } from "./trail";
 export const metadata = {
   title: "Battle of Muscle Mountain | House of Wizards",
   description:
-    "A quarterly tournament for Forgotten Runes Warriors. Enter one Warrior; only one is crowned Champion of Muscle Mountain.",
+    "A one-time tournament for Forgotten Runes Warriors. Enter as many Warriors as you dare; only one is crowned Champion of Muscle Mountain.",
   robots: { index: false, follow: false },
 };
 
@@ -44,19 +44,15 @@ const MuscleMountainPage = () => {
             <span className="block text-lg text-[#ff8a4c] sm:text-2xl">
               Battle of
             </span>
-            <span className="block text-6xl sm:text-8xl">
-              Muscle
-            </span>
-            <span className="block text-6xl sm:text-8xl">
-              Mountain
-            </span>
+            <span className="block text-6xl sm:text-8xl">Muscle</span>
+            <span className="block text-6xl sm:text-8xl">Mountain</span>
           </h1>
           <p className="mt-6 max-w-md text-base leading-7 text-[#f2efe8]/75 sm:text-lg">
             Warriors climb. Some fall and are lost forever. One stands on the
             summit.
           </p>
           <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/50">
-            Season one · Not yet scheduled
+            One time only · Not yet scheduled
           </p>
         </div>
       </header>
@@ -90,7 +86,7 @@ const MuscleMountainPage = () => {
             Watch a climb
           </h2>
           <p className="mt-3 max-w-2xl leading-7 text-[#f2efe8]/65">
-            A simulated season: sixteen Warriors, the proposed odds, and fresh
+            A simulated climb: sixteen Warriors, the proposed odds, and fresh
             randomness each time. Send them up one ledge at a time.
           </p>
           <BracketPreview warriors={previewWarriors()} odds={PROPOSED_ODDS} />

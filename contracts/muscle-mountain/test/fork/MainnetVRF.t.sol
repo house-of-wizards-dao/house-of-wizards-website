@@ -50,7 +50,6 @@ contract MainnetVRFTest is Test {
                 signupEnd: uint64(block.timestamp + 1 days),
                 roundInterval: 1 days,
                 minEntrants: 2,
-                maxEntrants: 1024,
                 deathBps: [uint16(5000), 3500, 2500, 1500, 1000]
             })
         );

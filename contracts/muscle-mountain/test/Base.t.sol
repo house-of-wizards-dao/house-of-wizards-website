@@ -55,11 +55,10 @@ abstract contract MountainTestBase is Test {
     /**
      * @dev Season rules opening now for 14 days with two-day rounds.
      * @param minEntrants Smallest field that runs.
-     * @param maxEntrants Entrant cap.
      * @param odds Death chances by rounds remaining.
      * @return Season rules.
      */
-    function _rules(uint16 minEntrants, uint16 maxEntrants, uint16[5] memory odds)
+    function _rules(uint16 minEntrants, uint16[5] memory odds)
         internal
         view
         returns (MuscleMountain.SeasonConfig memory)
@@ -69,20 +68,16 @@ abstract contract MountainTestBase is Test {
             signupEnd: uint64(block.timestamp + 14 days),
             roundInterval: 2 days,
             minEntrants: minEntrants,
-            maxEntrants: maxEntrants,
             deathBps: odds
         });
     }
 
     /**
-     * @dev Create a season with the given limits and odds.
+     * @dev Create a season with the given minimum and odds.
      * @return seasonId New season.
      */
-    function _create(uint16 minEntrants, uint16 maxEntrants, uint16[5] memory odds)
-        internal
-        returns (uint256 seasonId)
-    {
-        return mountain.createSeason(_rules(minEntrants, maxEntrants, odds));
+    function _create(uint16 minEntrants, uint16[5] memory odds) internal returns (uint256 seasonId) {
+        return mountain.createSeason(_rules(minEntrants, odds));
     }
 
     /**
@@ -176,7 +171,7 @@ abstract contract MountainTestBase is Test {
      * @param word Seed randomness.
      */
     function _startSeason(uint256 count, uint16[5] memory odds, uint256 word) internal {
-        _create(2, 1024, odds);
+        _create(2, odds);
         _enterMany(count);
         _close();
         _seed(word);

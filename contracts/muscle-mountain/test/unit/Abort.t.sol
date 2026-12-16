@@ -29,7 +29,7 @@ contract AbortTest is MountainTestBase {
      * @dev Scenario: when the season is progressing normally.
      */
     function test_WhenTheSeasonIsProgressingNormally() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enterMany(4);
         vm.warp(uint256(_season().config.signupEnd) + 7 days - 1);
         _expectNoStallAbort();
@@ -72,7 +72,7 @@ contract AbortTest is MountainTestBase {
      * @dev Scenario: when the owner aborts while randomness is pending.
      */
     function test_RevertWhen_TheOwnerAbortsWhileRandomnessIsPending() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enterMany(4);
         _close();
         vm.expectRevert(MuscleMountain.CannotAbort.selector);

@@ -45,12 +45,12 @@ it("climbs a preview season ledge by ledge until a champion is crowned", () => {
   expect(screen.queryByText(/waiting to fight/)).not.toBeInTheDocument();
 });
 
-it("starts a fresh undrawn season", () => {
+it("starts a fresh undrawn climb", () => {
   render(<BracketPreview warriors={warriors} odds={PROPOSED_ODDS} />);
   fireEvent.click(
     screen.getByRole("button", { name: "Fight the Round of 16" }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "New preview season" }));
+  fireEvent.click(screen.getByRole("button", { name: "New preview climb" }));
   expect(screen.getByRole("status")).toHaveTextContent(
     "The bracket is drawn. No fights yet.",
   );

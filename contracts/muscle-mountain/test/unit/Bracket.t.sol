@@ -14,7 +14,7 @@ contract BracketTest is MountainTestBase {
      * @dev Scenario: when sign-up closes too early.
      */
     function test_RevertWhen_Sign_upClosesTooEarly() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enterMany(2);
         vm.warp(_season().config.signupEnd - 1);
         vm.expectRevert(MuscleMountain.SignupOpen.selector);
@@ -26,7 +26,7 @@ contract BracketTest is MountainTestBase {
      * @dev Scenario: when sign-up closes below the minimum.
      */
     function test_WhenSign_upClosesBelowTheMinimum() external {
-        uint256 seasonId = _create(4, 1024, _risingOdds());
+        uint256 seasonId = _create(4, _risingOdds());
         _enterMany(3);
         _close();
         assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Cancelled));
@@ -47,7 +47,7 @@ contract BracketTest is MountainTestBase {
      * @dev Scenario: when sign-up closes with enough entrants.
      */
     function test_WhenSign_upClosesWithEnoughEntrants() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enterMany(5);
         _close();
         MuscleMountain.Season memory season = _season();
@@ -67,7 +67,7 @@ contract BracketTest is MountainTestBase {
      * @dev Scenario: when seeding runs before the seed arrives.
      */
     function test_RevertWhen_SeedingRunsBeforeTheSeedArrives() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enterMany(4);
         _close();
         vm.expectRevert(MuscleMountain.RandomnessNotReady.selector);
@@ -82,7 +82,7 @@ contract BracketTest is MountainTestBase {
      * @dev Scenario: when seeding runs in batches.
      */
     function test_WhenSeedingRunsInBatches() external {
-        _create(2, 1024, _risingOdds());
+        _create(2, _risingOdds());
         _enterMany(37);
         _close();
         _fulfill(0xBEEF);
