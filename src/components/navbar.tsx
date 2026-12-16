@@ -42,7 +42,10 @@ const magicDropdown: NavDropdown = {
   items: [
     { label: "Forgotten Prison", href: "/magic/forgotten-prison" },
     ...(process.env.NODE_ENV === "development"
-      ? [{ label: "Prison Test", href: "/magic/prison-test" }]
+      ? [
+          { label: "Prison Test", href: "/magic/prison-test" },
+          { label: "Muscle Mountain", href: "/magic/muscle-mountain" },
+        ]
       : []),
     {
       label: "The Guard",
