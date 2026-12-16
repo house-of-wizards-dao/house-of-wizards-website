@@ -1,0 +1,11 @@
+AbortTest
+├── When randomness stalls for seven days
+│   └── It should abort and let survivors claim.
+├── When the season is progressing normally
+│   └── It should not allow a stall abort.
+├── When the owner aborts between rounds
+│   └── It should let survivors claim.
+├── When the owner aborts while randomness is pending
+│   └── It should revert.
+└── When a late callback follows an abort
+    └── It should ignore it.

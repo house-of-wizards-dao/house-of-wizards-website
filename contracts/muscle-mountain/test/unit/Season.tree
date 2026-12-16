@@ -1,0 +1,9 @@
+SeasonTest
+├── When a non-owner creates a season
+│   └── It should revert.
+├── When the rules are invalid
+│   └── It should revert.
+├── When the previous season is still active
+│   └── It should revert.
+└── When the previous season has ended
+    └── It should open the next season.

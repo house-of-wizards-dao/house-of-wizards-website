@@ -1,0 +1,164 @@
+/**
+ * SPDX-License-Identifier: MIT
+ */
+pragma solidity 0.8.30;
+import "../Base.t.sol";
+import {VRFConsumerBaseV2} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2.sol";
+
+/**
+ * @title Round Resolution Tests
+ * @notice Bulloak scenarios for starting rounds, rolling deaths, and crowning the champion.
+ */
+contract RoundsTest is MountainTestBase {
+    /**
+     * @notice Verify: revert.
+     * @dev Scenario: when a round starts before it is due.
+     */
+    function test_RevertWhen_ARoundStartsBeforeItIsDue() external {
+        _startSeason(4, _risingOdds(), 1);
+        _playRound(2);
+        vm.warp(_season().nextRoundAt - 1);
+        vm.expectRevert(MuscleMountain.TooEarly.selector);
+        mountain.startRound();
+
+        vm.warp(_season().nextRoundAt);
+        mountain.startRound();
+        vm.expectRevert(MuscleMountain.RandomnessPending.selector);
+        mountain.startRound();
+    }
+
+    /**
+     * @notice Verify: revert.
+     * @dev Scenario: when matches resolve before randomness arrives.
+     */
+    function test_RevertWhen_MatchesResolveBeforeRandomnessArrives() external {
+        _startSeason(4, _risingOdds(), 1);
+        vm.expectRevert(MuscleMountain.RandomnessNotReady.selector);
+        mountain.resolveMatches(1);
+        mountain.startRound();
+        vm.expectRevert(MuscleMountain.RandomnessNotReady.selector);
+        mountain.resolveMatches(1);
+    }
+
+    /**
+     * @notice Verify: burn every loser.
+     * @dev Scenario: when every loser rolls under the death chance.
+     */
+    function test_WhenEveryLoserRollsUnderTheDeathChance() external {
+        _startSeason(8, _flatOdds(10_000), 3);
+        _playToEnd(4);
+        assertEq(warriors.balanceOf(BURN), 7);
+        assertEq(warriors.balanceOf(address(mountain)), 1);
+        assertEq(_season().fallen, 7);
+        uint256 champions = 0;
+        for (uint256 i = 0; i < 8; i++) {
+            MuscleMountain.EntrantStatus status = _statusOf(i);
+            if (status == MuscleMountain.EntrantStatus.Champion) {
+                champions++;
+                assertEq(mountain.custodySeason(i), 1);
+            } else {
+                assertEq(uint256(status), uint256(MuscleMountain.EntrantStatus.Fallen));
+                assertEq(warriors.ownerOf(i), BURN);
+                assertEq(mountain.custodySeason(i), 0);
+            }
+        }
+        assertEq(champions, 1);
+    }
+
+    /**
+     * @notice Verify: make every loser claimable.
+     * @dev Scenario: when the death chance is zero.
+     */
+    function test_WhenTheDeathChanceIsZero() external {
+        _startSeason(8, _flatOdds(0), 5);
+        _playToEnd(6);
+        assertEq(warriors.balanceOf(BURN), 0);
+        assertEq(warriors.balanceOf(address(mountain)), 8);
+        uint256 eliminated = 0;
+        for (uint256 i = 0; i < 8; i++) {
+            if (_statusOf(i) == MuscleMountain.EntrantStatus.Eliminated) eliminated++;
+        }
+        assertEq(eliminated, 7);
+    }
+
+    /**
+     * @notice Verify: match a single-batch result.
+     * @dev Scenario: when a round resolves in batches.
+     */
+    function test_WhenARoundResolvesInBatches() external {
+        _startSeason(29, _risingOdds(), 7);
+        mountain.startRound();
+        _fulfill(8);
+        uint256 snapshot = vm.snapshotState();
+
+        mountain.resolveMatches(type(uint256).max);
+        uint256[] memory single = _statuses(29);
+        MuscleMountain.Season memory singleSeason = _season();
+
+        vm.revertToState(snapshot);
+        while (_season().round == 1) {
+            mountain.resolveMatches(3);
+        }
+        uint256[] memory batched = _statuses(29);
+        assertEq(batched, single);
+        assertEq(_season().fallen, singleSeason.fallen);
+        assertEq(_season().nextRoundAt, singleSeason.nextRoundAt);
+    }
+
+    /**
+     * @notice Verify: crown a living champion.
+     * @dev Scenario: when the final resolves.
+     */
+    function test_WhenTheFinalResolves() external {
+        _startSeason(2, _flatOdds(10_000), 9);
+        assertEq(_season().totalRounds, 1);
+        _playRound(10);
+        MuscleMountain.Season memory season = _season();
+        assertEq(uint256(season.status), uint256(MuscleMountain.SeasonStatus.Finished));
+        (bool crowned, uint256 tokenId, address owner) = mountain.championOf(1);
+        assertTrue(crowned);
+        assertEq(owner, _player(tokenId));
+        assertEq(warriors.ownerOf(tokenId), address(mountain));
+        assertEq(uint256(_statusOf(tokenId)), uint256(MuscleMountain.EntrantStatus.Champion));
+        assertEq(warriors.ownerOf(1 - tokenId), BURN);
+
+        vm.expectRevert(MuscleMountain.WrongStatus.selector);
+        mountain.startRound();
+    }
+
+    /**
+     * @notice Verify: ignore it.
+     * @dev Scenario: when a stale or duplicate callback arrives.
+     */
+    function test_WhenAStaleOrDuplicateCallbackArrives() external {
+        _startSeason(4, _risingOdds(), 1);
+        mountain.startRound();
+        uint256 requestId = _season().requestId;
+
+        vrf.fulfill(address(mountain), requestId - 1, 111);
+        assertFalse(_season().randomnessReady);
+        vrf.fulfillWords(address(mountain), requestId, new uint256[](0));
+        assertFalse(_season().randomnessReady);
+
+        vrf.fulfill(address(mountain), requestId, 222);
+        vrf.fulfill(address(mountain), requestId, 333);
+        assertEq(_season().randomWord, 222);
+        assertEq(mountain.roundWord(1, 1), 222);
+
+        uint256[] memory words = new uint256[](1);
+        vm.expectRevert(
+            abi.encodeWithSelector(VRFConsumerBaseV2.OnlyCoordinatorCanFulfill.selector, address(this), vrf)
+        );
+        mountain.rawFulfillRandomWords(requestId, words);
+    }
+
+    /**
+     * @dev Entrant statuses for Warriors 0 to count - 1 in the current season.
+     */
+    function _statuses(uint256 count) private view returns (uint256[] memory statuses) {
+        statuses = new uint256[](count);
+        for (uint256 i = 0; i < count; i++) {
+            statuses[i] = uint256(_statusOf(i));
+        }
+    }
+}

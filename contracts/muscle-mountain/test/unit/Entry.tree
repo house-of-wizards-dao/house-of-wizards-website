@@ -1,0 +1,17 @@
+EntryTest
+├── When a holder safe-transfers a Warrior during sign-up
+│   └── It should record the holder as the entrant.
+├── When sign-up is not open
+│   └── It should revert.
+├── When another collection is sent
+│   └── It should revert.
+├── When a wallet enters a second Warrior
+│   └── It should revert.
+├── When the season is full
+│   └── It should revert.
+├── When an entrant withdraws during sign-up
+│   └── It should return the Warrior and allow re-entry.
+├── When someone else withdraws an entrant's Warrior
+│   └── It should revert.
+└── When a Warrior arrives by plain transfer
+    └── It should be rescuable by the owner only while not entered.

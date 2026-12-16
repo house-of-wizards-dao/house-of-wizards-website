@@ -1,0 +1,15 @@
+RoundsTest
+├── When a round starts before it is due
+│   └── It should revert.
+├── When matches resolve before randomness arrives
+│   └── It should revert.
+├── When every loser rolls under the death chance
+│   └── It should burn every loser.
+├── When the death chance is zero
+│   └── It should make every loser claimable.
+├── When a round resolves in batches
+│   └── It should match a single-batch result.
+├── When the final resolves
+│   └── It should crown a living champion.
+└── When a stale or duplicate callback arrives
+    └── It should ignore it.
