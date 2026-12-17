@@ -14,6 +14,11 @@ export const muscleMountainAbi = [
         internalType: "address",
       },
       {
+        name: "prisonAuction",
+        type: "address",
+        internalType: "address",
+      },
+      {
         name: "config",
         type: "tuple",
         internalType: "struct MuscleMountain.VRFConfig",
@@ -258,6 +263,11 @@ export const muscleMountainAbi = [
             type: "uint16[5]",
             internalType: "uint16[5]",
           },
+          {
+            name: "prisonBps",
+            type: "uint16[5]",
+            internalType: "uint16[5]",
+          },
         ],
       },
     ],
@@ -459,6 +469,11 @@ export const muscleMountainAbi = [
                 type: "uint16[5]",
                 internalType: "uint16[5]",
               },
+              {
+                name: "prisonBps",
+                type: "uint16[5]",
+                internalType: "uint16[5]",
+              },
             ],
           },
           {
@@ -498,6 +513,11 @@ export const muscleMountainAbi = [
           },
           {
             name: "fallen",
+            type: "uint32",
+            internalType: "uint32",
+          },
+          {
+            name: "imprisoned",
             type: "uint32",
             internalType: "uint32",
           },
@@ -646,6 +666,19 @@ export const muscleMountainAbi = [
   {
     type: "function",
     name: "pendingOwner",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "prison",
     inputs: [],
     outputs: [
       {
@@ -943,10 +976,10 @@ export const muscleMountainAbi = [
         internalType: "uint256",
       },
       {
-        name: "loserFell",
-        type: "bool",
+        name: "loserFate",
+        type: "uint8",
         indexed: false,
-        internalType: "bool",
+        internalType: "enum MuscleMountain.LoserFate",
       },
       {
         name: "matchSeed",
@@ -991,6 +1024,25 @@ export const muscleMountainAbi = [
         type: "address",
         indexed: true,
         internalType: "address",
+      },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "PrisonRefused",
+    inputs: [
+      {
+        name: "seasonId",
+        type: "uint256",
+        indexed: true,
+        internalType: "uint256",
+      },
+      {
+        name: "tokenId",
+        type: "uint256",
+        indexed: true,
+        internalType: "uint256",
       },
     ],
     anonymous: false,
@@ -1149,6 +1201,11 @@ export const muscleMountainAbi = [
             type: "uint16[5]",
             internalType: "uint16[5]",
           },
+          {
+            name: "prisonBps",
+            type: "uint16[5]",
+            internalType: "uint16[5]",
+          },
         ],
       },
     ],
@@ -1207,6 +1264,37 @@ export const muscleMountainAbi = [
   {
     type: "event",
     name: "WarriorFell",
+    inputs: [
+      {
+        name: "seasonId",
+        type: "uint256",
+        indexed: true,
+        internalType: "uint256",
+      },
+      {
+        name: "round",
+        type: "uint256",
+        indexed: true,
+        internalType: "uint256",
+      },
+      {
+        name: "tokenId",
+        type: "uint256",
+        indexed: true,
+        internalType: "uint256",
+      },
+      {
+        name: "owner",
+        type: "address",
+        indexed: false,
+        internalType: "address",
+      },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "WarriorImprisoned",
     inputs: [
       {
         name: "seasonId",

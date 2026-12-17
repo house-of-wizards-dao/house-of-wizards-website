@@ -10,12 +10,13 @@ import "../Base.t.sol";
  */
 contract ConstructorTest is MountainTestBase {
     /**
-     * @notice Verify: store the collection and VRF settings.
+     * @notice Verify: store the collection, prison and VRF settings.
      * @dev Scenario: when the configuration is valid.
      */
     function test_WhenTheConfigurationIsValid() external view {
         assertEq(address(mountain.warriors()), address(warriors));
         assertEq(address(mountain.coordinator()), address(vrf));
+        assertEq(mountain.prison(), address(prison));
         assertEq(mountain.subscriptionId(), 1);
         assertEq(mountain.keyHash(), bytes32(uint256(1)));
         assertEq(mountain.callbackGasLimit(), 200_000);
@@ -32,7 +33,9 @@ contract ConstructorTest is MountainTestBase {
     function test_RevertWhen_TheConfigurationIsInvalid() external {
         MuscleMountain.VRFConfig memory config = _vrfConfig();
         vm.expectRevert(MuscleMountain.InvalidConfiguration.selector);
-        new MuscleMountain(address(this), address(0xBEEF), config);
+        new MuscleMountain(address(this), address(0xBEEF), address(prison), config);
+        vm.expectRevert(MuscleMountain.InvalidConfiguration.selector);
+        new MuscleMountain(address(this), address(warriors), address(0xBEEF), config);
 
         config.subscriptionId = 0;
         _expectInvalid(config);
@@ -60,6 +63,6 @@ contract ConstructorTest is MountainTestBase {
      */
     function _expectInvalid(MuscleMountain.VRFConfig memory config) private {
         vm.expectRevert(MuscleMountain.InvalidConfiguration.selector);
-        new MuscleMountain(address(this), address(warriors), config);
+        new MuscleMountain(address(this), address(warriors), address(prison), config);
     }
 }

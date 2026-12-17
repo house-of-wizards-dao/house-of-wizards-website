@@ -6,6 +6,7 @@ import {Test} from "forge-std/Test.sol";
 import {MuscleMountain} from "../src/MuscleMountain.sol";
 import {MockERC721} from "./mocks/MockERC721.sol";
 import {MockVRFCoordinator} from "./mocks/MockVRFCoordinator.sol";
+import {MockPrison} from "./mocks/MockPrison.sol";
 
 /**
  * @title Muscle Mountain Test Fixture
@@ -15,6 +16,7 @@ abstract contract MountainTestBase is Test {
     MuscleMountain internal mountain;
     MockERC721 internal warriors;
     MockVRFCoordinator internal vrf;
+    MockPrison internal prison;
     address internal constant BURN = 0x000000000000000000000000000000000000dEaD;
 
     /**
@@ -24,7 +26,8 @@ abstract contract MountainTestBase is Test {
         vm.warp(1_700_000_000);
         warriors = new MockERC721();
         vrf = new MockVRFCoordinator();
-        mountain = new MuscleMountain(address(this), address(warriors), _vrfConfig());
+        prison = new MockPrison();
+        mountain = new MuscleMountain(address(this), address(warriors), address(prison), _vrfConfig());
     }
 
     /**
@@ -63,12 +66,28 @@ abstract contract MountainTestBase is Test {
         view
         returns (MuscleMountain.SeasonConfig memory)
     {
+        return _rules(minEntrants, odds, _flatOdds(0));
+    }
+
+    /**
+     * @dev Season rules opening now for 14 days with two-day rounds, with prison chances.
+     * @param minEntrants Smallest field that runs.
+     * @param odds Death chances by rounds remaining.
+     * @param jail Prison chances by rounds remaining.
+     * @return Season rules.
+     */
+    function _rules(uint16 minEntrants, uint16[5] memory odds, uint16[5] memory jail)
+        internal
+        view
+        returns (MuscleMountain.SeasonConfig memory)
+    {
         return MuscleMountain.SeasonConfig({
             signupStart: uint64(block.timestamp),
             signupEnd: uint64(block.timestamp + 14 days),
             roundInterval: 2 days,
             minEntrants: minEntrants,
-            deathBps: odds
+            deathBps: odds,
+            prisonBps: jail
         });
     }
 
@@ -78,6 +97,17 @@ abstract contract MountainTestBase is Test {
      */
     function _create(uint16 minEntrants, uint16[5] memory odds) internal returns (uint256 seasonId) {
         return mountain.createSeason(_rules(minEntrants, odds));
+    }
+
+    /**
+     * @dev Create a season with the given minimum, death odds and prison odds.
+     * @return seasonId New season.
+     */
+    function _create(uint16 minEntrants, uint16[5] memory odds, uint16[5] memory jail)
+        internal
+        returns (uint256 seasonId)
+    {
+        return mountain.createSeason(_rules(minEntrants, odds, jail));
     }
 
     /**

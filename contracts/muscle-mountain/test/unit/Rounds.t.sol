@@ -82,6 +82,86 @@ contract RoundsTest is MountainTestBase {
     }
 
     /**
+     * @notice Verify: send every loser to the prison.
+     * @dev Scenario: when every loser rolls into prison.
+     */
+    function test_WhenEveryLoserRollsIntoPrison() external {
+        _create(2, _flatOdds(0), _flatOdds(10_000));
+        _enterMany(8);
+        _close();
+        _seed(5);
+        _playToEnd(6);
+        assertEq(warriors.balanceOf(address(prison)), 7);
+        assertEq(prison.received(), 7);
+        assertEq(warriors.balanceOf(BURN), 0);
+        assertEq(_season().imprisoned, 7);
+        for (uint256 i = 0; i < 8; i++) {
+            if (_statusOf(i) == MuscleMountain.EntrantStatus.Champion) continue;
+            assertEq(uint256(_statusOf(i)), uint256(MuscleMountain.EntrantStatus.Imprisoned));
+            assertEq(warriors.ownerOf(i), address(prison));
+            assertEq(mountain.custodySeason(i), 0);
+            vm.prank(_player(i));
+            vm.expectRevert(abi.encodeWithSelector(MuscleMountain.NotClaimable.selector, i));
+            mountain.claim(1, i, _player(i));
+        }
+    }
+
+    /**
+     * @notice Verify: free that Warrior instead.
+     * @dev Scenario: when the prison refuses a Warrior.
+     */
+    function test_WhenThePrisonRefusesAWarrior() external {
+        _create(2, _flatOdds(0), _flatOdds(10_000));
+        _enterMany(8);
+        _close();
+        _seed(5);
+        prison.close();
+        _playToEnd(6);
+        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Finished));
+        assertEq(warriors.balanceOf(address(prison)), 0);
+        assertEq(warriors.balanceOf(address(mountain)), 8);
+        assertEq(_season().imprisoned, 0);
+        for (uint256 i = 0; i < 8; i++) {
+            if (_statusOf(i) == MuscleMountain.EntrantStatus.Champion) continue;
+            assertEq(uint256(_statusOf(i)), uint256(MuscleMountain.EntrantStatus.Eliminated));
+            assertEq(mountain.custodySeason(i), 1);
+            vm.prank(_player(i));
+            mountain.claim(1, i, _player(i));
+            assertEq(warriors.ownerOf(i), _player(i));
+        }
+    }
+
+    /**
+     * @notice Verify: account for every fate.
+     * @dev Scenario: when losers roll across every fate.
+     */
+    function test_WhenLosersRollAcrossEveryFate() external {
+        _create(2, _flatOdds(3000), _flatOdds(3000));
+        _enterMany(64);
+        _close();
+        _seed(21);
+        _playRound(22);
+        uint256[4] memory counts;
+        for (uint256 i = 0; i < 64; i++) {
+            MuscleMountain.EntrantStatus status = _statusOf(i);
+            if (status == MuscleMountain.EntrantStatus.Fallen) counts[0]++;
+            else if (status == MuscleMountain.EntrantStatus.Imprisoned) counts[1]++;
+            else if (status == MuscleMountain.EntrantStatus.Eliminated) counts[2]++;
+            else counts[3]++;
+        }
+        assertGt(counts[0], 0);
+        assertGt(counts[1], 0);
+        assertGt(counts[2], 0);
+        assertEq(counts[0] + counts[1] + counts[2], 32);
+        assertEq(counts[3], 32);
+        assertEq(_season().fallen, counts[0]);
+        assertEq(_season().imprisoned, counts[1]);
+        assertEq(warriors.balanceOf(BURN), counts[0]);
+        assertEq(warriors.balanceOf(address(prison)), counts[1]);
+        assertEq(warriors.balanceOf(address(mountain)), counts[2] + counts[3]);
+    }
+
+    /**
      * @notice Verify: match a single-batch result.
      * @dev Scenario: when a round resolves in batches.
      */

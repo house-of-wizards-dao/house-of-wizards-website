@@ -165,3 +165,6 @@ lib-cov
 
 /.pnpm-store/
 /.local/
+
+# Downloaded reference art: never served, never committed
+/art/*/reference/

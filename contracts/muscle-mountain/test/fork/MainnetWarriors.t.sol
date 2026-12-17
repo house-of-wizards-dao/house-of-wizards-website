@@ -6,6 +6,7 @@ import {Test} from "forge-std/Test.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC721Metadata} from "@openzeppelin/contracts/token/ERC721/extensions/IERC721Metadata.sol";
 import {MuscleMountain} from "../../src/MuscleMountain.sol";
+import {MockPrison} from "../mocks/MockPrison.sol";
 import {MockVRFCoordinator} from "../mocks/MockVRFCoordinator.sol";
 
 /**
@@ -100,6 +101,7 @@ contract MainnetWarriorsTest is Test {
         mountain = new MuscleMountain(
             address(this),
             WARRIORS,
+            address(new MockPrison()),
             MuscleMountain.VRFConfig(address(vrf), 1, bytes32(uint256(1)), 200_000, 3, true)
         );
         for (uint256 id = 1; tokens.length < FIELD && id < 500; id++) {
@@ -125,7 +127,8 @@ contract MainnetWarriorsTest is Test {
             signupEnd: uint64(block.timestamp + 1 days),
             roundInterval: 1 days,
             minEntrants: 2,
-            deathBps: [bps, bps, bps, bps, bps]
+            deathBps: [bps, bps, bps, bps, bps],
+            prisonBps: [uint16(0), 0, 0, 0, 0]
         });
     }
 

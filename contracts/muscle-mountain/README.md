@@ -13,7 +13,7 @@ for too few entrants or aborted, the owner may schedule it again, but once a sea
 finishes with a champion `createSeason` reverts with `EventHeld` forever.
 
 1. The owner schedules the season with fixed rules: sign-up window, round spacing,
-   minimum entrants, and death chances by round. There is no cap on entrants.
+   minimum entrants, and death and prison chances by round. There is no cap on entrants.
 2. Holders enter by safe-transferring Warriors to the contract during sign-up, as
    many as they like, and may withdraw any of them until sign-up ends.
 3. Anyone calls `closeSignup`. Below the minimum, the season is cancelled and every
@@ -22,12 +22,17 @@ finishes with a champion `createSeason` reverts with `EventHeld` forever.
 4. Anyone calls `seedBracket` in batches to shuffle the entrants with the seed.
 5. For each round, anyone calls `startRound` once it is due, then `resolveMatches` in
    batches once its random word arrives. Every match is a coin flip. The loser rolls
-   against that round's death chance: a fallen Warrior goes to `0x…dEaD`, a survivor
-   becomes claimable. Winners never roll.
+   once: under the death chance it falls and goes to `0x…dEaD`; under death plus
+   prison it is safe-transferred to the Forgotten Prison auction (set at deployment)
+   as auction stock; otherwise it is freed and claimable. If the prison refuses a
+   Warrior, for example after its auction closes, that Warrior is freed instead, so
+   a round always resolves. Winners never roll.
 6. After the final, the champion is recorded for the Hall of Champions and claimable.
 
-Death chances are indexed by rounds remaining: final, semifinals, quarterfinals,
-round of 16, and every earlier round. The proposed odds are 50%, 35%, 25%, 15%, 10%.
+Death and prison chances are indexed by rounds remaining: final, semifinals,
+quarterfinals, round of 16, and every earlier round; in each, death plus prison is at
+most 100%. The proposed odds are death 30%, 20%, 15%, 10%, 5% and prison 20%, 15%,
+10%, 5%, 5%.
 
 ### Safety valves
 

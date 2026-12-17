@@ -7,6 +7,12 @@ RoundsTest
 │   └── It should burn every loser.
 ├── When the death chance is zero
 │   └── It should make every loser claimable.
+├── When every loser rolls into prison
+│   └── It should send every loser to the prison.
+├── When the prison refuses a Warrior
+│   └── It should free that Warrior instead.
+├── When losers roll across every fate
+│   └── It should account for every fate.
 ├── When a round resolves in batches
 │   └── It should match a single-batch result.
 ├── When the final resolves

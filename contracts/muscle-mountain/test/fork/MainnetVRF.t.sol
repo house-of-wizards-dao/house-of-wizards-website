@@ -4,6 +4,7 @@
 pragma solidity 0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {MuscleMountain} from "../../src/MuscleMountain.sol";
+import {MockPrison} from "../mocks/MockPrison.sol";
 import {MockERC721} from "../mocks/MockERC721.sol";
 import {
     IVRFCoordinatorV2Plus
@@ -41,6 +42,7 @@ contract MainnetVRFTest is Test {
         MuscleMountain mountain = new MuscleMountain(
             address(this),
             address(nft),
+            address(new MockPrison()),
             MuscleMountain.VRFConfig(COORDINATOR, subId, KEY_HASH, 200_000, 10, true)
         );
         coordinator.addConsumer(subId, address(mountain));
@@ -50,7 +52,8 @@ contract MainnetVRFTest is Test {
                 signupEnd: uint64(block.timestamp + 1 days),
                 roundInterval: 1 days,
                 minEntrants: 2,
-                deathBps: [uint16(5000), 3500, 2500, 1500, 1000]
+                deathBps: [uint16(5000), 3500, 2500, 1500, 1000],
+                prisonBps: [uint16(0), 0, 0, 0, 0]
             })
         );
         for (uint256 i = 0; i < 2; i++) {

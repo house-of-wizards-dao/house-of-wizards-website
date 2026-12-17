@@ -1,12 +1,13 @@
 // Mirrors the bracket logic in contracts/muscle-mountain/src/MuscleMountain.sol.
 // Given a season's on-chain random words, this rebuilds every pairing, result
-// and death exactly; solidity-vectors.json pins the two implementations together.
+// and loser's fate exactly; solidity-vectors.json pins the two implementations
+// together.
 import { encodeAbiParameters, keccak256, type Hex } from "viem";
 
 export const BPS = 10_000;
 
-// Death chances in basis points, indexed by rounds remaining like the contract.
-export type DeathOdds = readonly [
+// Chances in basis points, indexed by rounds remaining like the contract.
+export type TierOdds = readonly [
   final: number,
   semifinals: number,
   quarterfinals: number,
@@ -14,7 +15,18 @@ export type DeathOdds = readonly [
   earlier: number,
 ];
 
-export const PROPOSED_ODDS: DeathOdds = [5000, 3500, 2500, 1500, 1000];
+// A loser dies under death, goes to the Forgotten Prison under death + prison,
+// and is otherwise freed. Death plus prison never exceeds BPS in a tier.
+export type MountainOdds = { death: TierOdds; prison: TierOdds };
+
+export const PROPOSED_ODDS: MountainOdds = {
+  death: [3000, 2000, 1500, 1000, 500],
+  prison: [2000, 1500, 1000, 500, 500],
+};
+
+export type LoserFate = "freed" | "fell" | "imprisoned";
+
+export type RoundOdds = { deathBps: number; prisonBps: number };
 
 export type BracketShape = { size: number; rounds: number; byes: number };
 
@@ -33,11 +45,14 @@ export const bracketShape = (entrants: number): BracketShape => {
 export const deathTier = (totalRounds: number, round: number) =>
   Math.min(totalRounds - round, 4);
 
-export const deathChance = (
-  odds: DeathOdds,
+export const roundOdds = (
+  odds: MountainOdds,
   totalRounds: number,
   round: number,
-) => odds[deathTier(totalRounds, round)];
+): RoundOdds => {
+  const tier = deathTier(totalRounds, round);
+  return { deathBps: odds.death[tier], prisonBps: odds.prison[tier] };
+};
 
 export const roundName = (totalRounds: number, round: number) => {
   const remaining = totalRounds - round;
@@ -68,14 +83,21 @@ export const shuffledOrder = (entrants: number, seedWord: bigint) => {
 export const matchSeed = (roundWord: bigint, matchIndex: number): Hex =>
   hashPair(roundWord, BigInt(matchIndex));
 
-export type MatchRoll = { firstWins: boolean; loserFalls: boolean };
+export type MatchRoll = { firstWins: boolean; fate: LoserFate };
 
-export const rollMatch = (seed: Hex, deathBps: number): MatchRoll => {
+export const rollMatch = (
+  seed: Hex,
+  { deathBps, prisonBps }: RoundOdds,
+): MatchRoll => {
   const value = BigInt(seed);
-  return {
-    firstWins: (value & 1n) === 0n,
-    loserFalls: (value >> 128n) % BigInt(BPS) < BigInt(deathBps),
-  };
+  const roll = (value >> 128n) % BigInt(BPS);
+  const fate: LoserFate =
+    roll < BigInt(deathBps)
+      ? "fell"
+      : roll < BigInt(deathBps + prisonBps)
+        ? "imprisoned"
+        : "freed";
+  return { firstWins: (value & 1n) === 0n, fate };
 };
 
 export type BracketMatch<T> =
@@ -88,14 +110,13 @@ export type BracketMatch<T> =
       second: T;
       winner: T;
       loser: T;
-      loserFell: boolean;
+      fate: LoserFate;
       seed: Hex;
     };
 
-export type BracketRound<T> = {
+export type BracketRound<T> = RoundOdds & {
   round: number;
   name: string;
-  deathBps: number;
   matches: BracketMatch<T>[];
 };
 
@@ -104,6 +125,7 @@ export type SeasonBracket<T> = {
   rounds: BracketRound<T>[];
   champion: T | null;
   fallen: T[];
+  imprisoned: T[];
 };
 
 type Pairing<T> =
@@ -133,7 +155,7 @@ export const buildBracket = <T>({
   roundWords,
 }: {
   entrants: readonly T[];
-  odds: DeathOdds;
+  odds: MountainOdds;
   seedWord: bigint;
   roundWords: readonly bigint[];
 }): SeasonBracket<T> => {
@@ -145,15 +167,16 @@ export const buildBracket = <T>({
   );
   const rounds: BracketRound<T>[] = [];
   const fallen: T[] = [];
+  const imprisoned: T[] = [];
   for (let round = 1; round <= shape.rounds; round++) {
-    const deathBps = deathChance(odds, shape.rounds, round);
+    const chances = roundOdds(odds, shape.rounds, round);
     const word = roundWords.at(round - 1);
     const name = roundName(shape.rounds, round);
     if (word === undefined) {
       rounds.push({
         round,
         name,
-        deathBps,
+        ...chances,
         matches: pairings.map((pairing, index) =>
           pairing.kind === "bye"
             ? { kind: "bye", index, warrior: pairing.warrior }
@@ -165,17 +188,18 @@ export const buildBracket = <T>({
               },
         ),
       });
-      return { shape, rounds, champion: null, fallen };
+      return { shape, rounds, champion: null, fallen, imprisoned };
     }
     const matches: BracketMatch<T>[] = pairings.map((pairing, index) => {
       if (pairing.kind === "bye")
         return { kind: "bye", index, warrior: pairing.warrior };
       const seed = matchSeed(word, index);
-      const { firstWins, loserFalls } = rollMatch(seed, deathBps);
+      const { firstWins, fate } = rollMatch(seed, chances);
       const [winner, loser] = firstWins
         ? [pairing.first, pairing.second]
         : [pairing.second, pairing.first];
-      if (loserFalls) fallen.push(loser);
+      if (fate === "fell") fallen.push(loser);
+      if (fate === "imprisoned") imprisoned.push(loser);
       return {
         kind: "fought",
         index,
@@ -183,11 +207,11 @@ export const buildBracket = <T>({
         second: pairing.second,
         winner,
         loser,
-        loserFell: loserFalls,
+        fate,
         seed,
       };
     });
-    rounds.push({ round, name, deathBps, matches });
+    rounds.push({ round, name, ...chances, matches });
     const winners = matches.map((match) =>
       match.kind === "bye"
         ? match.warrior
@@ -201,19 +225,22 @@ export const buildBracket = <T>({
       second: winners[2 * index + 1],
     }));
     if (round === shape.rounds)
-      return { shape, rounds, champion: winners[0], fallen };
+      return { shape, rounds, champion: winners[0], fallen, imprisoned };
   }
-  return { shape, rounds, champion: null, fallen };
+  return { shape, rounds, champion: null, fallen, imprisoned };
 };
 
-// Exact expected burns: the number of fought matches in each round is fixed,
+// Exact expected losses: the number of fought matches in each round is fixed,
 // and only losers roll.
-export const expectedBurns = (entrants: number, odds: DeathOdds) => {
+export const expectedFates = (entrants: number, odds: MountainOdds) => {
   const { size, rounds, byes } = bracketShape(entrants);
-  let total = 0;
+  let fallen = 0;
+  let imprisoned = 0;
   for (let round = 1; round <= rounds; round++) {
     const fought = round === 1 ? size / 2 - byes : size >> round;
-    total += (fought * deathChance(odds, rounds, round)) / BPS;
+    const { deathBps, prisonBps } = roundOdds(odds, rounds, round);
+    fallen += (fought * deathBps) / BPS;
+    imprisoned += (fought * prisonBps) / BPS;
   }
-  return total;
+  return { fallen, imprisoned };
 };

@@ -44,6 +44,12 @@ contract SeasonTest is MountainTestBase {
         uint16[5] memory odds = _risingOdds();
         odds[4] = 10_001;
         _expectInvalid(_rules(32, odds));
+        // Death plus prison may not exceed certainty in any round.
+        uint16[5] memory jail = _flatOdds(0);
+        jail[0] = 5001;
+        _expectInvalid(_rules(32, _risingOdds(), jail));
+        jail[0] = 5000;
+        mountain.createSeason(_rules(32, _risingOdds(), jail));
     }
 
     /**

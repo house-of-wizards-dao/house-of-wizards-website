@@ -1,18 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Crown, Flag, Flame } from "lucide-react";
+import { Crown, Flag, Flame, Lock } from "lucide-react";
 import {
   BPS,
   buildBracket,
-  deathChance,
   roundName,
+  roundOdds,
   type BracketMatch,
   type BracketRound,
-  type DeathOdds,
+  type MountainOdds,
+  type RoundOdds,
 } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
+import { metalChrome } from "./styles";
 
 type SimulatedSeason = { seedWord: bigint; roundWords: readonly bigint[] };
 
@@ -36,14 +38,22 @@ const randomSeason = (): SimulatedSeason => ({
 
 const percent = (bps: number) => `${(bps / BPS) * 100}%`;
 
-type Fate = "climbing" | "fallen" | "out" | "waiting";
+type Fate = "climbing" | "fallen" | "jailed" | "out" | "waiting";
 
 const fateLabel: Record<Fate, string> = {
   climbing: "climbs on",
   fallen: "fell",
+  jailed: "sent to the Forgotten Prison",
   out: "walked away",
   waiting: "waiting to fight",
 };
+
+const OddsLabel = ({ deathBps, prisonBps }: RoundOdds) => (
+  <>
+    <span className="ml-2 text-[#ff5a3c]">{percent(deathBps)} death</span>
+    <span className="ml-2 text-[#b9a7c9]">{percent(prisonBps)} prison</span>
+  </>
+);
 
 const Portrait = ({
   warrior,
@@ -63,17 +73,24 @@ const Portrait = ({
       loading="lazy"
       className={cn(
         size,
-        "bg-[#141b29] [image-rendering:pixelated]",
+        "bg-[#1c1014] [image-rendering:pixelated]",
         fate === "climbing" && "ring-2 ring-[#f2efe8]",
         fate === "waiting" && "ring-1 ring-[#f2efe8]/20",
         fate === "out" && "opacity-35 grayscale",
         fate === "fallen" && "opacity-40 grayscale",
+        fate === "jailed" && "opacity-40 grayscale",
       )}
     />
+    {fate === "jailed" ? (
+      <Lock
+        aria-hidden
+        className="absolute -bottom-1 -right-1 size-4 fill-[#2a161b] text-[#b9a7c9]"
+      />
+    ) : null}
     {fate === "fallen" ? (
       <Flame
         aria-hidden
-        className="absolute -bottom-1 -right-1 size-4 fill-[#e2482b] text-[#ff8a4c]"
+        className="absolute -bottom-1 -right-1 size-4 fill-[#e2482b] text-[#ff5a3c]"
       />
     ) : null}
     <span className="sr-only">
@@ -86,10 +103,16 @@ const fateOf = (
   match: Extract<BracketMatch<MountainWarrior>, { kind: "fought" }>,
   warrior: MountainWarrior,
 ): Fate =>
-  warrior === match.winner ? "climbing" : match.loserFell ? "fallen" : "out";
+  warrior === match.winner
+    ? "climbing"
+    : match.fate === "fell"
+      ? "fallen"
+      : match.fate === "imprisoned"
+        ? "jailed"
+        : "out";
 
 const MatchTile = ({ match }: { match: BracketMatch<MountainWarrior> }) => (
-  <li className="flex items-center gap-2 bg-[#0b1019]/80 p-1.5 ring-1 ring-[#f2efe8]/10">
+  <li className="flex items-center gap-2 bg-[#120a0d]/80 p-1.5 ring-1 ring-[#f2efe8]/10">
     {match.kind === "bye" ? (
       <>
         <Portrait warrior={match.warrior} fate="climbing" />
@@ -107,7 +130,7 @@ const MatchTile = ({ match }: { match: BracketMatch<MountainWarrior> }) => (
         />
         <span
           aria-hidden
-          className="text-[10px] font-extrabold uppercase text-[#ff8a4c]/80"
+          className="text-[10px] font-extrabold uppercase text-[#ff5a3c]/80"
         >
           vs
         </span>
@@ -124,17 +147,19 @@ const MatchTile = ({ match }: { match: BracketMatch<MountainWarrior> }) => (
 
 const UnclimbedLedge = ({
   name,
-  deathBps,
+  odds,
   slots,
 }: {
   name: string;
-  deathBps: number;
+  odds: RoundOdds;
   slots: number;
 }) => (
   <section aria-label={name} className="flex flex-col items-center gap-2">
     <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/40">
       {name}
-      <span className="ml-2 text-[#ff8a4c]/60">{percent(deathBps)} death</span>
+      <span className="opacity-70">
+        <OddsLabel {...odds} />
+      </span>
     </h3>
     <ol className="flex justify-center gap-3">
       {Array.from({ length: slots }, (_, index) => (
@@ -160,7 +185,7 @@ const Summit = ({ champion }: { champion: MountainWarrior | null }) => (
         <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#ffd27a]">
           Champion of Muscle Mountain
         </p>
-        <p className="text-2xl font-extrabold uppercase font-stretch-condensed">
+        <p className={`${metalChrome} text-3xl tracking-wide`}>
           {champion.name}
         </p>
       </>
@@ -177,7 +202,7 @@ const Summit = ({ champion }: { champion: MountainWarrior | null }) => (
 
 const FightFeed = ({ round }: { round: BracketRound<MountainWarrior> }) => (
   <section aria-label={`${round.name} results`} className="mt-10">
-    <h3 className="text-xl font-extrabold uppercase font-stretch-condensed">
+    <h3 className={`${metalChrome} text-2xl tracking-wide`}>
       {round.name} results
     </h3>
     <ul className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
@@ -188,9 +213,13 @@ const FightFeed = ({ round }: { round: BracketRound<MountainWarrior> }) => (
               {match.winner.name}
             </span>{" "}
             beat {match.loser.name}.{" "}
-            {match.loserFell ? (
-              <span className="font-semibold text-[#ff8a4c]">
+            {match.fate === "fell" ? (
+              <span className="font-semibold text-[#ff5a3c]">
                 {match.loser.name} fell.
+              </span>
+            ) : match.fate === "imprisoned" ? (
+              <span className="font-semibold text-[#b9a7c9]">
+                {match.loser.name} was dragged to the Forgotten Prison.
               </span>
             ) : (
               <span className="text-[#f2efe8]/55">
@@ -213,7 +242,7 @@ export const BracketPreview = ({
   odds,
 }: {
   warriors: readonly MountainWarrior[];
-  odds: DeathOdds;
+  odds: MountainOdds;
 }) => {
   const [season, setSeason] = useState<SimulatedSeason>(FIRST_SEASON);
   const [revealed, setRevealed] = useState(0);
@@ -231,10 +260,12 @@ export const BracketPreview = ({
   const pending =
     next?.matches.some((match) => match.kind === "pending") ?? false;
   const lastFought = revealed > 0 ? bracket.rounds.at(pending ? -2 : -1) : null;
-  const lastFallen =
+  const lastFates = (fate: "fell" | "imprisoned") =>
     lastFought?.matches.filter(
-      (match) => match.kind === "fought" && match.loserFell,
+      (match) => match.kind === "fought" && match.fate === fate,
     ).length ?? 0;
+  const lastFallen = lastFates("fell");
+  const lastJailed = lastFates("imprisoned");
 
   return (
     <div className="mt-8">
@@ -243,7 +274,7 @@ export const BracketPreview = ({
           <button
             type="button"
             onClick={() => setRevealed((count) => count + 1)}
-            className="bg-[#ff8a4c] px-5 py-2.5 text-sm font-extrabold uppercase tracking-wide text-[#0b1019] hover:bg-[#ffa36f]"
+            className="bg-[#ff5a3c] px-5 py-2.5 text-sm font-extrabold uppercase tracking-wide text-[#120a0d] hover:bg-[#ff7a5c]"
           >
             Fight the {next.name}
           </button>
@@ -260,16 +291,18 @@ export const BracketPreview = ({
         </button>
         {pending && next ? (
           <p className="text-xs text-[#f2efe8]/55">
-            Losers in the {next.name} die {percent(next.deathBps)} of the time.
+            Losers in the {next.name}: {percent(next.deathBps)} die,{" "}
+            {percent(next.prisonBps)} go to the Forgotten Prison, the rest walk
+            away.
           </p>
         ) : null}
       </div>
 
       <p role="status" className="mt-4 min-h-6 text-sm text-[#f2efe8]/85">
         {bracket.champion
-          ? `${bracket.champion.name} is crowned Champion of Muscle Mountain. ${bracket.fallen.length} fell on the way up.`
+          ? `${bracket.champion.name} is crowned Champion of Muscle Mountain. ${bracket.fallen.length} fell and ${bracket.imprisoned.length} were imprisoned on the way up.`
           : lastFought
-            ? `${lastFought.name} decided. ${lastFallen === 0 ? "Every loser survived." : `${lastFallen} fell.`}`
+            ? `${lastFought.name} decided. ${lastFallen + lastJailed === 0 ? "Every loser walked away." : `${lastFallen} fell, ${lastJailed} imprisoned.`}`
             : "The bracket is drawn. No fights yet."}
       </p>
 
@@ -277,7 +310,7 @@ export const BracketPreview = ({
         <div className="relative isolate mx-auto min-w-[64rem] pt-4">
           <div
             aria-hidden
-            className="absolute inset-x-0 bottom-0 top-10 -z-10 bg-[linear-gradient(180deg,#2c3548,#141b29)] [clip-path:polygon(50%_0,100%_100%,0_100%)]"
+            className="absolute inset-x-0 bottom-0 top-10 -z-10 bg-[linear-gradient(180deg,#3a1e24,#1c1014)] [clip-path:polygon(50%_0,100%_100%,0_100%)]"
           />
           <ol className="flex flex-col-reverse gap-7">
             {bracket.rounds.map((round) => (
@@ -288,9 +321,7 @@ export const BracketPreview = ({
                 >
                   <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/70">
                     {round.name}
-                    <span className="ml-2 text-[#ff8a4c]">
-                      {percent(round.deathBps)} death
-                    </span>
+                    <OddsLabel {...round} />
                   </h3>
                   <ol className="flex justify-center gap-3">
                     {round.matches.map((match) => (
@@ -307,7 +338,7 @@ export const BracketPreview = ({
               <li key={round}>
                 <UnclimbedLedge
                   name={roundName(bracket.shape.rounds, round)}
-                  deathBps={deathChance(odds, bracket.shape.rounds, round)}
+                  odds={roundOdds(odds, bracket.shape.rounds, round)}
                   slots={bracket.shape.size >> round}
                 />
               </li>

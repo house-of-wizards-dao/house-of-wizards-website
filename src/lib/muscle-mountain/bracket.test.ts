@@ -2,16 +2,18 @@ import {
   PROPOSED_ODDS,
   bracketShape,
   buildBracket,
-  deathChance,
-  expectedBurns,
+  expectedFates,
   roundName,
+  roundOdds,
   shuffledOrder,
-  type DeathOdds,
+  type MountainOdds,
+  type TierOdds,
 } from "./bracket";
 import vectors from "./solidity-vectors.json";
 
 const FALLEN = 3;
 const CHAMPION = 4;
+const IMPRISONED = 6;
 
 describe("bracketShape", () => {
   it.each([
@@ -41,10 +43,17 @@ describe("rounds", () => {
     ]);
   });
 
-  it("raises the death chance toward the final", () => {
+  it("raises death and prison chances toward the final", () => {
     expect(
-      [1, 2, 3, 4, 5, 6].map((round) => deathChance(PROPOSED_ODDS, 6, round)),
-    ).toEqual([1000, 1000, 1500, 2500, 3500, 5000]);
+      [1, 2, 3, 4, 5, 6].map((round) => roundOdds(PROPOSED_ODDS, 6, round)),
+    ).toEqual([
+      { deathBps: 500, prisonBps: 500 },
+      { deathBps: 500, prisonBps: 500 },
+      { deathBps: 1000, prisonBps: 500 },
+      { deathBps: 1500, prisonBps: 1000 },
+      { deathBps: 2000, prisonBps: 1500 },
+      { deathBps: 3000, prisonBps: 2000 },
+    ]);
   });
 });
 
@@ -65,7 +74,10 @@ describe("matches the Solidity contract", () => {
       );
       const bracket = buildBracket({
         entrants,
-        odds: vector.odds as unknown as DeathOdds,
+        odds: {
+          death: vector.odds as unknown as TierOdds,
+          prison: vector.prisonOdds as unknown as TierOdds,
+        },
         seedWord: BigInt(vector.seedWord),
         roundWords: vector.roundWords.map(BigInt),
       });
@@ -83,6 +95,10 @@ describe("matches the Solidity contract", () => {
         .filter(([, status]) => status === FALLEN)
         .map(([token]) => token);
       expect([...bracket.fallen].sort((a, b) => a - b)).toEqual(fallen);
+      const imprisoned = vector.statuses
+        .filter(([, status]) => status === IMPRISONED)
+        .map(([token]) => token);
+      expect([...bracket.imprisoned].sort((a, b) => a - b)).toEqual(imprisoned);
       const champion = vector.statuses.find(
         ([, status]) => status === CHAMPION,
       );
@@ -122,29 +138,44 @@ describe("buildBracket", () => {
     expect(bracket.champion).toBeNull();
   });
 
-  it("never burns with zero odds and burns every loser at certainty", () => {
-    const run = (odds: DeathOdds) =>
-      buildBracket({
-        entrants,
-        odds,
-        seedWord: 9n,
-        roundWords: [1n, 2n, 3n, 4n],
-      });
-    expect(run([0, 0, 0, 0, 0]).fallen).toHaveLength(0);
-    const certain = run([10_000, 10_000, 10_000, 10_000, 10_000]);
+  const none: TierOdds = [0, 0, 0, 0, 0];
+  const all: TierOdds = [10_000, 10_000, 10_000, 10_000, 10_000];
+  const run = (odds: MountainOdds) =>
+    buildBracket({
+      entrants,
+      odds,
+      seedWord: 9n,
+      roundWords: [1n, 2n, 3n, 4n],
+    });
+
+  it("frees every loser with zero odds and burns every loser at certainty", () => {
+    const safe = run({ death: none, prison: none });
+    expect(safe.fallen).toHaveLength(0);
+    expect(safe.imprisoned).toHaveLength(0);
+    const certain = run({ death: all, prison: none });
     expect(certain.fallen).toHaveLength(10);
     expect(certain.fallen).not.toContain(certain.champion);
   });
+
+  it("sends every loser to prison when prison is certain", () => {
+    const jailed = run({ death: none, prison: all });
+    expect(jailed.imprisoned).toHaveLength(10);
+    expect(jailed.fallen).toHaveLength(0);
+    expect(jailed.imprisoned).not.toContain(jailed.champion);
+  });
 });
 
-describe("expectedBurns", () => {
-  it("matches the spec's simulated averages", () => {
-    expect(expectedBurns(32, PROPOSED_ODDS)).toBeCloseTo(5.0, 1);
-    expect(expectedBurns(64, PROPOSED_ODDS)).toBeCloseTo(8.2, 1);
-    expect(expectedBurns(128, PROPOSED_ODDS)).toBeCloseTo(14.6, 1);
+describe("expectedFates", () => {
+  it("splits the old total risk between death and prison", () => {
+    const fates = expectedFates(32, PROPOSED_ODDS);
+    expect(fates.fallen).toBeCloseTo(2.9, 5);
+    expect(fates.imprisoned).toBeCloseTo(2.1, 5);
   });
 
   it("does not count byes", () => {
-    expect(expectedBurns(5, [10_000, 10_000, 10_000, 10_000, 10_000])).toBe(4);
+    const all: TierOdds = [10_000, 10_000, 10_000, 10_000, 10_000];
+    const none: TierOdds = [0, 0, 0, 0, 0];
+    expect(expectedFates(5, { death: all, prison: none }).fallen).toBe(4);
+    expect(expectedFates(5, { death: none, prison: all }).imprisoned).toBe(4);
   });
 });

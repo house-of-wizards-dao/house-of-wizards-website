@@ -1,11 +1,13 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { warriorsWithTraitsMap } from "@/data/warriorsWithTraitsMap";
 import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { BracketPreview } from "./bracket-preview";
+import { metal } from "./fonts";
+import { metalChrome } from "./styles";
 import { Ledges } from "./ledges";
-import { Ridgeline } from "./ridgeline";
 import { Trail } from "./trail";
 
 export const metadata = {
@@ -36,22 +38,31 @@ const previewWarriors = (): MountainWarrior[] =>
 const MuscleMountainPage = () => {
   if (!enabled()) notFound();
   return (
-    <div className="-mt-12 min-h-screen bg-[#0b1019] font-sans text-[#f2efe8]">
-      <header className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#0a0f1c_0%,#1a2238_55%,#3a2a3a_100%)]">
-        <Ridgeline className="absolute inset-x-0 bottom-0 -z-10 h-[78%] w-full" />
-        <div className="mx-auto max-w-6xl px-5 pb-48 pt-20 sm:px-8 sm:pb-64 sm:pt-28">
-          <h1 className="font-extrabold uppercase leading-[0.85] tracking-tight font-stretch-condensed">
-            <span className="block text-lg text-[#ff8a4c] sm:text-2xl">
-              Battle of
-            </span>
-            <span className="block text-6xl sm:text-8xl">Muscle</span>
-            <span className="block text-6xl sm:text-8xl">Mountain</span>
-          </h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-[#f2efe8]/75 sm:text-lg">
+    <div
+      className={`${metal.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
+    >
+      <header className="relative isolate overflow-hidden">
+        <h1 className="sr-only">Battle of Muscle Mountain</h1>
+        <div className="relative h-[70vh] min-h-[22rem] w-full sm:h-auto sm:aspect-[1672/941]">
+          <Image
+            src="/img/muscle-mountain/hero.png"
+            alt="A colossal stone titan flexing both arms, with a fortress arena on its shoulders, under a blood-red sky with lightning and the words Muscle Mountain"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[50%_20%]"
+          />
+          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-[#120a0d]" />
+        </div>
+        <div className="mx-auto max-w-6xl px-5 pb-6 text-center sm:px-8">
+          <p className="font-(family-name:--font-metal) text-2xl uppercase tracking-[0.2em] text-[#ff5a3c] drop-shadow-[0_0_12px_#ff2a1a80]">
+            Battle of Muscle Mountain
+          </p>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#f2efe8]/75 sm:text-lg">
             Warriors climb. Some fall and are lost forever. One stands on the
             summit.
           </p>
-          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/50">
+          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/50">
             One time only · Not yet scheduled
           </p>
         </div>
@@ -61,7 +72,7 @@ const MuscleMountainPage = () => {
         <section aria-labelledby="the-climb">
           <h2
             id="the-climb"
-            className="text-4xl font-extrabold uppercase tracking-tight font-stretch-condensed sm:text-5xl"
+            className={`${metalChrome} text-5xl tracking-wide sm:text-6xl`}
           >
             The climb
           </h2>
@@ -71,7 +82,7 @@ const MuscleMountainPage = () => {
         <section aria-labelledby="the-ledges">
           <h2
             id="the-ledges"
-            className="text-4xl font-extrabold uppercase tracking-tight font-stretch-condensed sm:text-5xl"
+            className={`${metalChrome} text-5xl tracking-wide sm:text-6xl`}
           >
             Higher is deadlier
           </h2>
@@ -81,7 +92,7 @@ const MuscleMountainPage = () => {
         <section aria-labelledby="preview-climb">
           <h2
             id="preview-climb"
-            className="text-4xl font-extrabold uppercase tracking-tight font-stretch-condensed sm:text-5xl"
+            className={`${metalChrome} text-5xl tracking-wide sm:text-6xl`}
           >
             Watch a climb
           </h2>

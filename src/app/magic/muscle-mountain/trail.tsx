@@ -1,3 +1,5 @@
+import { metalChrome } from "./styles";
+
 const waypoints = [
   {
     name: "Base camp",
@@ -9,11 +11,11 @@ const waypoints = [
   },
   {
     name: "The ascent",
-    text: "A round resolves every couple of days. You never need to watch live. Each fight is a fair coin flip, winners climb unharmed, and every loser rolls against death.",
+    text: "A round resolves every couple of days. You never need to watch live. Each fight is a fair coin flip, winners climb unharmed, and every loser rolls: death, the Forgotten Prison, or freedom.",
   },
   {
     name: "The summit",
-    text: "The last Warrior standing is crowned Champion of Muscle Mountain and joins the Hall of Champions. Survivors go home. The fallen are burned forever.",
+    text: "The last Warrior standing is crowned Champion of Muscle Mountain and joins the Hall of Champions. Survivors go home. The imprisoned are auctioned off in the Forgotten Prison. The fallen are burned forever.",
   },
 ] as const;
 
@@ -31,7 +33,7 @@ export const Trail = () => (
       <path
         d="M2 38 C 18 38, 20 28, 30 27 S 45 18, 55 17 S 72 8, 82 7 S 95 2, 98 2"
         fill="none"
-        stroke="#ff8a4c"
+        stroke="#ff5a3c"
         strokeOpacity="0.5"
         strokeWidth="0.6"
         strokeDasharray="1.5 1.5"
@@ -42,9 +44,9 @@ export const Trail = () => (
       <li key={waypoint.name} className={`relative ${rise[index]}`}>
         <span
           aria-hidden
-          className="mb-4 block size-3 rotate-45 border-2 border-[#ff8a4c] bg-[#0b1019]"
+          className="mb-4 block size-3 rotate-45 border-2 border-[#ff5a3c] bg-[#120a0d]"
         />
-        <h3 className="text-xl font-extrabold uppercase tracking-tight font-stretch-condensed">
+        <h3 className={`${metalChrome} text-2xl tracking-wide`}>
           {waypoint.name}
         </h3>
         <p className="mt-2 text-sm leading-6 text-[#f2efe8]/65">

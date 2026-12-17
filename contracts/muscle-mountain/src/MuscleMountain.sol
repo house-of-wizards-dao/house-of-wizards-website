@@ -68,8 +68,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice State of one entered Warrior within a season.
-     * @dev Entered covers sign-up and every round survived. Eliminated and Champion await a claim; Fallen is
-     *   burned; Returned has been claimed back by its owner.
+     * @dev Entered covers sign-up and every round survived. Eliminated (freed) and Champion await a claim;
+     *   Fallen is burned; Imprisoned was handed to the Forgotten Prison's auction; Returned has been claimed
+     *   back by its owner.
      */
     enum EntrantStatus {
         None,
@@ -77,7 +78,17 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         Eliminated,
         Fallen,
         Champion,
-        Returned
+        Returned,
+        Imprisoned
+    }
+
+    /**
+     * @notice What happened to the loser of a fought match.
+     */
+    enum LoserFate {
+        Freed,
+        Fell,
+        Imprisoned
     }
 
     /**
@@ -96,8 +107,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Rules of one season, fixed when the season is created.
-     * @dev Timestamps are Unix seconds and roundInterval is seconds. deathBps is indexed by rounds remaining:
-     *   0 is the final, 1 the semifinals, 2 the quarterfinals, 3 the round of 16, and 4 every earlier round.
+     * @dev Timestamps are Unix seconds and roundInterval is seconds. deathBps and prisonBps are indexed by
+     *   rounds remaining: 0 is the final, 1 the semifinals, 2 the quarterfinals, 3 the round of 16, and 4
+     *   every earlier round. In each tier death plus prison is at most BPS; the rest is freedom.
      */
     struct SeasonConfig {
         uint64 signupStart;
@@ -105,6 +117,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint64 roundInterval;
         uint16 minEntrants;
         uint16[5] deathBps;
+        uint16[5] prisonBps;
     }
 
     /**
@@ -123,6 +136,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint32 byes;
         uint32 cursor;
         uint32 fallen;
+        uint32 imprisoned;
         uint64 requestedAt;
         uint64 nextRoundAt;
         uint256 requestId;
@@ -265,7 +279,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint256 matchIndex,
         uint256 winnerTokenId,
         uint256 loserTokenId,
-        bool loserFell,
+        LoserFate loserFate,
         bytes32 matchSeed
     );
     /**
@@ -278,6 +292,16 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice Every match of a round is decided and the next round may start at nextRoundAt.
      */
     event RoundCompleted(uint256 indexed seasonId, uint256 indexed round, uint256 nextRoundAt);
+    /**
+     * @notice A losing Warrior was sent to the Forgotten Prison's auction.
+     */
+    event WarriorImprisoned(
+        uint256 indexed seasonId, uint256 indexed round, uint256 indexed tokenId, address owner
+    );
+    /**
+     * @notice The prison refused a Warrior, so it was freed instead and is claimable by its owner.
+     */
+    event PrisonRefused(uint256 indexed seasonId, uint256 indexed tokenId);
     /**
      * @notice The last Warrior standing was crowned.
      */
@@ -305,6 +329,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice Chainlink VRF V2.5 coordinator that fulfills requests.
      */
     IVRFCoordinatorV2Plus public immutable coordinator;
+    /**
+     * @notice Forgotten Prison auction that receives imprisoned Warriors as auction stock.
+     */
+    address public immutable prison;
     /**
      * @notice Subscription billed for randomness.
      */
@@ -346,25 +374,32 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     mapping(uint256 seasonId => mapping(uint256 round => uint256[])) private _slots;
 
     /**
-     * @notice Bind the Warriors collection, VRF settings, and initial owner.
-     * @dev Reverts with InvalidConfiguration for a codeless collection or coordinator, a zero subscription or
+     * @notice Bind the Warriors collection, Forgotten Prison, VRF settings, and initial owner.
+     * @dev Reverts with InvalidConfiguration for a codeless collection, prison or coordinator, a zero subscription or
      *   key hash, or callback gas and confirmation counts outside Chainlink's practical ranges.
      * @param initialOwner Account that schedules seasons.
      * @param warriorCollection Warriors ERC721 address.
+     * @param prisonAuction Forgotten Prison auction address.
      * @param config Chainlink VRF V2.5 subscription settings.
      */
-    constructor(address initialOwner, address warriorCollection, VRFConfig memory config)
-        Ownable(initialOwner)
-        VRFConsumerBaseV2(config.coordinator)
-    {
+    constructor(
+        address initialOwner,
+        address warriorCollection,
+        // The code-length check below already rules out the zero address.
+        // forge-lint: disable-next-line(missing-zero-check)
+        address prisonAuction,
+        VRFConfig memory config
+    ) Ownable(initialOwner) VRFConsumerBaseV2(config.coordinator) {
         require(
-            warriorCollection.code.length != 0 && config.coordinator.code.length != 0
-                && config.subscriptionId != 0 && config.keyHash != bytes32(0)
-                && config.callbackGasLimit >= 100_000 && config.callbackGasLimit <= 2_500_000
-                && config.requestConfirmations >= 3 && config.requestConfirmations <= 200,
+            warriorCollection.code.length != 0 && prisonAuction.code.length != 0
+                && config.coordinator.code.length != 0 && config.subscriptionId != 0
+                && config.keyHash != bytes32(0) && config.callbackGasLimit >= 100_000
+                && config.callbackGasLimit <= 2_500_000 && config.requestConfirmations >= 3
+                && config.requestConfirmations <= 200,
             InvalidConfiguration()
         );
         warriors = IERC721(warriorCollection);
+        prison = prisonAuction;
         coordinator = IVRFCoordinatorV2Plus(config.coordinator);
         subscriptionId = config.subscriptionId;
         keyHash = config.keyHash;
@@ -379,7 +414,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @dev Owner only. Rules are fixed for the season's lifetime. Reverts with SeasonActive while the
      *   previous season is not terminal, EventHeld once a season has finished, and InvalidSeasonConfig for
      *   invalid rules.
-     * @param config Sign-up window, round spacing, minimum entrants, and death chances by round.
+     * @param config Sign-up window, round spacing, minimum entrants, and death and prison chances by round.
      * @return seasonId Identifier of the new season.
      */
     function createSeason(SeasonConfig calldata config) external onlyOwner returns (uint256 seasonId) {
@@ -394,11 +429,12 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
                 && config.roundInterval >= MIN_ROUND_INTERVAL && config.minEntrants >= 2,
             InvalidSeasonConfig()
         );
-        uint256 highest = 0;
+        uint256 riskiest = 0;
         for (uint256 i = 0; i < DEATH_TIERS; i++) {
-            if (config.deathBps[i] > highest) highest = config.deathBps[i];
+            uint256 risk = uint256(config.deathBps[i]) + config.prisonBps[i];
+            if (risk > riskiest) riskiest = risk;
         }
-        require(highest <= BPS, InvalidSeasonConfig());
+        require(riskiest <= BPS, InvalidSeasonConfig());
         seasonId = previous + 1;
         currentSeason = seasonId;
         Season storage season = _seasons[seasonId];
@@ -548,8 +584,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     /**
      * @notice Decide up to maxMatches matches of the current round once its randomness has arrived.
      * @dev Anyone may call. Each match's seed is derived from the round word and the match index. The loser
-     *   of a fought match dies with the round's death chance and is sent to BURN_ADDRESS; otherwise it
-     *   becomes claimable. A bye advances without a roll. Completing the final crowns the champion.
+     *   of a fought match rolls once: under the death chance it dies and is sent to BURN_ADDRESS; under death
+     *   plus prison it is sent to the Forgotten Prison; otherwise it is freed and becomes claimable. If the
+     *   prison refuses a Warrior (for example once its auction closes), that Warrior is freed instead, so a
+     *   round can always resolve. A bye advances without a roll. Completing the final crowns the champion.
      * @param maxMatches Most matches to decide in this call.
      */
     function resolveMatches(uint256 maxMatches) external nonReentrant {
@@ -560,12 +598,16 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         require(season.randomnessReady, RandomnessNotReady());
         uint256 round = season.round;
         uint256 matchCount = uint256(season.bracketSize) >> round;
-        uint256 deathBps = season.config.deathBps[_tier(season.totalRounds, round)];
+        uint256 tier = _tier(season.totalRounds, round);
+        uint256 deathBps = season.config.deathBps[tier];
+        uint256 jailBps = deathBps + season.config.prisonBps[tier];
         uint256 next = season.cursor;
         uint256 end = maxMatches < matchCount - next ? next + maxMatches : matchCount;
         uint256[] storage winners = _slots[seasonId][round + 1];
         uint256[] memory burns = new uint256[](end - next);
         uint256 burnCount = 0;
+        uint256[] memory jailed = new uint256[](end - next);
+        uint256 jailCount = 0;
         for (; next < end; next++) {
             (uint256 a, uint256 b) = _pairing(seasonId, season, round, next);
             if (b == 0) {
@@ -576,19 +618,32 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             bytes32 seed = keccak256(abi.encode(season.randomWord, next));
             (uint256 winner, uint256 loser) = uint256(seed) & 1 == 0 ? (a, b) : (b, a);
             winners.push(winner);
-            bool fell = (uint256(seed) >> 128) % BPS < deathBps;
-            uint256 loserToken = _settleLoser(seasonId, season, round, loser - 1, fell);
-            if (fell) burns[burnCount++] = loserToken;
+            uint256 roll = (uint256(seed) >> 128) % BPS;
+            LoserFate fate =
+                roll < deathBps ? LoserFate.Fell : roll < jailBps ? LoserFate.Imprisoned : LoserFate.Freed;
+            uint256 loserToken = _settleLoser(seasonId, season, round, loser - 1, fate);
+            if (fate == LoserFate.Fell) burns[burnCount++] = loserToken;
+            else if (fate == LoserFate.Imprisoned) jailed[jailCount++] = loserToken;
             emit MatchResolved(
-                seasonId, round, next, _entrants[seasonId][winner - 1].tokenId, loserToken, fell, seed
+                seasonId, round, next, _entrants[seasonId][winner - 1].tokenId, loserToken, fate, seed
             );
         }
         season.cursor = next.toUint32();
         if (next == matchCount) _completeRound(seasonId, season, round, winners);
         for (uint256 i = 0; i < burnCount; i++) {
-            // Bounded by maxMatches, and the target is the immutable Warriors collection.
-            // forge-lint: disable-next-line(calls-loop)
+            // Bounded by maxMatches, and the target is the immutable Warriors collection. Every entry point
+            // is nonReentrant, so the later prison refusal bookkeeping cannot be reentered.
+            // forge-lint: disable-next-line(calls-loop, reentrancy-no-eth)
             warriors.transferFrom(address(this), BURN_ADDRESS, burns[i]);
+        }
+        for (uint256 i = 0; i < jailCount; i++) {
+            // Bounded by maxMatches; the prison is immutable. A refusal frees the Warrior rather than
+            // blocking the round.
+            // forge-lint: disable-next-line(calls-loop, reentrancy-no-eth)
+            try warriors.safeTransferFrom(address(this), prison, jailed[i]) {}
+            catch {
+                _release(seasonId, season, jailed[i]);
+            }
         }
     }
 
@@ -802,24 +857,46 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
-     * @dev Mark a loser eliminated or fallen. The caller burns fallen Warriors after all state changes.
+     * @dev Mark a loser freed, fallen, or imprisoned. The caller burns fallen Warriors and sends imprisoned
+     *   ones to the prison after all state changes.
      * @return tokenId The loser's Warrior.
      */
-    function _settleLoser(uint256 seasonId, Season storage season, uint256 round, uint256 index, bool fell)
-        private
-        returns (uint256 tokenId)
-    {
+    function _settleLoser(
+        uint256 seasonId,
+        Season storage season,
+        uint256 round,
+        uint256 index,
+        LoserFate fate
+    ) private returns (uint256 tokenId) {
         Entrant storage loser = _entrants[seasonId][index];
         tokenId = loser.tokenId;
         loser.roundOut = round.toUint8();
-        if (!fell) {
+        if (fate == LoserFate.Freed) {
             loser.status = EntrantStatus.Eliminated;
             return tokenId;
         }
-        loser.status = EntrantStatus.Fallen;
-        season.fallen++;
         delete custodySeason[tokenId];
-        emit WarriorFell(seasonId, round, tokenId, loser.owner);
+        if (fate == LoserFate.Fell) {
+            loser.status = EntrantStatus.Fallen;
+            season.fallen++;
+            emit WarriorFell(seasonId, round, tokenId, loser.owner);
+        } else {
+            loser.status = EntrantStatus.Imprisoned;
+            season.imprisoned++;
+            emit WarriorImprisoned(seasonId, round, tokenId, loser.owner);
+        }
+    }
+
+    /**
+     * @dev Free a Warrior the prison refused: it stays in custody and becomes claimable by its owner.
+     */
+    function _release(uint256 seasonId, Season storage season, uint256 tokenId) private {
+        _entrants[seasonId][_entrantIndex[seasonId][tokenId] - 1].status = EntrantStatus.Eliminated;
+        season.imprisoned--;
+        custodySeason[tokenId] = seasonId;
+        // Runs after a refused transfer; every entry point is nonReentrant, so logs cannot be reordered.
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit PrisonRefused(seasonId, tokenId);
     }
 
     /**

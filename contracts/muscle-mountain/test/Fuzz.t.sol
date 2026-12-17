@@ -10,39 +10,58 @@ import "./Base.t.sol";
  */
 contract FuzzTest is MountainTestBase {
     /**
-     * @notice Every Warrior ends a season exactly once as champion, eliminated, or fallen, custody matches
-     *   those states, and every surviving Warrior can be claimed back by its owner.
+     * @notice Every Warrior ends a season exactly once as champion, freed, fallen, or imprisoned, custody
+     *   matches those states, and every Warrior still held can be claimed back by its owner.
      * @param count Field size, bounded to 2-70.
      * @param word Base randomness for the seed and every round.
      * @param bps Death chance in every round, bounded to 0-10,000.
+     * @param jailBps Prison chance in every round, bounded so death plus prison is at most 10,000.
      */
-    function testFuzz_EveryWarriorIsAccountedFor(uint256 count, uint256 word, uint256 bps) external {
+    function testFuzz_EveryWarriorIsAccountedFor(uint256 count, uint256 word, uint256 bps, uint256 jailBps)
+        external
+    {
         count = bound(count, 2, 70);
         // forge-lint: disable-next-line(unsafe-typecast)
         uint16 odds = uint16(bound(bps, 0, BPS));
-        _startSeason(count, _flatOdds(odds), word);
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint16 jail = uint16(bound(jailBps, 0, BPS - odds));
+        _create(2, _flatOdds(odds), _flatOdds(jail));
+        _enterMany(count);
+        _close();
+        _seed(word);
         _playToEnd(word);
 
         uint256 champions = 0;
         uint256 eliminated = 0;
         uint256 fallen = 0;
+        uint256 jailed = 0;
         for (uint256 i = 0; i < count; i++) {
             MuscleMountain.EntrantStatus status = _statusOf(i);
             if (status == MuscleMountain.EntrantStatus.Champion) champions++;
             else if (status == MuscleMountain.EntrantStatus.Eliminated) eliminated++;
             else if (status == MuscleMountain.EntrantStatus.Fallen) fallen++;
+            else if (status == MuscleMountain.EntrantStatus.Imprisoned) jailed++;
             else revert("unexpected status");
         }
         assertEq(champions, 1);
-        assertEq(eliminated + fallen, count - 1);
+        assertEq(eliminated + fallen + jailed, count - 1);
         assertEq(_season().fallen, fallen);
+        assertEq(_season().imprisoned, jailed);
         assertEq(warriors.balanceOf(BURN), fallen);
-        assertEq(warriors.balanceOf(address(mountain)), count - fallen);
+        assertEq(warriors.balanceOf(address(prison)), jailed);
+        assertEq(warriors.balanceOf(address(mountain)), count - fallen - jailed);
         if (odds == 0) assertEq(fallen, 0);
+        if (jail == 0) assertEq(jailed, 0);
         if (odds == BPS) assertEq(fallen, count - 1);
+        if (uint256(odds) + jail == BPS) assertEq(eliminated, 0);
 
         for (uint256 i = 0; i < count; i++) {
-            if (_statusOf(i) == MuscleMountain.EntrantStatus.Fallen) continue;
+            MuscleMountain.EntrantStatus gone = _statusOf(i);
+            if (
+                gone == MuscleMountain.EntrantStatus.Fallen || gone == MuscleMountain.EntrantStatus.Imprisoned
+            ) {
+                continue;
+            }
             vm.prank(_player(i));
             mountain.claim(1, i, _player(i));
             assertEq(warriors.ownerOf(i), _player(i));
