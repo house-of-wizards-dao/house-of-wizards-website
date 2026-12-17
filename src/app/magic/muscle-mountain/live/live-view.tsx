@@ -16,6 +16,7 @@ import {
 import type { FateLines } from "../lore";
 import { BracketTree } from "./bracket-tree";
 import { WarriorCard } from "./warrior-card";
+import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
 const POLL_MS = 8000;
@@ -73,11 +74,14 @@ const useLiveSnapshot = () => {
 };
 
 const LivePill = () => (
-  <span className="inline-flex items-center gap-2 bg-[#ff5a3c] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.2em] text-[#120a0d]">
-    <span
-      aria-hidden
-      className="size-2 animate-pulse rounded-full bg-[#120a0d]"
-    />
+  <span
+    className={cn(
+      pixel.frameHot,
+      pixel.pixelText,
+      "inline-flex items-center gap-2 bg-[#8a1a22] px-3 py-1 text-sm font-bold uppercase text-[#fff3c4]",
+    )}
+  >
+    <span aria-hidden className="size-2 animate-pulse bg-[#ff5a3c]" />
     Live
   </span>
 );
@@ -96,7 +100,10 @@ const Headline = ({
     <h2 className={`${metalChrome} mt-4 text-5xl tracking-wide sm:text-6xl`}>
       {title}
     </h2>
-    <p role="status" className="mt-3 text-lg text-[#f2efe8]/75">
+    <p
+      role="status"
+      className={cn(pixel.pixelText, "mt-3 text-lg text-[#f2efe8]/80")}
+    >
       {detail}
     </p>
   </div>
@@ -130,15 +137,24 @@ const Stats = ({ event }: { event: LiveEvent }) => {
     },
   ];
   return (
-    <dl className="mt-10 grid grid-cols-2 gap-px bg-[#f2efe8]/10 sm:grid-cols-5">
+    <dl className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-5">
       {tiles.map((tile) => (
-        <div key={tile.label} className="bg-[#120a0d] p-4 text-center">
-          <dt className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/50">
+        <div
+          key={tile.label}
+          className={cn(pixel.frame, pixel.stone, "p-4 text-center")}
+        >
+          <dt
+            className={cn(
+              pixel.pixelText,
+              "text-xs uppercase text-[#f2efe8]/65",
+            )}
+          >
             {tile.label}
           </dt>
           <dd
             className={cn(
-              "mt-1 text-4xl font-extrabold tabular-nums font-stretch-condensed",
+              pixel.pixelText,
+              "mt-1 text-4xl font-bold tabular-nums [text-shadow:3px_3px_0_#000]",
               tile.tone,
             )}
           >
@@ -183,17 +199,30 @@ const FindWarrior = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Name or token number, e.g. 1337"
-          className="w-full bg-[#1c1014] px-4 py-3 text-[#f2efe8] ring-1 ring-[#f2efe8]/20 placeholder:text-[#f2efe8]/35 focus:outline-none focus:ring-[#ff5a3c]"
+          className={cn(
+            pixel.frame,
+            pixel.pixelText,
+            "w-full bg-[#0d0709] px-4 py-3 text-[#f2efe8] placeholder:text-[#f2efe8]/35 focus:outline-none focus:[--rim:#ff5a3c]",
+          )}
         />
       </label>
       {matches.length > 0 ? (
-        <ul className="mt-3 max-w-md divide-y divide-[#f2efe8]/10 ring-1 ring-[#f2efe8]/10">
+        <ul
+          className={cn(
+            pixel.frame,
+            pixel.stone,
+            "mt-3 max-w-md divide-y divide-[#0b0507]",
+          )}
+        >
           {matches.map((w) => (
             <li key={w.tokenId}>
               <button
                 type="button"
                 onClick={() => onSelect(w.tokenId)}
-                className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[#f2efe8]/5"
+                className={cn(
+                  pixel.pixelText,
+                  "flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[#ff5a3c]/15",
+                )}
               >
                 <Portrait warrior={w} fate="waiting" size="size-9" />
                 <span>
@@ -237,7 +266,7 @@ const RoundBoard = ({
       <div
         role="tablist"
         aria-label="Rounds"
-        className="mt-4 flex flex-wrap gap-2"
+        className="mt-4 flex flex-wrap gap-1"
       >
         {Array.from({ length: totalRounds }, (_, index) => index + 1).map(
           (number) => {
@@ -253,13 +282,7 @@ const RoundBoard = ({
                   setPicked(number);
                   setShown(PAGE);
                 }}
-                className={cn(
-                  "px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ring-1",
-                  number === selected
-                    ? "bg-[#ff5a3c] text-[#120a0d] ring-[#ff5a3c]"
-                    : "text-[#f2efe8]/80 ring-[#f2efe8]/20 hover:bg-[#f2efe8]/10",
-                  !known && "cursor-not-allowed opacity-35",
-                )}
+                className={number === selected ? pixel.buttonOn : pixel.button}
               >
                 {roundName(totalRounds, number)}
               </button>
@@ -269,7 +292,12 @@ const RoundBoard = ({
       </div>
       {round ? (
         <div className="mt-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/60">
+          <p
+            className={cn(
+              pixel.pixelText,
+              "text-xs uppercase text-[#f2efe8]/65",
+            )}
+          >
             {round.matches.length.toLocaleString("en-US")} matches
             <OddsLabel {...round} />
           </p>
@@ -282,7 +310,7 @@ const RoundBoard = ({
             <button
               type="button"
               onClick={() => setShown((n) => n + PAGE)}
-              className="mt-4 px-5 py-2.5 text-sm font-semibold uppercase tracking-wide ring-1 ring-[#f2efe8]/30 hover:bg-[#f2efe8]/10"
+              className={cn(pixel.button, "mt-4")}
             >
               Show more (
               {(round.matches.length - shown).toLocaleString("en-US")} left)

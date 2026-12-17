@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import type { WarriorPath } from "@/lib/muscle-mountain/live-bracket";
 import { cn } from "@/lib/utils";
 import { OddsLabel, Portrait, type Fate } from "../bracket-parts";
+import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
 type Step = WarriorPath["steps"][number];
@@ -97,13 +98,16 @@ export const WarriorCard = ({
   return (
     <aside
       aria-label={`${path.warrior.name}'s climb`}
-      className="fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-y-auto bg-[#120a0d] p-6 shadow-2xl ring-1 ring-[#ff5a3c]/30 sm:w-[26rem]"
+      className={cn(
+        pixel.stone,
+        "fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-y-auto p-6 shadow-[-8px_0_0_0_#0b0507,-12px_0_0_0_#ff5a3c] sm:w-[26rem]",
+      )}
     >
       <button
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="self-end p-2 text-[#f2efe8]/70 hover:text-[#f2efe8]"
+        className={cn(pixel.button, "self-end")}
       >
         <X aria-hidden className="size-5" />
       </button>
@@ -113,7 +117,9 @@ export const WarriorCard = ({
           <h2 className={`${metalChrome} text-2xl leading-tight`}>
             {path.warrior.name}
           </h2>
-          <p className="text-sm text-[#f2efe8]/50">#{path.warrior.tokenId}</p>
+          <p className={cn(pixel.pixelText, "text-sm text-[#f2efe8]/60")}>
+            #{path.warrior.tokenId}
+          </p>
           <p
             className={cn(
               "mt-1 text-xs font-semibold uppercase tracking-[0.15em]",
@@ -125,24 +131,39 @@ export const WarriorCard = ({
         </div>
       </div>
 
-      <dl className="mt-6 grid grid-cols-3 gap-px bg-[#f2efe8]/10 text-center">
+      <dl className="mt-6 grid grid-cols-3 gap-2 text-center">
         {[
           { label: "Fights won", value: wins },
           { label: "Byes", value: byes },
           { label: "Highest ledge", value: highest },
         ].map((stat) => (
-          <div key={stat.label} className="bg-[#1c1014] p-3">
-            <dt className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#f2efe8]/50">
+          <div key={stat.label} className={cn(pixel.frame, "bg-[#0d0709] p-3")}>
+            <dt
+              className={cn(
+                pixel.pixelText,
+                "text-[10px] uppercase text-[#f2efe8]/60",
+              )}
+            >
               {stat.label}
             </dt>
-            <dd className="mt-1 text-lg font-extrabold font-stretch-condensed">
+            <dd
+              className={cn(
+                pixel.pixelText,
+                "mt-1 text-lg font-bold [text-shadow:2px_2px_0_#000]",
+              )}
+            >
               {stat.value}
             </dd>
           </div>
         ))}
       </dl>
 
-      <h3 className="mt-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/60">
+      <h3
+        className={cn(
+          pixel.pixelText,
+          "mt-8 text-sm font-bold uppercase text-[#ffd27a]",
+        )}
+      >
         The climb
       </h3>
       {path.steps.length === 0 ? (
@@ -154,13 +175,16 @@ export const WarriorCard = ({
           {path.steps.map((step) => (
             <li
               key={step.round}
-              className="bg-[#1c1014] p-3 ring-1 ring-[#f2efe8]/10"
+              className={cn(pixel.frame, "bg-[#0d0709]/90 p-3")}
             >
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-semibold">{step.name}</span>
+                <span className={cn(pixel.pixelText, "text-sm font-bold")}>
+                  {step.name}
+                </span>
                 <span
                   className={cn(
-                    "text-xs font-semibold uppercase",
+                    pixel.pixelText,
+                    "text-xs font-bold uppercase",
                     stepTone[step.result],
                   )}
                 >
@@ -191,7 +215,12 @@ export const WarriorCard = ({
                 </p>
               )}
               {step.result !== "bye" ? (
-                <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#f2efe8]/45">
+                <p
+                  className={cn(
+                    pixel.pixelText,
+                    "mt-2 text-[10px] uppercase text-[#f2efe8]/55",
+                  )}
+                >
                   Loser&apos;s odds
                   <OddsLabel {...step.odds} />
                 </p>

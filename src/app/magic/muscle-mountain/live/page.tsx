@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
-import { metal } from "../fonts";
+import { metal, pixelFont } from "../fonts";
 import { LORE } from "../lore";
 import { LiveView } from "./live-view";
 
@@ -17,7 +17,7 @@ const LivePage = () => {
   if (!muscleMountainEnabled()) notFound();
   return (
     <div
-      className={`${metal.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
+      className={`${metal.variable} ${pixelFont.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
     >
       <header className="relative isolate h-56 overflow-hidden sm:h-72">
         <h1 className="sr-only">Battle of Muscle Mountain: live</h1>

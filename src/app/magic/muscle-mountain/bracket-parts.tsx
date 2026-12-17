@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Flag, Flame, Lock } from "lucide-react";
+import { Crown, Flag } from "lucide-react";
 import {
   BPS,
   type BracketMatch,
@@ -10,6 +10,7 @@ import {
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
 import { fateLine, type FateLines } from "./lore";
+import { PixelBurned, PixelLock, pixel } from "./pixel";
 import { metalChrome } from "./styles";
 
 export const percent = (bps: number) => `${(bps / BPS) * 100}%`;
@@ -58,16 +59,10 @@ export const Portrait = ({
       )}
     />
     {fate === "jailed" ? (
-      <Lock
-        aria-hidden
-        className="absolute -bottom-1 -right-1 size-4 fill-[#2a161b] text-[#b9a7c9]"
-      />
+      <PixelLock className="absolute -bottom-1 -right-1 h-4 w-[14px]" />
     ) : null}
     {fate === "fallen" ? (
-      <Flame
-        aria-hidden
-        className="absolute -bottom-1 -right-1 size-4 fill-[#e2482b] text-[#ff5a3c]"
-      />
+      <PixelBurned className="absolute -bottom-1 -right-1 h-[15px] w-5" />
     ) : null}
     <span className="sr-only">
       {warrior.name}, {fateLabel[fate]}
@@ -117,7 +112,13 @@ export const MatchTile = ({
   match: BracketMatch<MountainWarrior>;
   onSelect?: (tokenId: string) => void;
 }) => (
-  <li className="flex items-center gap-2 bg-[#120a0d]/80 p-1.5 ring-1 ring-[#f2efe8]/10">
+  <li
+    className={cn(
+      pixel.frame,
+      pixel.stone,
+      "flex items-center justify-center gap-2 p-1.5",
+    )}
+  >
     {match.kind === "bye" ? (
       <>
         <Pick warrior={match.warrior} onSelect={onSelect}>
