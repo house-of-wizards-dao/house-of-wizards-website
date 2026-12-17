@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { BracketPreview } from "./bracket-preview";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
+import { LORE } from "./lore";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 
 const warriors: MountainWarrior[] = Array.from({ length: 16 }, (_, index) => ({
@@ -10,7 +11,13 @@ const warriors: MountainWarrior[] = Array.from({ length: 16 }, (_, index) => ({
 }));
 
 it("climbs a preview season ledge by ledge until a champion is crowned", () => {
-  render(<BracketPreview warriors={warriors} odds={PROPOSED_ODDS} />);
+  render(
+    <BracketPreview
+      warriors={warriors}
+      odds={PROPOSED_ODDS}
+      fates={LORE.fates}
+    />,
+  );
   expect(screen.getByRole("status")).toHaveTextContent(
     "The bracket is drawn. No fights yet.",
   );
@@ -46,7 +53,13 @@ it("climbs a preview season ledge by ledge until a champion is crowned", () => {
 });
 
 it("starts a fresh undrawn climb", () => {
-  render(<BracketPreview warriors={warriors} odds={PROPOSED_ODDS} />);
+  render(
+    <BracketPreview
+      warriors={warriors}
+      odds={PROPOSED_ODDS}
+      fates={LORE.fates}
+    />,
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Fight the Round of 16" }),
   );

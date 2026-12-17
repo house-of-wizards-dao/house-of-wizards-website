@@ -1,0 +1,49 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
+import { metal } from "../fonts";
+import { LORE } from "../lore";
+import { LiveView } from "./live-view";
+
+export const metadata = {
+  title: "Live: Battle of Muscle Mountain | House of Wizards",
+  description:
+    "Watch the Battle of Muscle Mountain unfold: every fight, every fall, every Warrior dragged to the Forgotten Prison.",
+  robots: { index: false, follow: false },
+};
+
+const LivePage = () => {
+  if (!muscleMountainEnabled()) notFound();
+  return (
+    <div
+      className={`${metal.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
+    >
+      <header className="relative isolate h-56 overflow-hidden sm:h-72">
+        <h1 className="sr-only">Battle of Muscle Mountain: live</h1>
+        <Image
+          src="/img/muscle-mountain/hero.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[50%_10%]"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-b from-transparent to-[#120a0d]" />
+      </header>
+      <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+        <LiveView fates={LORE.fates} />
+        <p className="mt-16 text-center text-sm text-[#f2efe8]/50">
+          <Link
+            href="/magic/muscle-mountain"
+            className="underline hover:text-[#f2efe8]"
+          >
+            How the mountain works
+          </Link>
+        </p>
+      </main>
+    </div>
+  );
+};
+
+export default LivePage;

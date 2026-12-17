@@ -1,5 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
 import { warriorsWithTraitsMap } from "@/data/warriorsWithTraitsMap";
 import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
@@ -8,6 +10,7 @@ import { BracketPreview } from "./bracket-preview";
 import { metal } from "./fonts";
 import { metalChrome } from "./styles";
 import { Ledges } from "./ledges";
+import { LORE as lore } from "./lore";
 import { Trail } from "./trail";
 
 export const metadata = {
@@ -16,11 +19,6 @@ export const metadata = {
     "A one-time tournament for Forgotten Runes Warriors. Enter as many Warriors as you dare; only one is crowned Champion of Muscle Mountain.",
   robots: { index: false, follow: false },
 };
-
-// Shown in development, or in production once MUSCLE_MOUNTAIN_ENABLED=1.
-const enabled = () =>
-  process.env.NODE_ENV === "development" ||
-  process.env.MUSCLE_MOUNTAIN_ENABLED === "1";
 
 // A fixed field for the preview climb. The full Warriors catalog stays on the
 // server; only these sixteen names reach the browser.
@@ -36,7 +34,7 @@ const previewWarriors = (): MountainWarrior[] =>
   }));
 
 const MuscleMountainPage = () => {
-  if (!enabled()) notFound();
+  if (!muscleMountainEnabled()) notFound();
   return (
     <div
       className={`${metal.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
@@ -59,16 +57,35 @@ const MuscleMountainPage = () => {
             Battle of Muscle Mountain
           </p>
           <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#f2efe8]/75 sm:text-lg">
-            Warriors climb. Some fall and are lost forever. One stands on the
-            summit.
+            {lore.tagline}
           </p>
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/50">
             One time only · Not yet scheduled
           </p>
+          <Link
+            href="/magic/muscle-mountain/live"
+            className="mt-6 inline-block bg-[#ff5a3c] px-6 py-3 text-sm font-extrabold uppercase tracking-wide text-[#120a0d] hover:bg-[#ff7a5c]"
+          >
+            Watch the climb live
+          </Link>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-24 px-5 py-16 sm:px-8">
+        <section aria-labelledby="the-legend" className="mx-auto max-w-3xl">
+          <h2
+            id="the-legend"
+            className={`${metalChrome} text-center text-5xl tracking-wide sm:text-6xl`}
+          >
+            {lore.legendTitle}
+          </h2>
+          <div className="mt-8 space-y-5 text-lg leading-8 text-[#f2efe8]/80">
+            {lore.legend.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </section>
+
         <section aria-labelledby="the-climb">
           <h2
             id="the-climb"
@@ -76,7 +93,7 @@ const MuscleMountainPage = () => {
           >
             The climb
           </h2>
-          <Trail />
+          <Trail waypoints={lore.waypoints} />
         </section>
 
         <section aria-labelledby="the-ledges">
@@ -86,7 +103,7 @@ const MuscleMountainPage = () => {
           >
             Higher is deadlier
           </h2>
-          <Ledges odds={PROPOSED_ODDS} />
+          <Ledges odds={PROPOSED_ODDS} intro={lore.ledgesIntro} />
         </section>
 
         <section aria-labelledby="preview-climb">
@@ -100,7 +117,11 @@ const MuscleMountainPage = () => {
             A simulated climb: sixteen Warriors, the proposed odds, and fresh
             randomness each time. Send them up one ledge at a time.
           </p>
-          <BracketPreview warriors={previewWarriors()} odds={PROPOSED_ODDS} />
+          <BracketPreview
+            warriors={previewWarriors()}
+            odds={PROPOSED_ODDS}
+            fates={lore.fates}
+          />
         </section>
       </main>
     </div>

@@ -121,6 +121,24 @@ contract EntryTest is MountainTestBase {
     }
 
     /**
+     * @notice Verify: return them in index order.
+     * @dev Scenario: when entrants are read in pages.
+     */
+    function test_WhenEntrantsAreReadInPages() external {
+        _create(2, _risingOdds());
+        _enterMany(5);
+        MuscleMountain.Entrant[] memory page = mountain.entrantsPage(1, 1, 3);
+        assertEq(page.length, 3);
+        for (uint256 i = 0; i < 3; i++) {
+            assertEq(page[i].tokenId, i + 1);
+            assertEq(page[i].owner, _player(i + 1));
+        }
+        assertEq(mountain.entrantsPage(1, 3, 10).length, 2);
+        assertEq(mountain.entrantsPage(1, 5, 10).length, 0);
+        assertEq(mountain.entrantsPage(1, 9, 10).length, 0);
+    }
+
+    /**
      * @notice Verify: revert.
      * @dev Scenario: when someone else withdraws an entrant's Warrior.
      */

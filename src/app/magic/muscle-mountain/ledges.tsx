@@ -16,7 +16,13 @@ const ledges = [
 const percent = (bps: number) => `${(bps / BPS) * 100}%`;
 const count = (value: number) => Math.round(value).toLocaleString("en-US");
 
-export const Ledges = ({ odds }: { odds: MountainOdds }) => {
+export const Ledges = ({
+  odds,
+  intro,
+}: {
+  odds: MountainOdds;
+  intro: string;
+}) => {
   const widest = Math.max(
     1,
     ...ledges.map(({ tier }) => odds.death[tier] + odds.prison[tier]),
@@ -24,12 +30,7 @@ export const Ledges = ({ odds }: { odds: MountainOdds }) => {
   return (
     <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_22rem]">
       <div>
-        <p className="mb-5 max-w-xl leading-7 text-[#f2efe8]/65">
-          Only the loser of a fight rolls, so the climb always ends with a
-          living champion. A loser either dies, is dragged to the Forgotten
-          Prison and auctioned off, or walks away free. The danger climbs with
-          each ledge.
-        </p>
+        <p className="mb-5 max-w-xl leading-7 text-[#f2efe8]/65">{intro}</p>
         <div className="mb-4 flex gap-5 text-xs font-semibold uppercase tracking-wide">
           <span className="flex items-center gap-2 text-[#ff5a3c]">
             <span aria-hidden className="size-2.5 bg-[#ff5a3c]" /> Death

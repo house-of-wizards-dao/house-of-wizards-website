@@ -757,6 +757,28 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
+     * @notice Read a page of entrants in entrant-index order, for indexers and the live bracket.
+     * @dev Returns fewer than count records at the end of the list and none past it.
+     * @param seasonId Season to read.
+     * @param start Zero-based index of the first entrant.
+     * @param count Most entrants to return.
+     * @return page Entrant records from start.
+     */
+    function entrantsPage(uint256 seasonId, uint256 start, uint256 count)
+        external
+        view
+        returns (Entrant[] memory page)
+    {
+        Entrant[] storage entrants = _entrants[seasonId];
+        uint256 total = entrants.length;
+        uint256 end = start >= total ? start : (count < total - start ? start + count : total);
+        page = new Entrant[](end - start);
+        for (uint256 i = start; i < end; i++) {
+            page[i - start] = entrants[i];
+        }
+    }
+
+    /**
      * @notice Read the entrant record for a Warrior.
      * @param seasonId Season to read.
      * @param tokenId Warrior to look up.

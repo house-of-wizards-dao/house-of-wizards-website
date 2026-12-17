@@ -1,0 +1,124 @@
+import { buildBracket, type RoundOdds, type SeasonBracket } from "./bracket";
+import type { LiveEvent } from "./live-types";
+import type { MountainWarrior } from "./warriors";
+
+// Rebuild the bracket from on-chain randomness. A round whose word has arrived
+// but whose matches are only partly settled shows the settled ones (below the
+// contract's cursor) as fought and the rest as pending, so the page never
+// announces a result before the chain does.
+export const liveBracket = (
+  event: LiveEvent,
+): SeasonBracket<MountainWarrior> | null => {
+  if (event.seedWord === null || event.entrants.length < 2) return null;
+  const bracket = buildBracket<MountainWarrior>({
+    entrants: event.entrants,
+    odds: event.odds,
+    seedWord: BigInt(event.seedWord),
+    roundWords: event.roundWords.map(BigInt),
+  });
+  if (event.status !== "running" || !event.randomnessReady) return bracket;
+
+  const current = event.round;
+  const rounds = bracket.rounds.slice(0, current).map((round) =>
+    round.round !== current
+      ? round
+      : {
+          ...round,
+          matches: round.matches.map((match) =>
+            match.kind === "fought" && match.index >= event.cursor
+              ? {
+                  kind: "pending" as const,
+                  index: match.index,
+                  first: match.first,
+                  second: match.second,
+                }
+              : match,
+          ),
+        },
+  );
+  const settled = new Set(
+    rounds.flatMap((round) =>
+      round.matches.flatMap((match) =>
+        match.kind === "fought" ? [match.loser] : [],
+      ),
+    ),
+  );
+  return {
+    ...bracket,
+    rounds,
+    champion: null,
+    fallen: bracket.fallen.filter((warrior) => settled.has(warrior)),
+    imprisoned: bracket.imprisoned.filter((warrior) => settled.has(warrior)),
+  };
+};
+
+export type WarriorPath = {
+  warrior: MountainWarrior;
+  steps: {
+    round: number;
+    name: string;
+    opponent: MountainWarrior | null;
+    // The odds a loser of this round faced.
+    odds: RoundOdds;
+    result: "won" | "bye" | "pending" | "fell" | "imprisoned" | "freed";
+  }[];
+};
+
+// One Warrior's climb so far, for "find your Warrior".
+export const warriorPath = (
+  bracket: SeasonBracket<MountainWarrior>,
+  tokenId: string,
+): WarriorPath | null => {
+  let warrior: MountainWarrior | null = null;
+  const steps: WarriorPath["steps"] = [];
+  for (const round of bracket.rounds) {
+    for (const match of round.matches) {
+      if (match.kind === "bye") {
+        if (match.warrior.tokenId !== tokenId) continue;
+        warrior = match.warrior;
+        steps.push({
+          round: round.round,
+          name: round.name,
+          odds: { deathBps: round.deathBps, prisonBps: round.prisonBps },
+          opponent: null,
+          result: "bye",
+        });
+        continue;
+      }
+      const mine =
+        match.first.tokenId === tokenId
+          ? match.first
+          : match.second.tokenId === tokenId
+            ? match.second
+            : null;
+      if (!mine) continue;
+      warrior = mine;
+      const opponent = mine === match.first ? match.second : match.first;
+      if (match.kind === "pending") {
+        steps.push({
+          round: round.round,
+          name: round.name,
+          odds: { deathBps: round.deathBps, prisonBps: round.prisonBps },
+          opponent,
+          result: "pending",
+        });
+        continue;
+      }
+      const won = match.winner === mine;
+      steps.push({
+        round: round.round,
+        name: round.name,
+        odds: { deathBps: round.deathBps, prisonBps: round.prisonBps },
+        opponent,
+        result: won
+          ? "won"
+          : match.fate === "fell"
+            ? "fell"
+            : match.fate === "imprisoned"
+              ? "imprisoned"
+              : "freed",
+      });
+    }
+  }
+  return warrior ? { warrior, steps } : null;
+};

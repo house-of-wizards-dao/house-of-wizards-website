@@ -1,28 +1,10 @@
+import type { Lore } from "./lore";
 import { metalChrome } from "./styles";
-
-const waypoints = [
-  {
-    name: "Base camp",
-    text: "The mountain opens once. Send in as many Warriors as you like, with no cap on the field. Entry is free and you can walk away until sign-up closes. Fewer than 32 Warriors and the climb is called off, everyone returned.",
-  },
-  {
-    name: "The draw",
-    text: "Chainlink randomness shuffles the field. Nobody, the DAO included, picks who fights whom. Uneven fields hand a few Warriors a free first step.",
-  },
-  {
-    name: "The ascent",
-    text: "A round resolves every couple of days. You never need to watch live. Each fight is a fair coin flip, winners climb unharmed, and every loser rolls: death, the Forgotten Prison, or freedom.",
-  },
-  {
-    name: "The summit",
-    text: "The last Warrior standing is crowned Champion of Muscle Mountain and joins the Hall of Champions. Survivors go home. The imprisoned are auctioned off in the Forgotten Prison. The fallen are burned forever.",
-  },
-] as const;
 
 // Waypoints rise left to right like switchbacks on desktop and stack on mobile.
 const rise = ["md:mt-36", "md:mt-24", "md:mt-12", "md:mt-0"] as const;
 
-export const Trail = () => (
+export const Trail = ({ waypoints }: { waypoints: Lore["waypoints"] }) => (
   <ol className="relative mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
     <svg
       aria-hidden

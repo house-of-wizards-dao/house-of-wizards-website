@@ -425,6 +425,57 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "entrantsPage",
+    inputs: [
+      {
+        name: "seasonId",
+        type: "uint256",
+        internalType: "uint256",
+      },
+      {
+        name: "start",
+        type: "uint256",
+        internalType: "uint256",
+      },
+      {
+        name: "count",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    outputs: [
+      {
+        name: "page",
+        type: "tuple[]",
+        internalType: "struct MuscleMountain.Entrant[]",
+        components: [
+          {
+            name: "tokenId",
+            type: "uint256",
+            internalType: "uint256",
+          },
+          {
+            name: "owner",
+            type: "address",
+            internalType: "address",
+          },
+          {
+            name: "status",
+            type: "uint8",
+            internalType: "enum MuscleMountain.EntrantStatus",
+          },
+          {
+            name: "roundOut",
+            type: "uint8",
+            internalType: "uint8",
+          },
+        ],
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "getSeason",
     inputs: [
       {

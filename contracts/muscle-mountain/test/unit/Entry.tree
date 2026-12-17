@@ -11,6 +11,8 @@ EntryTest
 │   └── It should keep accepting entries.
 ├── When an entrant withdraws during sign-up
 │   └── It should return the Warrior and allow re-entry.
+├── When entrants are read in pages
+│   └── It should return them in index order.
 ├── When someone else withdraws an entrant's Warrior
 │   └── It should revert.
 └── When a Warrior arrives by plain transfer
