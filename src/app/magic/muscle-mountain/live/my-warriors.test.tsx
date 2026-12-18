@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
 import { liveBracket } from "@/lib/muscle-mountain/live-bracket";
 import type { LiveEntrant, LiveEvent } from "@/lib/muscle-mountain/live-types";
-import { MyWarriors } from "./my-warriors";
+import { MyWarriors, type Actions } from "./my-warriors";
 
 const MINE = "0x00000000000000000000000000000000000000AA";
 const THEIRS = "0x00000000000000000000000000000000000000bb";
@@ -19,6 +19,11 @@ const entrants: LiveEntrant[] = Array.from({ length: 8 }, (_, index) => ({
 const event = (overrides: Partial<LiveEvent>): LiveEvent => ({
   status: "running",
   source: "local",
+  contract: {
+    chainId: 31337,
+    mountain: "0x00000000000000000000000000000000000000f1",
+    warriors: "0x00000000000000000000000000000000000000f2",
+  },
   chainTime: 0,
   seasonId: 1,
   signupStart: 0,
@@ -106,4 +111,104 @@ it("recaps fights settled since the last visit and replays them", () => {
   expect(onWatch).toHaveBeenCalledWith(expect.objectContaining({ round: 1 }));
   fireEvent.click(within(recap).getByRole("button", { name: "Got it" }));
   expect(screen.queryByText("While you were away")).not.toBeInTheDocument();
+});
+
+const withActions = (
+  e: LiveEvent,
+  actions: Partial<Actions> = {},
+  chainNow = 0,
+) => {
+  const run = jest.fn();
+  render(
+    <MyWarriors
+      event={e}
+      bracket={e.status === "signup" ? null : liveBracket(e)}
+      chainNow={chainNow}
+      address={MINE}
+      onConnect={jest.fn()}
+      onWatch={jest.fn()}
+      onSelect={jest.fn()}
+      actions={{
+        state: { kind: "idle" },
+        run,
+        holdings: [],
+        holdingsFailed: false,
+        ...actions,
+      }}
+    />,
+  );
+  return run;
+};
+
+const signup = event({
+  status: "signup",
+  signupEnd: 100,
+  seedWord: null,
+  bracketSize: 0,
+  totalRounds: 0,
+});
+
+it("offers the wallet's free Warriors for entry during sign-up", () => {
+  const run = withActions(signup, {
+    holdings: [
+      { tokenId: "1", name: "Warrior 1", imageUrl: "" },
+      { tokenId: "42", name: "Sir Lift-a-lot", imageUrl: "" },
+    ],
+  });
+  // Warrior 1 is already entered, so only the other is offered.
+  const panel = screen.getByText("Send a Warrior up").parentElement;
+  if (!panel) throw new Error("No entry panel");
+  expect(within(panel).queryByText("Warrior 1")).not.toBeInTheDocument();
+  fireEvent.click(
+    within(
+      within(panel).getByRole("listitem", { name: "Sir Lift-a-lot" }),
+    ).getByRole("button", { name: "Enter" }),
+  );
+  expect(run).toHaveBeenCalledWith({ kind: "enter", tokenId: "42" });
+});
+
+it("lets an entered Warrior pull out before the gate closes, not after", () => {
+  const run = withActions(signup);
+  fireEvent.click(screen.getAllByRole("button", { name: "Pull out" })[0]);
+  expect(run).toHaveBeenCalledWith({ kind: "withdraw", tokenId: "0" });
+});
+
+it("hides entry and pulling out once the gate has closed", () => {
+  withActions(signup, {}, 200);
+  expect(screen.queryByText("Send a Warrior up")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Pull out" }),
+  ).not.toBeInTheDocument();
+});
+
+it("lets a refunded Warrior be claimed back once", () => {
+  const run = withActions(
+    event({
+      status: "cancelled",
+      entrants: entrants.map((entrant) =>
+        entrant.tokenId === "1" ? { ...entrant, status: "returned" } : entrant,
+      ),
+    }),
+  );
+  const claims = screen.getAllByRole("button", { name: "Claim back" });
+  expect(claims).toHaveLength(1);
+  fireEvent.click(claims[0]);
+  expect(run).toHaveBeenCalledWith({
+    kind: "claim",
+    tokenId: "0",
+    seasonId: 1,
+  });
+});
+
+it("shows progress and failures beside the Warrior they belong to", () => {
+  withActions(signup, {
+    state: {
+      kind: "failed",
+      tokenId: "0",
+      message: "Cancelled in your wallet.",
+    },
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Cancelled in your wallet.",
+  );
 });

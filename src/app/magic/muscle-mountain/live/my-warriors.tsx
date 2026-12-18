@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { WarriorAction } from "@/lib/muscle-mountain/actions";
 import type { SeasonBracket } from "@/lib/muscle-mountain/bracket";
 import type { LiveEntrant, LiveEvent } from "@/lib/muscle-mountain/live-types";
 import {
@@ -20,6 +21,92 @@ import type { FightCue } from "./fight-night";
 export type WatchFight = (cue: Omit<FightCue, "id">) => void;
 
 type Mine = { entrant: LiveEntrant; standing: Standing; results: Result[] };
+
+// A transaction in flight, or the last one that failed, for one Warrior.
+export type ActionState =
+  | { kind: "idle" }
+  | { kind: "busy"; tokenId: string; label: string }
+  | { kind: "failed"; tokenId: string; message: string };
+
+// What the connected wallet can do from this panel. Absent when the page can
+// only read, as in tests or before the wallet stack loads.
+export type Actions = {
+  state: ActionState;
+  run: (action: WarriorAction) => void;
+  // The wallet's own Warriors not yet entered: null while they load.
+  holdings: MountainWarrior[] | null;
+  holdingsFailed: boolean;
+};
+
+const signupOpen = (event: LiveEvent, chainNow: number) =>
+  event.status === "signup" && chainNow < event.signupEnd;
+
+// The one thing this wallet can do next with an entrant, if anything.
+const nextAction = (
+  event: LiveEvent,
+  { entrant, standing: s }: Mine,
+  chainNow: number,
+): { action: WarriorAction; label: string } | null => {
+  if (s.kind === "entered" && signupOpen(event, chainNow))
+    return {
+      action: { kind: "withdraw", tokenId: entrant.tokenId },
+      label: "Pull out",
+    };
+  if (entrant.status === "returned") return null;
+  const claimable =
+    (s.kind === "out" && s.fate === "freed") ||
+    (s.kind === "champion" && event.status === "finished") ||
+    (s.kind === "refunded" && !s.claimed);
+  return claimable
+    ? {
+        action: {
+          kind: "claim",
+          tokenId: entrant.tokenId,
+          seasonId: event.seasonId,
+        },
+        label: "Claim back",
+      }
+    : null;
+};
+
+// A button that sends one transaction, with its progress and any failure
+// shown beside it.
+const ActionButton = ({
+  tokenId,
+  label,
+  action,
+  actions,
+}: {
+  tokenId: string;
+  label: string;
+  action: WarriorAction;
+  actions: Actions;
+}) => {
+  const { state } = actions;
+  const mineBusy = state.kind === "busy" && state.tokenId === tokenId;
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        className={cn(pixel.button, "disabled:opacity-60")}
+        disabled={state.kind === "busy"}
+        onClick={() => actions.run(action)}
+      >
+        {label}
+      </button>
+      {mineBusy ? (
+        <p role="status" className="mt-2 text-xs text-[#ffd27a]">
+          {state.label}…
+        </p>
+      ) : null}
+      {state.kind === "failed" && state.tokenId === tokenId ? (
+        <p role="alert" className="mt-2 text-xs text-[#ff5a3c]">
+          {state.message}
+        </p>
+      ) : null}
+    </div>
+  );
+};
 
 const ORDER: Record<Standing["kind"], number> = {
   champion: 0,
@@ -236,17 +323,23 @@ const Recap = ({
 };
 
 const WarriorRow = ({
-  mine: { entrant, standing: s, results: done },
+  mine,
+  event,
   chainNow,
+  actions,
   onWatch,
   onSelect,
 }: {
   mine: Mine;
+  event: LiveEvent;
   chainNow: number;
+  actions: Actions | undefined;
   onWatch: WatchFight;
   onSelect: (tokenId: string) => void;
 }) => {
+  const { entrant, standing: s, results: done } = mine;
   const last = done.at(-1);
+  const next = actions ? nextAction(event, mine, chainNow) : null;
   return (
     <li
       className={cn(
@@ -282,8 +375,83 @@ const WarriorRow = ({
             Watch {last.outcome === "won" ? "the last win" : "the last fight"}
           </button>
         ) : null}
+        {next && actions ? (
+          <ActionButton
+            tokenId={entrant.tokenId}
+            label={next.label}
+            action={next.action}
+            actions={actions}
+          />
+        ) : null}
       </div>
     </li>
+  );
+};
+
+// While sign-up is open: the wallet's Warriors that could still go up.
+const EnterPanel = ({
+  event,
+  actions,
+}: {
+  event: LiveEvent;
+  actions: Actions;
+}) => {
+  const entered = new Set(event.entrants.map((entrant) => entrant.tokenId));
+  const ready = actions.holdings?.filter(
+    (warrior) => !entered.has(warrior.tokenId),
+  );
+  return (
+    <div className={cn(pixel.frameHot, pixel.stone, "mt-5 p-4")}>
+      <p className={cn(pixel.pixelText, "text-sm uppercase text-[#ffd27a]")}>
+        Send a Warrior up
+      </p>
+      <p className="mt-1 text-sm text-[#f2efe8]/60">
+        Entry is free; you only pay the network fee. Each Warrior is its own
+        transaction, and you can pull out any time before the gate closes.
+      </p>
+      {actions.holdingsFailed ? (
+        <p role="alert" className="mt-3 text-sm text-[#ff5a3c]">
+          Couldn&apos;t read this wallet&apos;s Warriors. Try again shortly.
+        </p>
+      ) : !ready ? (
+        <p className="mt-3 text-sm text-[#f2efe8]/60">
+          Checking your Warriors…
+        </p>
+      ) : ready.length === 0 ? (
+        <p className="mt-3 text-sm text-[#f2efe8]/60">
+          This wallet has no Warriors left to send.
+        </p>
+      ) : (
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {ready.map((warrior) => (
+            <li
+              key={warrior.tokenId}
+              aria-label={warrior.name}
+              className={cn(pixel.frame, "flex gap-3 bg-[#120a0d]/60 p-3")}
+            >
+              <Portrait warrior={warrior} fate="waiting" size="size-16" />
+              <div className="min-w-0">
+                <p
+                  className={cn(
+                    pixel.pixelText,
+                    "truncate text-sm text-[#f2efe8]",
+                  )}
+                >
+                  {warrior.name}{" "}
+                  <span className="text-[#f2efe8]/40">#{warrior.tokenId}</span>
+                </p>
+                <ActionButton
+                  tokenId={warrior.tokenId}
+                  label="Enter"
+                  action={{ kind: "enter", tokenId: warrior.tokenId }}
+                  actions={actions}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 };
 
@@ -297,6 +465,7 @@ export const MyWarriors = ({
   onConnect,
   onWatch,
   onSelect,
+  actions,
 }: {
   event: LiveEvent;
   bracket: SeasonBracket<MountainWarrior> | null;
@@ -305,6 +474,7 @@ export const MyWarriors = ({
   onConnect: () => void;
   onWatch: WatchFight;
   onSelect: (tokenId: string) => void;
+  actions?: Actions;
 }) => {
   const owner = address?.toLowerCase() ?? null;
   const mine = useMemo<Mine[]>(
@@ -329,13 +499,18 @@ export const MyWarriors = ({
       {owner === null ? (
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <p className="text-sm text-[#f2efe8]/60">
-            Connect your wallet to follow the Warriors you entered.
+            Connect your wallet to enter Warriors or follow the ones you
+            entered.
           </p>
           <button type="button" className={pixel.button} onClick={onConnect}>
             Connect wallet
           </button>
         </div>
-      ) : mine.length === 0 ? (
+      ) : null}
+      {owner !== null && actions && signupOpen(event, chainNow) ? (
+        <EnterPanel event={event} actions={actions} />
+      ) : null}
+      {owner === null ? null : mine.length === 0 ? (
         <p className="mt-3 text-sm text-[#f2efe8]/60">
           None of this wallet&apos;s Warriors are on the mountain.
         </p>
@@ -352,7 +527,9 @@ export const MyWarriors = ({
               <WarriorRow
                 key={m.entrant.tokenId}
                 mine={m}
+                event={event}
                 chainNow={chainNow}
+                actions={actions}
                 onWatch={onWatch}
                 onSelect={onSelect}
               />

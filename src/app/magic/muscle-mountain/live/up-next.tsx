@@ -211,6 +211,7 @@ export const UpNext = ({
                 >
                   <Portrait
                     warrior={fight.first}
+                    facingRight
                     fate="waiting"
                     size="size-14"
                   />

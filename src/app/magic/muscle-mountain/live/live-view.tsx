@@ -37,6 +37,9 @@ const useLiveSnapshot = () => {
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(() => Date.now() / 1000);
 
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((current) => current + 1), []);
+
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -63,9 +66,9 @@ const useLiveSnapshot = () => {
       clearInterval(poll);
       clearInterval(tick);
     };
-  }, []);
+  }, [version]);
 
-  return { snapshot, failed, chainNow: now + offset };
+  return { snapshot, failed, chainNow: now + offset, refresh };
 };
 
 const LivePill = () => (
@@ -341,12 +344,14 @@ const EventView = ({
   fates,
   fight,
   memorial,
+  onChanged,
 }: {
   event: LiveEvent;
   chainNow: number;
   fates: FateLines;
   fight: FightLines;
   memorial: MemorialLines;
+  onChanged: () => void;
 }) => {
   const bracket = useMemo(() => liveBracket(event), [event]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -436,6 +441,7 @@ const EventView = ({
         chainNow={chainNow}
         onWatch={watch}
         onSelect={setSelected}
+        onChanged={onChanged}
       />
       {event.status === "signup" ? <RecentEntrants event={event} /> : null}
       {bracket ? (
@@ -497,7 +503,7 @@ export const LiveView = ({
   fight: FightLines;
   memorial: MemorialLines;
 }) => {
-  const { snapshot, failed, chainNow } = useLiveSnapshot();
+  const { snapshot, failed, chainNow, refresh } = useLiveSnapshot();
   if (!snapshot)
     return (
       <p role="status" className="text-center text-[#f2efe8]/60">
@@ -525,6 +531,7 @@ export const LiveView = ({
           fates={fates}
           fight={fight}
           memorial={memorial}
+          onChanged={refresh}
         />
       )}
     </>

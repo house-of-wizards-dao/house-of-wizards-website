@@ -24,6 +24,11 @@ const solo = (index: number) => `0x${String(index).padStart(40, "0")}`;
 const event = (overrides: Partial<LiveEvent>): LiveEvent => ({
   status: "running",
   source: "local",
+  contract: {
+    chainId: 31337,
+    mountain: "0x00000000000000000000000000000000000000f1",
+    warriors: "0x00000000000000000000000000000000000000f2",
+  },
   chainTime: 0,
   seasonId: 1,
   signupStart: 0,

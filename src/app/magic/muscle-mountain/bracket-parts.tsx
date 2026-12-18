@@ -36,10 +36,14 @@ export const Portrait = ({
   warrior,
   fate,
   size = "size-11",
+  facingRight = false,
 }: {
   warrior: MountainWarrior;
   fate: Fate;
   size?: string;
+  // Warrior art faces left; the left corner of a match is mirrored so the
+  // two face each other.
+  facingRight?: boolean;
 }) => (
   <span className="relative inline-flex shrink-0" title={warrior.name}>
     {/* Warrior portraits come from the Forgotten Runes image API. */}
@@ -51,6 +55,7 @@ export const Portrait = ({
       className={cn(
         size,
         "bg-[#1c1014] [image-rendering:pixelated]",
+        facingRight && "-scale-x-100",
         fate === "climbing" && "ring-2 ring-[#f2efe8]",
         fate === "waiting" && "ring-1 ring-[#f2efe8]/20",
         fate === "out" && "opacity-35 grayscale",
@@ -135,6 +140,7 @@ export const MatchTile = ({
         <Pick warrior={match.first} onSelect={onSelect}>
           <Portrait
             size={size}
+            facingRight
             warrior={match.first}
             fate={
               match.kind === "fought" ? fateOf(match, match.first) : "waiting"

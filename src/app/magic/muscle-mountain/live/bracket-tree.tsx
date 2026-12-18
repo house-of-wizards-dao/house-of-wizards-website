@@ -57,12 +57,14 @@ const Fighter = ({
   warrior,
   fate,
   size,
+  facingRight = false,
   selected,
   onSelect,
 }: Picking & {
   warrior: MountainWarrior;
   fate: Fate;
   size: string;
+  facingRight?: boolean;
 }) => {
   // Warriors waiting for their fight do reps, each on its own beat.
   const body = (
@@ -74,7 +76,12 @@ const Fighter = ({
           : undefined
       }
     >
-      <Portrait warrior={warrior} fate={fate} size={size} />
+      <Portrait
+        warrior={warrior}
+        fate={fate}
+        size={size}
+        facingRight={facingRight}
+      />
     </span>
   );
   return onSelect ? (
@@ -143,6 +150,7 @@ const Bout = ({
       <>
         <Fighter
           warrior={match.first}
+          facingRight
           fate={
             match.kind === "fought" ? fateOf(match, match.first) : "waiting"
           }

@@ -24,6 +24,11 @@ const entrant = (
 const event = (entrants: LiveEntrant[]): LiveEvent => ({
   status: "running",
   source: "local",
+  contract: {
+    chainId: 31337,
+    mountain: "0x00000000000000000000000000000000000000f1",
+    warriors: "0x00000000000000000000000000000000000000f2",
+  },
   chainTime: 0,
   seasonId: 1,
   signupStart: 0,

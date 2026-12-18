@@ -11,7 +11,7 @@ import { warriorsWithTraitsMap } from "@/data/warriorsWithTraitsMap";
 import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { muscleMountainAbi } from "./abi";
 import type { TierOdds } from "./bracket";
-import { LOCAL_MOUNTAIN_RPC } from "./local";
+import { LOCAL_MOUNTAIN_CHAIN_ID, LOCAL_MOUNTAIN_RPC } from "./local";
 import type { LiveEntrantStatus, LiveSnapshot, LiveStatus } from "./live-types";
 
 const PAGE = 500n;
@@ -36,9 +36,9 @@ const entrantStatus: readonly LiveEntrantStatus[] = [
   "imprisoned",
 ];
 
-type Target = { address: Address; source: "local" | "mainnet" };
+export type Target = { address: Address; source: "local" | "mainnet" };
 
-const findTarget = async (): Promise<Target | null> => {
+export const findTarget = async (): Promise<Target | null> => {
   if (
     process.env.NODE_ENV === "development" &&
     process.env.MUSCLE_MOUNTAIN_LOCAL_ENABLED === "1"
@@ -57,7 +57,7 @@ const findTarget = async (): Promise<Target | null> => {
     : null;
 };
 
-const clientFor = (target: Target) =>
+export const clientFor = (target: Target) =>
   createPublicClient({
     chain: target.source === "local" ? foundry : mainnet,
     transport: http(
@@ -69,7 +69,7 @@ const clientFor = (target: Target) =>
     cacheTime: 0,
   });
 
-const warrior = (tokenId: bigint) => {
+export const warrior = (tokenId: bigint) => {
   const id = tokenId.toString();
   return {
     tokenId: id,
@@ -89,7 +89,7 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
   });
   if (seasonId === 0n) return { status: "unscheduled", source: target.source };
 
-  const [season, count, block] = await Promise.all([
+  const [season, count, block, warriors] = await Promise.all([
     client.readContract({
       ...contract,
       functionName: "getSeason",
@@ -101,6 +101,7 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
       args: [seasonId],
     }),
     client.getBlock(),
+    client.readContract({ ...contract, functionName: "warriors" }),
   ]);
   const pages = await Promise.all(
     Array.from({ length: Number((count + PAGE - 1n) / PAGE) }, (_, index) =>
@@ -146,6 +147,11 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
   return {
     status,
     source: target.source,
+    contract: {
+      chainId: target.source === "local" ? LOCAL_MOUNTAIN_CHAIN_ID : 1,
+      mountain: target.address,
+      warriors: getAddress(warriors),
+    },
     chainTime: Number(block.timestamp),
     seasonId: Number(seasonId),
     signupStart: Number(season.config.signupStart),

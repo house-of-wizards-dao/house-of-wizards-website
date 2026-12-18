@@ -21,6 +21,13 @@ export type LiveEntrant = MountainWarrior & {
   roundOut: number;
 };
 
+// Where the tournament lives, so the browser can send transactions to it.
+export type MountainContract = {
+  chainId: 1 | 31337;
+  mountain: `0x${string}`;
+  warriors: `0x${string}`;
+};
+
 // JSON-safe view of the tournament, as served to the live page. Times are Unix
 // seconds; random words are decimal strings.
 export type LiveSnapshot =
@@ -28,6 +35,7 @@ export type LiveSnapshot =
   | {
       status: Exclude<LiveStatus, "unscheduled">;
       source: "local" | "mainnet";
+      contract: MountainContract;
       chainTime: number;
       seasonId: number;
       signupStart: number;
