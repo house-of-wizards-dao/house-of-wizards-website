@@ -107,9 +107,11 @@ const Pick = ({
 
 export const MatchTile = ({
   match,
+  size = "size-16",
   onSelect,
 }: {
   match: BracketMatch<MountainWarrior>;
+  size?: string;
   onSelect?: (tokenId: string) => void;
 }) => (
   <li
@@ -122,7 +124,7 @@ export const MatchTile = ({
     {match.kind === "bye" ? (
       <>
         <Pick warrior={match.warrior} onSelect={onSelect}>
-          <Portrait warrior={match.warrior} fate="climbing" />
+          <Portrait warrior={match.warrior} fate="climbing" size={size} />
         </Pick>
         <span className="text-[10px] font-semibold uppercase text-[#f2efe8]/45">
           Bye
@@ -132,6 +134,7 @@ export const MatchTile = ({
       <>
         <Pick warrior={match.first} onSelect={onSelect}>
           <Portrait
+            size={size}
             warrior={match.first}
             fate={
               match.kind === "fought" ? fateOf(match, match.first) : "waiting"
@@ -146,6 +149,7 @@ export const MatchTile = ({
         </span>
         <Pick warrior={match.second} onSelect={onSelect}>
           <Portrait
+            size={size}
             warrior={match.second}
             fate={
               match.kind === "fought" ? fateOf(match, match.second) : "waiting"

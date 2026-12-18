@@ -219,7 +219,7 @@ const FindWarrior = ({
                   "flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[#ff5a3c]/15",
                 )}
               >
-                <Portrait warrior={w} fate="waiting" size="size-9" />
+                <Portrait warrior={w} fate="waiting" size="size-14" />
                 <span>
                   {w.name}{" "}
                   <span className="text-[#f2efe8]/45">#{w.tokenId}</span>
@@ -296,7 +296,7 @@ const RoundBoard = ({
             {round.matches.length.toLocaleString("en-US")} matches
             <OddsLabel {...round} />
           </p>
-          <ol className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
+          <ol className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
             {round.matches.slice(0, shown).map((match) => (
               <MatchTile key={match.index} match={match} onSelect={onSelect} />
             ))}

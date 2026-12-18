@@ -195,7 +195,7 @@ export const UpNext = ({
           >
             The whole card
           </h3>
-          <ol className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+          <ol className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-3">
             {next.fights.slice(0, shown).map((fight) => (
               <li key={fight.index}>
                 <button
@@ -212,7 +212,7 @@ export const UpNext = ({
                   <Portrait
                     warrior={fight.first}
                     fate="waiting"
-                    size="size-9"
+                    size="size-14"
                   />
                   <span
                     aria-hidden
@@ -223,7 +223,7 @@ export const UpNext = ({
                   <Portrait
                     warrior={fight.second}
                     fate="waiting"
-                    size="size-9"
+                    size="size-14"
                   />
                   <span
                     className={cn(

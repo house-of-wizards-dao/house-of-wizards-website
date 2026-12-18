@@ -18,7 +18,7 @@ import { metalChrome } from "../styles";
 // summit, the rounds in view on the four ledges below it. A whole field can
 // be thousands of matches wide, so the bottom ledge shows SECTION matches at
 // a time.
-const SECTION = 8;
+const SECTION = 4;
 
 // Where each ledge's walking surface sits in the art, in percent of the
 // image: its top edge and its left and right ends.
@@ -32,6 +32,14 @@ const LEDGES: readonly Shelf[] = [
   { top: 81.2, left: 5, right: 95 },
 ];
 const BAND = LEDGES.length;
+
+// Portrait sizes as a share of the art's width, so a Warrior standing on a
+// ledge never reaches the name plate hanging under the ledge above. The
+// tightest gap between ledges is about 8% of the width.
+const LEDGE_SIZE = "size-[5cqw]";
+// Eight fights abreast (the overview's preview) leave less room each.
+const CROWDED_SIZE = "size-[4.3cqw]";
+const SUMMIT_SIZE = "size-[5.5cqw]";
 
 type Picking = {
   selected: string | null;
@@ -105,16 +113,19 @@ const Waiting = ({ size, label = "?" }: { size: string; label?: string }) => (
 const Bout = ({
   match,
   size,
+  showVs,
   ...picking
 }: Picking & {
   match: BracketMatch<MountainWarrior> | undefined;
   size: string;
+  // A crowded ledge drops the "vs" to give the portraits room.
+  showVs: boolean;
 }) => (
   <li className="flex items-end gap-0.5 bg-[#0d0709]/70 px-1 pt-1 shadow-[0_4px_0_0_#0d0709]">
     {!match ? (
       <>
         <Waiting size={size} />
-        <Vs />
+        {showVs ? <Vs /> : null}
         <Waiting size={size} />
       </>
     ) : match.kind === "bye" ? (
@@ -125,7 +136,7 @@ const Bout = ({
           size={size}
           {...picking}
         />
-        <Vs />
+        {showVs ? <Vs /> : null}
         <Waiting size={size} label="bye" />
       </>
     ) : (
@@ -138,7 +149,7 @@ const Bout = ({
           size={size}
           {...picking}
         />
-        <Vs />
+        {showVs ? <Vs /> : null}
         <Fighter
           warrior={match.second}
           fate={
@@ -212,7 +223,7 @@ export const MountainStage = ({
 
   return (
     <div className="mt-6 overflow-x-auto">
-      <div className="relative aspect-[1672/941] min-w-[64rem]">
+      <div className="@container relative aspect-[1672/941] min-w-[64rem]">
         <Image
           src="/img/muscle-mountain/ledges.png"
           alt=""
@@ -229,6 +240,15 @@ export const MountainStage = ({
         >
           {showsFinal ? (
             <>
+              <p
+                className={cn(
+                  pixel.pixelText,
+                  "mb-1.5 bg-[#0d0709]/80 px-2 py-0.5 text-center text-[11px] font-bold uppercase text-[#ffd27a] [text-shadow:1px_1px_0_#000]",
+                )}
+              >
+                {/* Just the title: a name would run into the braziers. */}
+                Champion
+              </p>
               {champion ? (
                 <button
                   type="button"
@@ -241,14 +261,19 @@ export const MountainStage = ({
                     "bg-[#2a0d14] p-0.5 hover:-translate-y-1",
                   )}
                 >
-                  <Portrait warrior={champion} fate="climbing" size="size-14" />
+                  <Portrait
+                    warrior={champion}
+                    fate="climbing"
+                    size={SUMMIT_SIZE}
+                  />
                 </button>
               ) : (
                 <span
                   className={cn(
                     pixel.frameGold,
                     pixel.pixelText,
-                    "flex size-14 items-center justify-center bg-[#2a0d14] text-2xl text-[#ffd27a]/60",
+                    "flex items-center justify-center bg-[#2a0d14] text-2xl text-[#ffd27a]/60",
+                    SUMMIT_SIZE,
                   )}
                 >
                   ?
@@ -266,21 +291,11 @@ export const MountainStage = ({
             </span>
           )}
         </div>
-        {showsFinal ? (
-          <p
-            className={cn(
-              pixel.pixelText,
-              "absolute -translate-x-1/2 bg-[#0d0709]/80 px-2 py-0.5 text-center text-[11px] font-bold uppercase text-[#ffd27a] [text-shadow:1px_1px_0_#000]",
-            )}
-            style={{ left: "50%", top: `${SUMMIT.top + 0.8}%` }}
-          >
-            {champion ? `Champion · ${champion.name}` : "Champion"}
-          </p>
-        ) : null}
 
         {placed.map((tier) => {
           const known = bracket.rounds.find((r) => r.round === tier.round);
-          const portrait = tier.count <= 2 ? "size-12" : "size-9";
+          const crowded = tier.count >= 8;
+          const portrait = crowded ? CROWDED_SIZE : LEDGE_SIZE;
           return (
             <div key={tier.round}>
               <LedgeName
@@ -299,6 +314,7 @@ export const MountainStage = ({
                     key={matchIndex}
                     match={known?.matches[matchIndex]}
                     size={portrait}
+                    showVs={!crowded}
                     {...picking}
                   />
                 ))}

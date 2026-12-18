@@ -42,7 +42,9 @@ it("climbs a preview season ledge by ledge until a champion is crowned", () => {
   expect(screen.getByRole("status")).toHaveTextContent(
     /is crowned Champion of Muscle Mountain/,
   );
-  expect(screen.getByText(/^Champion · /)).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /, champion$/ }),
+  ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: /^Fight the/ }),
   ).not.toBeInTheDocument();

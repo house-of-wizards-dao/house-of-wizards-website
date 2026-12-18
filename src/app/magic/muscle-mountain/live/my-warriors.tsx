@@ -261,7 +261,7 @@ const WarriorRow = ({
         aria-label={`Open ${entrant.name}`}
         className="self-start"
       >
-        <Portrait warrior={entrant} fate={portraitFate(s)} size="size-16" />
+        <Portrait warrior={entrant} fate={portraitFate(s)} size="size-20" />
       </button>
       <div className="min-w-0 flex-1 text-sm text-[#f2efe8]/70">
         <p className={cn(pixel.pixelText, "truncate text-base text-[#f2efe8]")}>

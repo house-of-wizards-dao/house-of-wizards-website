@@ -23,7 +23,7 @@ const Roll = ({
   totalRounds: number;
   onSelect: (tokenId: string) => void;
 }) => (
-  <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
+  <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
     {warriors.map((w) => (
       <li key={w.tokenId}>
         <button
@@ -31,12 +31,12 @@ const Roll = ({
           onClick={() => onSelect(w.tokenId)}
           className="flex w-full items-center gap-2 p-1 text-left hover:bg-[#ff5a3c]/10"
         >
-          <Portrait warrior={w} fate={fate} size="size-9" />
+          <Portrait warrior={w} fate={fate} size="size-14" />
           <span className="min-w-0">
             <span
               className={cn(
                 pixel.pixelText,
-                "block truncate text-xs text-[#f2efe8]",
+                "block truncate text-sm text-[#f2efe8]",
               )}
             >
               {w.name}
