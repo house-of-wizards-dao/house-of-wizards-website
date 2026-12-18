@@ -1,40 +1,105 @@
+import Image from "next/image";
+import { cn } from "@/lib/utils";
 import type { Lore } from "./lore";
+import { pixel } from "./pixel";
 import { metalChrome } from "./styles";
 
-// Waypoints rise left to right like switchbacks on desktop and stack on mobile.
-const rise = ["md:mt-36", "md:mt-24", "md:mt-12", "md:mt-0"] as const;
+// One scene for each stop on the climb, in lore order.
+const ART = [
+  {
+    src: "/img/muscle-mountain/climb/base-camp.jpg",
+    alt: "An ogre clerk takes sign-ups as Warriors queue at the foot of the mountain.",
+  },
+  {
+    src: "/img/muscle-mountain/climb/the-draw.jpg",
+    alt: "Lightning lights up a bracket carved into the mountain while a few Warriors lounge on the bye bench.",
+  },
+  {
+    src: "/img/muscle-mountain/climb/the-ascent.jpg",
+    alt: "Warriors flip coins on the ledges of a mountain staircase: winners climb, losers are burned, jailed or limp home.",
+  },
+  {
+    src: "/img/muscle-mountain/climb/the-summit.jpg",
+    alt: "A dwarf carves the new champion's statue in the Hall of Champions.",
+  },
+] as const;
 
+// The frames run hotter the higher the climb goes.
+const FRAME = [
+  pixel.frame,
+  pixel.frame,
+  pixel.frameHot,
+  pixel.frameGold,
+] as const;
+
+// The four stops of the climb as a switchback trail: each stop's frame and
+// its story on alternate sides, joined by numbered step markers. Stacks on
+// mobile.
 export const Trail = ({ waypoints }: { waypoints: Lore["waypoints"] }) => (
-  <ol className="relative mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
-    <svg
-      aria-hidden
-      viewBox="0 0 100 40"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-x-0 top-0 hidden h-44 w-full md:block"
-    >
-      <path
-        d="M2 38 C 18 38, 20 28, 30 27 S 45 18, 55 17 S 72 8, 82 7 S 95 2, 98 2"
-        fill="none"
-        stroke="#ff5a3c"
-        strokeOpacity="0.5"
-        strokeWidth="0.6"
-        strokeDasharray="1.5 1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-    {waypoints.map((waypoint, index) => (
-      <li key={waypoint.name} className={`relative ${rise[index]}`}>
-        <span
-          aria-hidden
-          className="mb-4 block size-3 rotate-45 border-2 border-[#ff5a3c] bg-[#120a0d]"
-        />
-        <h3 className={`${metalChrome} text-2xl tracking-wide`}>
-          {waypoint.name}
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-[#f2efe8]/65">
-          {waypoint.text}
-        </p>
-      </li>
-    ))}
+  <ol className="mt-12 space-y-14 md:space-y-0">
+    {waypoints.map((waypoint, index) => {
+      const step = String(index + 1).padStart(2, "0");
+      const flipped = index % 2 === 1;
+      return (
+        <li
+          key={waypoint.name}
+          className="relative grid items-center gap-6 md:grid-cols-2 md:gap-24 md:py-12"
+        >
+          {/* The pixel frame sets position: relative, so an outer span does
+              the absolute placement on the trail. */}
+          <span
+            aria-hidden
+            className="absolute left-1/2 top-1/2 z-20 hidden -translate-x-1/2 -translate-y-1/2 md:block"
+          >
+            <span
+              className={cn(
+                pixel.pixelText,
+                index === waypoints.length - 1
+                  ? pixel.frameGold
+                  : pixel.frameHot,
+                pixel.stone,
+                "flex size-14 items-center justify-center text-lg font-bold text-[#fff3c4]",
+              )}
+            >
+              {step}
+            </span>
+          </span>
+          <div
+            className={cn(
+              FRAME[index],
+              "relative aspect-video overflow-hidden bg-[#1c1014]",
+              flipped && "md:order-2",
+            )}
+          >
+            <Image
+              src={ART[index].src}
+              alt={ART[index].alt}
+              fill
+              sizes="(min-width: 72rem) 34rem, (min-width: 768px) 45vw, 100vw"
+              className="object-cover transition-transform duration-700 hover:scale-105"
+            />
+          </div>
+          <div
+            className={cn(
+              "relative z-20",
+              flipped && "md:order-1 md:text-right",
+            )}
+          >
+            <p
+              className={cn(
+                pixel.pixelText,
+                "text-xs uppercase tracking-[0.25em] text-[#ff5a3c]",
+              )}
+            >
+              Step {step}
+            </p>
+            <h3 className={`${metalChrome} mt-1 text-4xl tracking-wide`}>
+              {waypoint.name}
+            </h3>
+            <p className="mt-3 leading-7 text-[#f2efe8]/70">{waypoint.text}</p>
+          </div>
+        </li>
+      );
+    })}
   </ol>
 );

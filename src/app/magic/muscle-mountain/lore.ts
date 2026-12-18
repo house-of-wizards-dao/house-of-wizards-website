@@ -66,7 +66,7 @@ export const LORE: Lore = {
     },
     {
       name: "The draw",
-      text: "Chainlink's oracle shuffles the bracket, so nobody can rig it. Not the DAO, not your cousin, not even us. Uneven numbers mean a few lucky Warriors skip the first fight entirely. Rude, but legal.",
+      text: "Chainlink's oracle shuffles the bracket, so nobody can rig it. Not me, not your cousin, not even the titan. Uneven numbers mean a few lucky Warriors skip the first fight entirely. Rude, but legal.",
     },
     {
       name: "The ascent",
