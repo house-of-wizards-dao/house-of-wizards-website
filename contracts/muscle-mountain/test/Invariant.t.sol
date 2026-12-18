@@ -104,23 +104,45 @@ contract MountainHandler is Test {
         uint256 seasonId = mountain.currentSeason();
         MuscleMountain.Season memory season = mountain.getSeason(seasonId);
         uint256 batch = bound(batchSeed, 1, 8);
+        // Now and then let a move become a day overdue, so strangers may step in.
+        uint256 late = word % 4 == 0 ? mountain.MOVE_GRACE() : 0;
         if (season.status == MuscleMountain.SeasonStatus.Signup) {
             if (season.signupEnd == 0) return;
-            if (block.timestamp < season.signupEnd) vm.warp(season.signupEnd);
-            mountain.closeSignup();
+            if (block.timestamp < season.signupEnd + late) vm.warp(season.signupEnd + late);
+            _move(abi.encodeCall(MuscleMountain.closeSignup, ()), season.signupEnd);
         } else if (season.status == MuscleMountain.SeasonStatus.Seeding) {
-            if (!season.randomnessReady) vrf.fulfill(address(mountain), season.requestId, word);
-            else mountain.seedBracket(batch);
+            if (!season.randomnessReady) {
+                vrf.fulfill(address(mountain), season.requestId, word);
+                return;
+            }
+            vm.warp(block.timestamp + late);
+            _move(abi.encodeCall(MuscleMountain.seedBracket, (batch)), season.readyAt);
         } else if (season.status == MuscleMountain.SeasonStatus.Running) {
             if (season.requestId == 0) {
-                if (block.timestamp < season.nextRoundAt) vm.warp(season.nextRoundAt);
-                mountain.startRound();
+                if (block.timestamp < season.nextRoundAt + late) vm.warp(season.nextRoundAt + late);
+                _move(abi.encodeCall(MuscleMountain.startRound, ()), season.nextRoundAt);
             } else if (!season.randomnessReady) {
                 vrf.fulfill(address(mountain), season.requestId, word);
             } else {
-                mountain.resolveMatches(batch);
+                vm.warp(block.timestamp + late);
+                _move(abi.encodeCall(MuscleMountain.resolveMatches, (batch)), season.readyAt);
             }
         }
+    }
+
+    /**
+     * @dev A stranger tries the move first: it must fail until the move is a day overdue and succeed after.
+     *   If the stranger could not make it, the owner does.
+     */
+    function _move(bytes memory call, uint256 dueAt) private {
+        bool overdue = block.timestamp >= dueAt + mountain.MOVE_GRACE();
+        vm.prank(STRANGER);
+        (bool ok,) = address(mountain).call(call);
+        if (ok && !overdue) violation = "a stranger made a move before it was a day overdue";
+        if (!ok && overdue) violation = "a stranger could not make a move a day overdue";
+        if (ok) return;
+        (ok,) = address(mountain).call(call);
+        if (!ok) violation = "the owner could not make a due move";
     }
 
     /**

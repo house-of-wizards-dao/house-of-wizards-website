@@ -78,7 +78,8 @@ leaving out `--broadcast`.
 
 3. Add the printed address as a consumer of the VRF subscription, and verify
    the source on Etherscan.
-4. Set `MUSCLE_MOUNTAIN_ADDRESS` and `SIGNUP_START`, then create the event. If
+4. Set `MUSCLE_MOUNTAIN_ADDRESS`, `SIGNUP_START` and `KEEPER_ADDRESS`, then
+   create the event; the script also makes that wallet the keeper. If
    the owner is a Safe, run it without `--broadcast` and propose the printed
    transaction from the Safe:
 

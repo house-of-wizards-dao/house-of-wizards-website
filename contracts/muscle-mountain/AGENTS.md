@@ -13,6 +13,6 @@ and the applicable linked guidance. Keep this as a standalone Forge project.
 - Only losers roll (death, Forgotten Prison, or freedom); a winner always advances. Death and prison odds
   are fixed per season at creation. A prison refusal must free the Warrior, never block a round.
 - The tournament is one-time: never allow a new season after one has finished. Entry has no per-wallet or total cap; keep every step batched so field size cannot exceed block gas.
-- Every season-advancing call (close sign-up, seed, start round, resolve, stall abort) stays permissionless.
+- Season-advancing calls (close sign-up, seed, start round, resolve) are for the owner or keeper, and open to anyone once a move has been due for MOVE_GRACE, so the event can never be held hostage. The stall abort stays permissionless.
 - Burn or imprison Warriors only after all state changes and events of the call, and keep batch sizes
   bounded.

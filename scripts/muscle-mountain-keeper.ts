@@ -101,6 +101,18 @@ const main = async () => {
     }.`,
   );
 
+  const self = getAddress(
+    typeof account === "string" ? account : account.address,
+  );
+  const [keeper, owner] = await Promise.all([
+    reader.readContract({ ...contract, functionName: "keeper" }),
+    reader.readContract({ ...contract, functionName: "owner" }),
+  ]);
+  if (getAddress(keeper) !== self && getAddress(owner) !== self)
+    log(
+      `Warning: ${self} is not the contract's keeper (${keeper}) or owner, so it can only make moves that are a day overdue.`,
+    );
+
   const readSeason = async (): Promise<KeeperSeason | null> => {
     const seasonId = await reader.readContract({
       ...contract,

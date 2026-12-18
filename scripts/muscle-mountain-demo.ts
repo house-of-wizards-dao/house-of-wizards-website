@@ -194,6 +194,9 @@ const main = async () => {
     );
   };
 
+  // The second unlocked account is the keeper, as in `MM_KEEPER_LOCAL=1 pnpm mountain:keeper`.
+  const keeper = players[0];
+  if (keeper) await write("setKeeper", [keeper]);
   const now = (await client.getBlock()).timestamp;
   await write("createSeason", [
     {

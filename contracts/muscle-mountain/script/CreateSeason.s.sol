@@ -11,6 +11,7 @@ import {MuscleMountain} from "../src/MuscleMountain.sol";
  * @notice Schedules the one-time event on a deployed tournament with the agreed rules: sign-up opens at
  *   SIGNUP_START and closes a day after 32 Warriors enter; rounds are ROUND_INTERVAL apart; losers burn or
  *   go to the Forgotten Prison with the proposed odds.
+ *   It also makes KEEPER_ADDRESS the keeper, the account that makes every move from then on.
  * @dev Only the owner can create the event. If the signer is the owner the script sends it; otherwise,
  *   as when the owner is a Safe, it prints the transaction to propose there instead.
  *   forge script script/CreateSeason.s.sol --rpc-url mainnet
@@ -29,21 +30,31 @@ contract CreateSeason is Script {
         MuscleMountain mountain = MuscleMountain(vm.envAddress("MUSCLE_MOUNTAIN_ADDRESS"));
         MuscleMountain.SeasonConfig memory rules = rulesFromEnv();
         address owner = mountain.owner();
+        address newKeeper = vm.envAddress("KEEPER_ADDRESS");
+        require(newKeeper != address(0), "KEEPER_ADDRESS is not set");
+        bool keeperSet = mountain.keeper() == newKeeper;
         bytes memory call = abi.encodeCall(MuscleMountain.createSeason, (rules));
+        bytes memory keeperCall = abi.encodeCall(MuscleMountain.setKeeper, (newKeeper));
         console2.log("Tournament:", address(mountain));
         console2.log("Owner:", owner);
         console2.log("Sign-up opens at (Unix seconds):", uint256(rules.signupStart));
         console2.log("Round interval (seconds):", uint256(rules.roundInterval));
+        console2.log("Keeper:", newKeeper, keeperSet ? "(already set)" : "");
         if (msg.sender != owner) {
-            console2.log("The signer is not the owner. Propose this transaction from the owner instead:");
-            console2.log("  to:", address(mountain));
-            console2.log("  value: 0");
-            console2.log("  data:");
+            console2.log("The signer is not the owner. Propose these transactions from the owner instead,");
+            console2.log("to", address(mountain), "with value 0:");
+            if (!keeperSet) {
+                console2.log("  1. Set the keeper, data:");
+                console2.logBytes(keeperCall);
+            }
+            console2.log("  2. Create the event, data:");
             console2.logBytes(call);
             return;
         }
-        vm.broadcast();
+        vm.startBroadcast();
+        if (!keeperSet) mountain.setKeeper(newKeeper);
         uint256 seasonId = mountain.createSeason(rules);
+        vm.stopBroadcast();
         console2.log("Created season", seasonId);
     }
 

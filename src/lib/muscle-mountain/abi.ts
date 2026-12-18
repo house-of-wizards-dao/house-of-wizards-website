@@ -112,6 +112,19 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "MOVE_GRACE",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "PRISON_TRANSFER_GAS",
     inputs: [],
     outputs: [
@@ -604,6 +617,11 @@ export const muscleMountainAbi = [
             internalType: "uint64",
           },
           {
+            name: "readyAt",
+            type: "uint64",
+            internalType: "uint64",
+          },
+          {
             name: "requestId",
             type: "uint256",
             internalType: "uint256",
@@ -619,6 +637,19 @@ export const muscleMountainAbi = [
             internalType: "uint256",
           },
         ],
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "keeper",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
       },
     ],
     stateMutability: "view",
@@ -869,6 +900,19 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "setKeeper",
+    inputs: [
+      {
+        name: "newKeeper",
+        type: "address",
+        internalType: "address",
+      },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
     name: "startRound",
     inputs: [],
     outputs: [],
@@ -1006,6 +1050,25 @@ export const muscleMountainAbi = [
       },
       {
         name: "owner",
+        type: "address",
+        indexed: true,
+        internalType: "address",
+      },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "KeeperChanged",
+    inputs: [
+      {
+        name: "previousKeeper",
+        type: "address",
+        indexed: true,
+        internalType: "address",
+      },
+      {
+        name: "newKeeper",
         type: "address",
         indexed: true,
         internalType: "address",
@@ -1543,6 +1606,11 @@ export const muscleMountainAbi = [
         internalType: "uint256",
       },
     ],
+  },
+  {
+    type: "error",
+    name: "NotKeeper",
+    inputs: [],
   },
   {
     type: "error",

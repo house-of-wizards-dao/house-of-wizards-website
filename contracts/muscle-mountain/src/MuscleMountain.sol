@@ -21,8 +21,9 @@ import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/V
  *   Warriors, with no cap on the field, by transferring them here during sign-up. Every match is a fair coin flip, and the loser rolls
  *   against a death chance that rises toward the final: a fallen Warrior is sent to the burn address, a
  *   surviving loser is returned. The last Warrior standing is crowned champion and returned to its owner.
- * @dev Chainlink VRF supplies one random word to seed each bracket and one per round. Anyone can advance a
- *   season: close sign-up, seed the bracket, start a round, and resolve matches in batches. The owner
+ * @dev Chainlink VRF supplies one random word to seed each bracket and one per round. The owner or keeper
+ *   advances a season: close sign-up, seed the bracket, start a round, and resolve matches in batches. Once
+ *   a move has been due for MOVE_GRACE, anyone may make it, so the event cannot be held hostage. The owner
  *   schedules seasons and may abort one only while no randomness is pending or revealed; the owner can never
  *   choose a winner, seed, pairing, or which Warrior falls, and can never move an entered Warrior except back
  *   to its owner's claim.
@@ -42,6 +43,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice Seconds sign-up stays open after the field first reaches the minimum, so latecomers can join.
      */
     uint256 public constant SIGNUP_GRACE = 24 hours;
+    /**
+     * @notice Seconds a move must be overdue before anyone, not just the owner or keeper, may make it.
+     */
+    uint256 public constant MOVE_GRACE = 24 hours;
     /**
      * @notice Denominator for death chances expressed in basis points.
      */
@@ -151,6 +156,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint64 requestedAt;
         uint64 nextRoundAt;
         uint64 signupEnd;
+        uint64 readyAt;
         uint256 requestId;
         uint256 randomWord;
         uint256 champion;
@@ -250,6 +256,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     error InsufficientGas();
 
     /**
+     * @notice Only the owner or keeper may make this move until it has been due for MOVE_GRACE.
+     */
+    error NotKeeper();
+
+    /**
      * @notice A season was scheduled.
      */
     event SeasonCreated(uint256 indexed seasonId, SeasonConfig config);
@@ -343,6 +354,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     event StrayRescued(uint256 indexed tokenId, address indexed recipient);
 
     /**
+     * @notice The account allowed to advance seasons alongside the owner changed.
+     */
+    event KeeperChanged(address indexed previousKeeper, address indexed newKeeper);
+
+    /**
      * @notice The Forgotten Runes Warriors collection.
      */
     IERC721 public immutable warriors;
@@ -375,6 +391,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     bool public immutable nativePayment;
 
+    /**
+     * @notice Account that advances seasons alongside the owner; zero until the owner sets one.
+     */
+    address public keeper;
     /**
      * @notice Most recently created season, zero before the first.
      */
@@ -427,6 +447,18 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         callbackGasLimit = config.callbackGasLimit;
         requestConfirmations = config.requestConfirmations;
         nativePayment = config.nativePayment;
+    }
+
+    /**
+     * @notice Set the account that advances seasons alongside the owner, or zero to leave it to the owner.
+     * @dev Owner only. The keeper can only make moves that are already due; it cannot change any result.
+     * @param newKeeper New keeper account.
+     */
+    function setKeeper(address newKeeper) external onlyOwner {
+        emit KeeperChanged(keeper, newKeeper);
+        // Zero is allowed: it leaves every move to the owner.
+        // slither-disable-next-line missing-zero-check
+        keeper = newKeeper;
     }
 
     /**
@@ -528,7 +560,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice End sign-up: fix the bracket and request its seed.
-     * @dev Anyone may call once the countdown started by the field reaching the minimum has run out. The
+     * @dev The owner or keeper may call once the countdown started by the field reaching the minimum has run
+     *   out, and anyone MOVE_GRACE after that. The
      *   field is then at least minEntrants, since a withdrawal below it stops the countdown. The bracket is
      *   the next power of two at or above the entrant count, with the difference filled by first-round byes.
      */
@@ -537,6 +570,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         Season storage season = _seasons[seasonId];
         require(season.status == SeasonStatus.Signup, WrongStatus());
         require(season.signupEnd != 0 && block.timestamp >= season.signupEnd, SignupOpen());
+        _checkMover(season.signupEnd);
         uint256 count = _entrants[seasonId].length;
         uint256 size = 1;
         uint256 rounds = 0;
@@ -555,7 +589,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Apply up to maxSteps steps of the bracket shuffle once its seed has arrived.
-     * @dev Anyone may call. A Fisher-Yates shuffle of the entrants driven by the seed word; the final step
+     * @dev The owner or keeper, or anyone once the seed has been in for MOVE_GRACE. A Fisher-Yates shuffle of the entrants driven by the seed word; the final step
      *   opens round one immediately.
      * @param maxSteps Most shuffle steps to apply in this call.
      */
@@ -565,6 +599,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         Season storage season = _seasons[seasonId];
         require(season.status == SeasonStatus.Seeding, WrongStatus());
         require(season.randomnessReady, RandomnessNotReady());
+        _checkMover(season.readyAt);
         uint256 i = season.cursor;
         uint256 word = season.randomWord;
         mapping(uint256 => uint256) storage order = _order[seasonId];
@@ -590,7 +625,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Request randomness for the next round once it is due.
-     * @dev Anyone may call, so a missing keeper cannot halt the season.
+     * @dev The owner or keeper, or anyone once the round has been due for MOVE_GRACE, so a missing keeper
+     *   cannot halt the season.
      */
     function startRound() external nonReentrant {
         uint256 seasonId = currentSeason;
@@ -598,12 +634,13 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         require(season.status == SeasonStatus.Running, WrongStatus());
         require(season.requestId == 0, RandomnessPending());
         require(block.timestamp >= season.nextRoundAt, TooEarly());
+        _checkMover(season.nextRoundAt);
         _requestRandomness(seasonId, season);
     }
 
     /**
      * @notice Decide up to maxMatches matches of the current round once its randomness has arrived.
-     * @dev Anyone may call. Each match's seed is derived from the round word and the match index. The loser
+     * @dev The owner or keeper, or anyone once the round's randomness has been in for MOVE_GRACE. Each match's seed is derived from the round word and the match index. The loser
      *   of a fought match rolls once: under the death chance it dies and is sent to BURN_ADDRESS; under death
      *   plus prison it is sent to the Forgotten Prison; otherwise it is freed and becomes claimable. If the
      *   prison refuses a Warrior (for example once its auction closes), that Warrior is freed instead, so a
@@ -617,6 +654,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         Season storage season = _seasons[seasonId];
         require(season.status == SeasonStatus.Running, WrongStatus());
         require(season.randomnessReady, RandomnessNotReady());
+        _checkMover(season.readyAt);
         uint256 round = season.round;
         uint256 matchCount = uint256(season.bracketSize) >> round;
         uint256 tier = _tier(season.totalRounds, round);
@@ -873,6 +911,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         ) return;
         season.randomWord = randomWords[0];
         season.randomnessReady = true;
+        season.readyAt = block.timestamp.toUint64();
         roundWord[seasonId][season.round] = randomWords[0];
         emit RandomnessReceived(seasonId, season.round, randomWords[0]);
     }
@@ -1023,6 +1062,17 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     function _signupRunning(Season storage season) private view returns (bool) {
         return season.signupEnd == 0 || block.timestamp < season.signupEnd;
+    }
+
+    /**
+     * @dev Allow the owner or keeper to make a move, and anyone once it has been due for MOVE_GRACE.
+     * @param dueAt When the move became due.
+     */
+    function _checkMover(uint256 dueAt) private view {
+        require(
+            msg.sender == owner() || msg.sender == keeper || block.timestamp >= dueAt + MOVE_GRACE,
+            NotKeeper()
+        );
     }
 
     /**

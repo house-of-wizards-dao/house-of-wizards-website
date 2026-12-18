@@ -1,0 +1,13 @@
+KeeperTest
+├── When a stranger sets the keeper
+│   └── It should revert.
+├── When the owner sets the keeper
+│   └── It should store it and emit.
+├── When a stranger makes a move before it is a day overdue
+│   └── It should revert.
+├── When the keeper makes every move
+│   └── It should run the season to a champion.
+├── When a stranger makes moves once each is a day overdue
+│   └── It should run the season to a champion.
+└── When a stranger aborts a stalled season
+    └── It should abort it.
