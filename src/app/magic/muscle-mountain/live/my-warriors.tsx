@@ -39,7 +39,8 @@ export type Actions = {
 };
 
 const signupOpen = (event: LiveEvent, chainNow: number) =>
-  event.status === "signup" && chainNow < event.signupEnd;
+  event.status === "signup" &&
+  (event.signupEnd === 0 || chainNow < event.signupEnd);
 
 // The one thing this wallet can do next with an entrant, if anything.
 const nextAction = (

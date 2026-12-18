@@ -27,15 +27,6 @@ contract SeasonTest is MountainTestBase {
      */
     function test_RevertWhen_TheRulesAreInvalid() external {
         MuscleMountain.SeasonConfig memory rules = _rules(32, _risingOdds());
-        rules.signupEnd = rules.signupStart;
-        _expectInvalid(rules);
-
-        rules = _rules(32, _risingOdds());
-        rules.signupStart = uint64(block.timestamp - 2 days);
-        rules.signupEnd = uint64(block.timestamp);
-        _expectInvalid(rules);
-
-        rules = _rules(32, _risingOdds());
         rules.roundInterval = 1 hours - 1;
         _expectInvalid(rules);
 
@@ -65,12 +56,12 @@ contract SeasonTest is MountainTestBase {
 
     /**
      * @notice Verify: allow rescheduling.
-     * @dev Scenario: when an earlier season was cancelled.
+     * @dev Scenario: when an earlier season was aborted.
      */
-    function test_WhenAnEarlierSeasonWasCancelled() external {
+    function test_WhenAnEarlierSeasonWasAborted() external {
         assertEq(_create(2, _risingOdds()), 1);
-        _close();
-        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Cancelled));
+        mountain.abortSeason();
+        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Aborted));
 
         assertEq(_create(2, _flatOdds(2500)), 2);
         MuscleMountain.Season memory season = _season();

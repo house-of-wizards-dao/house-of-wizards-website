@@ -88,7 +88,9 @@ const Connected = ({ onChanged, ...props }: Props) => {
   const lock = useRef(false);
   const { event, chainNow } = props;
   const contract = event.contract;
-  const signupOpen = event.status === "signup" && chainNow < event.signupEnd;
+  const signupOpen =
+    event.status === "signup" &&
+    (event.signupEnd === 0 || chainNow < event.signupEnd);
   const holdings = useHoldings(address, signupOpen, version);
 
   const run = useCallback(

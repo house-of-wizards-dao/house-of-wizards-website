@@ -7,6 +7,7 @@
     "images:generate": "node scripts/generate-static-images.mjs",
     "images:test": "node --test scripts/generate-static-images.test.mjs",
     "mountain:demo": "tsx scripts/muscle-mountain-demo.ts",
+    "mountain:keeper": "tsx scripts/muscle-mountain-keeper.ts",
     "mountain:dev": "MUSCLE_MOUNTAIN_LOCAL_ENABLED=1 next dev --webpack --port 3123",
     "prison:local": "tsx scripts/forgotten-prison-local.ts",
     "prison:setup": "tsx scripts/setup-forgotten-prison.ts",

@@ -4,6 +4,9 @@
 //
 //   pnpm mountain:demo            # 48 Warriors, a step every 4 seconds
 //   MM_FIELD=200 MM_STEP_MS=2000 pnpm mountain:demo
+//   MM_KEEPER=1 pnpm mountain:demo  # only sign up and answer the oracle;
+//                                   # `MM_KEEPER_LOCAL=1 pnpm mountain:keeper`
+//                                   # does the rest
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import {
@@ -26,6 +29,8 @@ const FIELD = Number(process.env.MM_FIELD ?? 48);
 const STEP_MS = Number(process.env.MM_STEP_MS ?? 4000);
 const BATCH = Number(process.env.MM_BATCH ?? 6);
 const ROUND_INTERVAL = 3600n;
+// Leave closing sign-up, seeding and rounds to the keeper script.
+const KEEPER = process.env.MM_KEEPER === "1";
 const WARRIOR_SUPPLY = 16_000;
 
 const client = createTestClient({
@@ -190,13 +195,9 @@ const main = async () => {
   };
 
   const now = (await client.getBlock()).timestamp;
-  const signupSeconds = BigInt(
-    Math.ceil((FIELD / BATCH) * (STEP_MS / 1000)) + 60,
-  );
   await write("createSeason", [
     {
       signupStart: now,
-      signupEnd: now + signupSeconds,
       roundInterval: ROUND_INTERVAL,
       minEntrants: Math.min(32, FIELD),
       deathBps: [3000, 2000, 1500, 1000, 500],
@@ -232,8 +233,37 @@ const main = async () => {
     }
   }
 
-  const { config } = await season();
-  await client.setNextBlockTimestamp({ timestamp: config.signupEnd });
+  if (KEEPER) {
+    // Play the oracle and the clock; the keeper makes every other move.
+    console.log("Sign-up full. Handing over to the keeper.");
+    for (;;) {
+      const current = await season();
+      // Finished or aborted.
+      if (current.status >= 4) break;
+      const block = await client.getBlock();
+      const due =
+        current.status === 1
+          ? current.signupEnd
+          : current.status === 3 && current.requestId === 0n
+            ? current.nextRoundAt
+            : 0n;
+      if (due > block.timestamp) {
+        await client.setNextBlockTimestamp({ timestamp: due });
+        await client.mine({ blocks: 1 });
+      }
+      if (current.requestId !== 0n && !current.randomnessReady) {
+        await fulfill();
+        console.log("The oracle answered.");
+      }
+      await sleep(STEP_MS);
+    }
+    console.log("The event is over. Ctrl+C to stop the local chain.");
+    return;
+  }
+
+  // Skip the last day of sign-up that the 32nd Warrior started.
+  const { signupEnd } = await season();
+  await client.setNextBlockTimestamp({ timestamp: signupEnd });
   await client.mine({ blocks: 1 });
   await write("closeSignup");
   console.log("Sign-up closed. Drawing the bracket.");

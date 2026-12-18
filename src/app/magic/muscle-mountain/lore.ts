@@ -62,7 +62,7 @@ export const LORE: Lore = {
   waypoints: [
     {
       name: "Base camp",
-      text: "Sign-ups are open and free! Bring one Warrior or your entire roster; the mountain does not judge (yet). Cold feet? Pull out any time before the gate closes. Fewer than 32 brave souls and the whole thing is called off and everyone goes home for protein shakes.",
+      text: "Sign-ups are open and free! Bring one Warrior or your entire roster; the mountain does not judge (yet). Cold feet? Pull out any time before the gate closes. The gate shuts 24 hours after the 32nd brave soul signs up, so latecomers get one last day to scramble in.",
     },
     {
       name: "The draw",

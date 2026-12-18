@@ -39,12 +39,17 @@ contract EntryTest is MountainTestBase {
 
         MuscleMountain.SeasonConfig memory rules = _rules(2, _risingOdds());
         rules.signupStart = uint64(block.timestamp + 1 days);
-        rules.signupEnd = uint64(block.timestamp + 3 days);
         mountain.createSeason(rules);
         _expectEntryRevert(alice, 2, MuscleMountain.SignupNotOpen.selector);
 
-        vm.warp(rules.signupEnd);
-        _expectEntryRevert(alice, 3, MuscleMountain.SignupNotOpen.selector);
+        vm.warp(rules.signupStart);
+        _enter(alice, 3);
+        _enter(bob, 4);
+        vm.warp(_season().signupEnd);
+        _expectEntryRevert(carol, 5, MuscleMountain.SignupNotOpen.selector);
+        vm.prank(alice);
+        vm.expectRevert(MuscleMountain.SignupNotOpen.selector);
+        mountain.withdraw(3, alice);
     }
 
     /**
@@ -118,6 +123,74 @@ contract EntryTest is MountainTestBase {
         warriors.safeTransferFrom(alice, address(mountain), 7);
         assertEq(mountain.entrantOf(seasonId, 7).owner, alice);
         assertEq(mountain.entrantCount(seasonId), 3);
+    }
+
+    /**
+     * @notice Verify: close sign-up a day later and keep taking entries until then.
+     * @dev Scenario: when the field reaches the minimum.
+     */
+    function test_WhenTheFieldReachesTheMinimum() external {
+        uint256 seasonId = _create(3, _risingOdds());
+        _enter(alice, 1);
+        _enter(bob, 2);
+        assertEq(_season().signupEnd, 0);
+
+        vm.warp(block.timestamp + 30 days);
+        warriors.mint(carol, 3);
+        vm.expectEmit(true, false, false, true, address(mountain));
+        emit MuscleMountain.SignupCountdownStarted(seasonId, block.timestamp + 24 hours);
+        vm.prank(carol);
+        warriors.safeTransferFrom(carol, address(mountain), 3);
+        uint256 end = _season().signupEnd;
+        assertEq(end, block.timestamp + 24 hours);
+
+        // Latecomers get in right up to the last second, and don't move the deadline.
+        vm.warp(end - 1);
+        _enter(_player(4), 4);
+        assertEq(_season().signupEnd, end);
+        assertEq(mountain.entrantCount(seasonId), 4);
+        vm.expectRevert(MuscleMountain.SignupOpen.selector);
+        mountain.closeSignup();
+
+        vm.warp(end);
+        _expectEntryRevert(_player(5), 5, MuscleMountain.SignupNotOpen.selector);
+        mountain.closeSignup();
+        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Seeding));
+    }
+
+    /**
+     * @notice Verify: stop the countdown until the minimum is reached again.
+     * @dev Scenario: when withdrawals drop the field below the minimum during the countdown.
+     */
+    function test_WhenWithdrawalsDropTheFieldBelowTheMinimumDuringTheCountdown() external {
+        uint256 seasonId = _create(2, _risingOdds());
+        _enter(alice, 1);
+        _enter(bob, 2);
+        uint256 first = _season().signupEnd;
+        assertGt(first, 0);
+
+        vm.warp(block.timestamp + 12 hours);
+        vm.expectEmit(true, false, false, false, address(mountain));
+        emit MuscleMountain.SignupCountdownStopped(seasonId);
+        vm.prank(bob);
+        mountain.withdraw(2, bob);
+        assertEq(_season().signupEnd, 0);
+
+        // Past the old deadline, sign-up is still open and cannot be closed.
+        vm.warp(first + 1 days);
+        vm.expectRevert(MuscleMountain.SignupOpen.selector);
+        mountain.closeSignup();
+
+        // Back at the minimum, a fresh day starts.
+        _enter(carol, 3);
+        assertEq(_season().signupEnd, block.timestamp + 24 hours);
+
+        // A withdrawal that keeps the field at the minimum leaves the clock alone.
+        _enter(_player(4), 4);
+        uint256 end = _season().signupEnd;
+        vm.prank(_player(4));
+        mountain.withdraw(4, _player(4));
+        assertEq(_season().signupEnd, end);
     }
 
     /**

@@ -49,7 +49,6 @@ contract MainnetVRFTest is Test {
         uint256 seasonId = mountain.createSeason(
             MuscleMountain.SeasonConfig({
                 signupStart: uint64(block.timestamp),
-                signupEnd: uint64(block.timestamp + 1 days),
                 roundInterval: 1 days,
                 minEntrants: 2,
                 deathBps: [uint16(5000), 3500, 2500, 1500, 1000],

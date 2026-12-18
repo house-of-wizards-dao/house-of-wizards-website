@@ -388,7 +388,10 @@ const EventView = ({
       case "signup":
         return {
           title: "Sign-ups are open",
-          detail: `${event.entrants.length.toLocaleString("en-US")} Warriors entered (${event.minEntrants} needed). The gate closes in ${clock(event.signupEnd - chainNow)}.`,
+          detail:
+            event.signupEnd === 0
+              ? `${event.entrants.length.toLocaleString("en-US")} of ${event.minEntrants} Warriors entered. Once ${event.minEntrants} are in, the gate closes a day later.`
+              : `${event.entrants.length.toLocaleString("en-US")} Warriors entered. Last call: the gate closes in ${clock(Math.max(0, event.signupEnd - chainNow))}.`,
           live: true,
         };
       case "seeding":
@@ -411,11 +414,6 @@ const EventView = ({
         return {
           title: "We have a champion",
           detail: `${event.fallen} burned, ${event.imprisoned} imprisoned, one insufferable winner.`,
-        };
-      case "cancelled":
-        return {
-          title: "Called off",
-          detail: `Fewer than ${event.minEntrants} brave souls showed up. Everyone went home for protein shakes; every Warrior can be claimed back.`,
         };
       case "aborted":
         return {

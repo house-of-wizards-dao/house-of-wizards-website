@@ -42,7 +42,7 @@ contract MainnetWarriorsTest is Test {
         }
         assertEq(warriors.balanceOf(address(mountain)), FIELD);
 
-        vm.warp(mountain.getSeason(seasonId).config.signupEnd);
+        vm.warp(mountain.getSeason(seasonId).signupEnd);
         mountain.closeSignup();
         vrf.fulfill(address(mountain), mountain.getSeason(seasonId).requestId, 0xF02C);
         mountain.seedBracket(type(uint256).max);
@@ -124,7 +124,6 @@ contract MainnetWarriorsTest is Test {
     function _rules(uint16 bps) private view returns (MuscleMountain.SeasonConfig memory) {
         return MuscleMountain.SeasonConfig({
             signupStart: uint64(block.timestamp),
-            signupEnd: uint64(block.timestamp + 1 days),
             roundInterval: 1 days,
             minEntrants: 2,
             deathBps: [bps, bps, bps, bps, bps],

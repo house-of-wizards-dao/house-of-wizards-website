@@ -2,13 +2,7 @@ import type { MountainOdds } from "./bracket";
 import type { MountainWarrior } from "./warriors";
 
 export type LiveStatus =
-  | "unscheduled"
-  | "signup"
-  | "seeding"
-  | "running"
-  | "finished"
-  | "cancelled"
-  | "aborted";
+  "unscheduled" | "signup" | "seeding" | "running" | "finished" | "aborted";
 
 export type LiveEntrantStatus =
   "entered" | "freed" | "fallen" | "champion" | "returned" | "imprisoned";
@@ -39,6 +33,8 @@ export type LiveSnapshot =
       chainTime: number;
       seasonId: number;
       signupStart: number;
+      // When sign-up closes: zero until the field reaches minEntrants, then a
+      // day after that. Back to zero if withdrawals drop it below again.
       signupEnd: number;
       nextRoundAt: number;
       minEntrants: number;

@@ -112,6 +112,19 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "SIGNUP_GRACE",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "STALL_TIMEOUT",
     inputs: [],
     outputs: [
@@ -240,11 +253,6 @@ export const muscleMountainAbi = [
         components: [
           {
             name: "signupStart",
-            type: "uint64",
-            internalType: "uint64",
-          },
-          {
-            name: "signupEnd",
             type: "uint64",
             internalType: "uint64",
           },
@@ -501,11 +509,6 @@ export const muscleMountainAbi = [
                 internalType: "uint64",
               },
               {
-                name: "signupEnd",
-                type: "uint64",
-                internalType: "uint64",
-              },
-              {
                 name: "roundInterval",
                 type: "uint64",
                 internalType: "uint64",
@@ -579,6 +582,11 @@ export const muscleMountainAbi = [
           },
           {
             name: "nextRoundAt",
+            type: "uint64",
+            internalType: "uint64",
+          },
+          {
+            name: "signupEnd",
             type: "uint64",
             internalType: "uint64",
           },
@@ -1194,25 +1202,6 @@ export const muscleMountainAbi = [
   },
   {
     type: "event",
-    name: "SeasonCancelled",
-    inputs: [
-      {
-        name: "seasonId",
-        type: "uint256",
-        indexed: true,
-        internalType: "uint256",
-      },
-      {
-        name: "entrants",
-        type: "uint256",
-        indexed: false,
-        internalType: "uint256",
-      },
-    ],
-    anonymous: false,
-  },
-  {
-    type: "event",
     name: "SeasonCreated",
     inputs: [
       {
@@ -1229,11 +1218,6 @@ export const muscleMountainAbi = [
         components: [
           {
             name: "signupStart",
-            type: "uint64",
-            internalType: "uint64",
-          },
-          {
-            name: "signupEnd",
             type: "uint64",
             internalType: "uint64",
           },
@@ -1288,6 +1272,38 @@ export const muscleMountainAbi = [
         name: "byes",
         type: "uint256",
         indexed: false,
+        internalType: "uint256",
+      },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "SignupCountdownStarted",
+    inputs: [
+      {
+        name: "seasonId",
+        type: "uint256",
+        indexed: true,
+        internalType: "uint256",
+      },
+      {
+        name: "signupEnd",
+        type: "uint256",
+        indexed: false,
+        internalType: "uint256",
+      },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "SignupCountdownStopped",
+    inputs: [
+      {
+        name: "seasonId",
+        type: "uint256",
+        indexed: true,
         internalType: "uint256",
       },
     ],

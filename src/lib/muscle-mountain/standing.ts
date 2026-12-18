@@ -35,7 +35,7 @@ export type Standing =
       by: MountainWarrior;
       matchIndex: number;
     }
-  // The event was cancelled or aborted; the Warrior can be claimed back.
+  // The event was aborted; the Warrior can be claimed back.
   | { kind: "refunded"; claimed: boolean };
 
 const isLoss = (result: Step["result"]): result is LostResult =>
@@ -58,7 +58,7 @@ export const standing = (
   bracket: SeasonBracket<MountainWarrior> | null,
   entrant: LiveEntrant,
 ): Standing => {
-  if (event.status === "cancelled" || event.status === "aborted")
+  if (event.status === "aborted")
     return { kind: "refunded", claimed: entrant.status === "returned" };
   if (!bracket) return { kind: "entered" };
   if (entrant.status === "champion") return { kind: "champion" };

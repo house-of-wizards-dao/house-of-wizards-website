@@ -39,6 +39,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     uint256 public constant STALL_TIMEOUT = 7 days;
     /**
+     * @notice Seconds sign-up stays open after the field first reaches the minimum, so latecomers can join.
+     */
+    uint256 public constant SIGNUP_GRACE = 24 hours;
+    /**
      * @notice Denominator for death chances expressed in basis points.
      */
     uint256 public constant BPS = 10_000;
@@ -53,8 +57,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Lifecycle of a season.
-     * @dev Signup accepts entries until signupEnd. Seeding waits for and applies the bracket shuffle. Running
-     *   plays rounds. Finished, Cancelled, and Aborted are terminal.
+     * @dev Signup accepts entries until its countdown ends. Seeding waits for and applies the bracket shuffle.
+     *   Running plays rounds. Finished and Aborted are terminal.
      */
     enum SeasonStatus {
         None,
@@ -62,7 +66,6 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         Seeding,
         Running,
         Finished,
-        Cancelled,
         Aborted
     }
 
@@ -107,13 +110,13 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Rules of one season, fixed when the season is created.
-     * @dev Timestamps are Unix seconds and roundInterval is seconds. deathBps and prisonBps are indexed by
+     * @dev Timestamps are Unix seconds and roundInterval is seconds. Sign-up has no fixed end: it closes
+     *   SIGNUP_GRACE after minEntrants Warriors are entered, and stays open until then. deathBps and prisonBps are indexed by
      *   rounds remaining: 0 is the final, 1 the semifinals, 2 the quarterfinals, 3 the round of 16, and 4
      *   every earlier round. In each tier death plus prison is at most BPS; the rest is freedom.
      */
     struct SeasonConfig {
         uint64 signupStart;
-        uint64 signupEnd;
         uint64 roundInterval;
         uint16 minEntrants;
         uint16[5] deathBps;
@@ -122,7 +125,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Progress and results of one season.
-     * @dev round is zero while seeding and one-based while running. cursor counts remaining shuffle steps
+     * @dev signupEnd is zero until the field reaches minEntrants, then the end of sign-up; it returns to zero
+     *   if withdrawals drop the field below the minimum again. round is zero while seeding and one-based while
+     *   running. cursor counts remaining shuffle steps
      *   while seeding and the next match index while running. requestId is zero when no randomness is
      *   requested for the current step. champion is an entrant index plus one, zero until crowned.
      */
@@ -139,6 +144,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint32 imprisoned;
         uint64 requestedAt;
         uint64 nextRoundAt;
+        uint64 signupEnd;
         uint256 requestId;
         uint256 randomWord;
         uint256 champion;
@@ -247,9 +253,13 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint256 indexed seasonId, uint256 indexed tokenId, address indexed owner, address recipient
     );
     /**
-     * @notice Sign-up ended below the minimum; every Warrior is claimable.
+     * @notice The field reached the minimum, so sign-up now closes at signupEnd.
      */
-    event SeasonCancelled(uint256 indexed seasonId, uint256 entrants);
+    event SignupCountdownStarted(uint256 indexed seasonId, uint256 signupEnd);
+    /**
+     * @notice Withdrawals dropped the field below the minimum, so sign-up is open-ended again.
+     */
+    event SignupCountdownStopped(uint256 indexed seasonId);
     /**
      * @notice Sign-up ended with enough entrants and the bracket shape was fixed.
      */
@@ -410,11 +420,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Schedule the tournament. It is held once: after a season finishes with a champion no other
-     *   season can be created. A season cancelled for too few entrants, or aborted, may be rescheduled.
+     *   season can be created. An aborted season may be rescheduled.
      * @dev Owner only. Rules are fixed for the season's lifetime. Reverts with SeasonActive while the
      *   previous season is not terminal, EventHeld once a season has finished, and InvalidSeasonConfig for
      *   invalid rules.
-     * @param config Sign-up window, round spacing, minimum entrants, and death and prison chances by round.
+     * @param config Sign-up start, round spacing, minimum entrants, and death and prison chances by round.
      * @return seasonId Identifier of the new season.
      */
     function createSeason(SeasonConfig calldata config) external onlyOwner returns (uint256 seasonId) {
@@ -424,11 +434,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             require(status != SeasonStatus.Finished, EventHeld());
             require(_isTerminal(status), SeasonActive());
         }
-        require(
-            config.signupEnd > config.signupStart && config.signupEnd > block.timestamp
-                && config.roundInterval >= MIN_ROUND_INTERVAL && config.minEntrants >= 2,
-            InvalidSeasonConfig()
-        );
+        require(config.roundInterval >= MIN_ROUND_INTERVAL && config.minEntrants >= 2, InvalidSeasonConfig());
         uint256 riskiest = 0;
         for (uint256 i = 0; i < DEATH_TIERS; i++) {
             uint256 risk = uint256(config.deathBps[i]) + config.prisonBps[i];
@@ -462,7 +468,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         Season storage season = _seasons[seasonId];
         require(
             season.status == SeasonStatus.Signup && block.timestamp >= season.config.signupStart
-                && block.timestamp < season.config.signupEnd,
+                && _signupRunning(season),
             SignupNotOpen()
         );
         Entrant[] storage entrants = _entrants[seasonId];
@@ -471,6 +477,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         _entrantIndex[seasonId][tokenId] = entrants.length;
         custodySeason[tokenId] = seasonId;
         emit Entered(seasonId, tokenId, from);
+        if (season.signupEnd == 0 && entrants.length >= season.config.minEntrants) {
+            uint256 signupEnd = block.timestamp + SIGNUP_GRACE;
+            season.signupEnd = signupEnd.toUint64();
+            emit SignupCountdownStarted(seasonId, signupEnd);
+        }
         return IERC721Receiver.onERC721Received.selector;
     }
 
@@ -484,9 +495,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         _checkRecipient(recipient);
         uint256 seasonId = currentSeason;
         Season storage season = _seasons[seasonId];
-        require(
-            season.status == SeasonStatus.Signup && block.timestamp < season.config.signupEnd, SignupNotOpen()
-        );
+        require(season.status == SeasonStatus.Signup && _signupRunning(season), SignupNotOpen());
         uint256 position = _entrantIndex[seasonId][tokenId];
         require(position != 0, NotEntrant(tokenId));
         Entrant[] storage entrants = _entrants[seasonId];
@@ -499,25 +508,25 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         delete _entrantIndex[seasonId][tokenId];
         delete custodySeason[tokenId];
         emit Withdrawn(seasonId, tokenId, entrantOwner, recipient);
+        if (season.signupEnd != 0 && entrants.length < season.config.minEntrants) {
+            season.signupEnd = 0;
+            emit SignupCountdownStopped(seasonId);
+        }
         warriors.safeTransferFrom(address(this), recipient, tokenId);
     }
 
     /**
-     * @notice End sign-up: cancel below the minimum, otherwise fix the bracket and request its seed.
-     * @dev Anyone may call once signupEnd has passed. The bracket is the next power of two at or above the
-     *   entrant count, with the difference filled by first-round byes.
+     * @notice End sign-up: fix the bracket and request its seed.
+     * @dev Anyone may call once the countdown started by the field reaching the minimum has run out. The
+     *   field is then at least minEntrants, since a withdrawal below it stops the countdown. The bracket is
+     *   the next power of two at or above the entrant count, with the difference filled by first-round byes.
      */
     function closeSignup() external nonReentrant {
         uint256 seasonId = currentSeason;
         Season storage season = _seasons[seasonId];
         require(season.status == SeasonStatus.Signup, WrongStatus());
-        require(block.timestamp >= season.config.signupEnd, SignupOpen());
+        require(season.signupEnd != 0 && block.timestamp >= season.signupEnd, SignupOpen());
         uint256 count = _entrants[seasonId].length;
-        if (count < season.config.minEntrants) {
-            season.status = SeasonStatus.Cancelled;
-            emit SeasonCancelled(seasonId, count);
-            return;
-        }
         uint256 size = 1;
         uint256 rounds = 0;
         while (size < count) {
@@ -648,7 +657,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
-     * @notice Claim back a Warrior that is eliminated, crowned, or refunded by a cancelled or aborted season.
+     * @notice Claim back a Warrior that is eliminated, crowned, or refunded by an aborted season.
      * @dev Only the wallet that entered the Warrior. Each Warrior can be claimed once per season.
      * @param seasonId Season the Warrior was entered in.
      * @param tokenId Warrior to claim.
@@ -665,8 +674,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         require(
             state == EntrantStatus.Eliminated
                 || (state == EntrantStatus.Champion && status == SeasonStatus.Finished)
-                || (state == EntrantStatus.Entered
-                    && (status == SeasonStatus.Cancelled || status == SeasonStatus.Aborted)),
+                || (state == EntrantStatus.Entered && status == SeasonStatus.Aborted),
             NotClaimable(tokenId)
         );
         entrant.status = EntrantStatus.Returned;
@@ -677,7 +685,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Abort a season that cannot progress, making every entered Warrior claimable.
-     * @dev Anyone may call after STALL_TIMEOUT when sign-up could not be closed, randomness never arrived,
+     * @dev Anyone may call after STALL_TIMEOUT when a finished sign-up countdown was never closed, randomness never arrived,
      *   or a due round was never started. Revealed randomness can always be applied, so it never stalls.
      */
     function abortStalledSeason() external nonReentrant {
@@ -686,7 +694,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         SeasonStatus status = season.status;
         bool stalled = false;
         if (status == SeasonStatus.Signup) {
-            stalled = block.timestamp >= uint256(season.config.signupEnd) + STALL_TIMEOUT;
+            // A field still short of the minimum waits as long as it takes; only a sign-up whose countdown
+            // ran out without anyone closing it counts as stalled.
+            stalled = season.signupEnd != 0 && block.timestamp >= uint256(season.signupEnd) + STALL_TIMEOUT;
         } else if (status == SeasonStatus.Seeding || status == SeasonStatus.Running) {
             if (season.requestId != 0 && !season.randomnessReady) {
                 stalled = block.timestamp >= uint256(season.requestedAt) + STALL_TIMEOUT;
@@ -995,12 +1005,18 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
+     * @dev Whether sign-up still takes entries and withdrawals: always until the field first reaches the
+     *   minimum, then until the countdown ends.
+     */
+    function _signupRunning(Season storage season) private view returns (bool) {
+        return season.signupEnd == 0 || block.timestamp < season.signupEnd;
+    }
+
+    /**
      * @dev Whether a season status is terminal.
      */
     function _isTerminal(SeasonStatus status) private pure returns (bool) {
-        return
-            status == SeasonStatus.Finished || status == SeasonStatus.Cancelled
-                || status == SeasonStatus.Aborted;
+        return status == SeasonStatus.Finished || status == SeasonStatus.Aborted;
     }
 
     /**

@@ -1,8 +1,8 @@
 BracketTest
 ├── When sign-up closes too early
 │   └── It should revert.
-├── When sign-up closes below the minimum
-│   └── It should cancel and let every entrant claim.
+├── When sign-up is still short of the minimum
+│   └── It should stay open however long it takes.
 ├── When sign-up closes with enough entrants
 │   └── It should size the bracket and request a seed.
 ├── When seeding runs before the seed arrives

@@ -11,6 +11,10 @@ EntryTest
 │   └── It should keep accepting entries.
 ├── When an entrant withdraws during sign-up
 │   └── It should return the Warrior and allow re-entry.
+├── When the field reaches the minimum
+│   └── It should close sign-up a day later and keep taking entries until then.
+├── When withdrawals drop the field below the minimum during the countdown
+│   └── It should stop the countdown until the minimum is reached again.
 ├── When entrants are read in pages
 │   └── It should return them in index order.
 ├── When someone else withdraws an entrant's Warrior

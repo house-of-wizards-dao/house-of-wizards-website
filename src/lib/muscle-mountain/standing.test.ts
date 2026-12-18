@@ -101,8 +101,8 @@ describe("standing", () => {
       ),
     });
     expect(standingsOf(finished)[0]).toEqual({ kind: "champion" });
-    const cancelled = event({ status: "cancelled", seedWord: null });
-    expect(standingsOf(cancelled)[0]).toEqual({
+    const aborted = event({ status: "aborted", seedWord: null });
+    expect(standingsOf(aborted)[0]).toEqual({
       kind: "refunded",
       claimed: false,
     });

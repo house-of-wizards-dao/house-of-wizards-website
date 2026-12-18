@@ -184,7 +184,7 @@ it("hides entry and pulling out once the gate has closed", () => {
 it("lets a refunded Warrior be claimed back once", () => {
   const run = withActions(
     event({
-      status: "cancelled",
+      status: "aborted",
       entrants: entrants.map((entrant) =>
         entrant.tokenId === "1" ? { ...entrant, status: "returned" } : entrant,
       ),

@@ -1,0 +1,43 @@
+name: Muscle Mountain keeper
+
+# Keeps the one-time event moving: every ten minutes it makes whatever move is
+# due on mainnet (closing sign-up, shuffling the bracket, starting a round,
+# settling fights) and exits. See scripts/muscle-mountain-keeper.ts.
+#
+# Off until the repository variable MUSCLE_MOUNTAIN_KEEPER is set to "on".
+# Also needs the repository variable MUSCLE_MOUNTAIN_ADDRESS and the secrets
+# MM_KEEPER_RPC_URL and MM_KEEPER_PRIVATE_KEY (a wallet used only for this,
+# holding a little ETH for gas). Scheduled runs only happen from main.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never let two runs send transactions at once.
+concurrency:
+  group: muscle-mountain-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    if: vars.MUSCLE_MOUNTAIN_KEEPER == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Make whatever move is due
+        run: pnpm mountain:keeper --once
+        env:
+          MUSCLE_MOUNTAIN_ADDRESS: ${{ vars.MUSCLE_MOUNTAIN_ADDRESS }}
+          MM_KEEPER_RPC_URL: ${{ secrets.MM_KEEPER_RPC_URL }}
+          MM_KEEPER_PRIVATE_KEY: ${{ secrets.MM_KEEPER_PRIVATE_KEY }}

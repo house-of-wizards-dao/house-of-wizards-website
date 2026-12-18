@@ -83,7 +83,6 @@ abstract contract MountainTestBase is Test {
     {
         return MuscleMountain.SeasonConfig({
             signupStart: uint64(block.timestamp),
-            signupEnd: uint64(block.timestamp + 14 days),
             roundInterval: 2 days,
             minEntrants: minEntrants,
             deathBps: odds,
@@ -149,10 +148,10 @@ abstract contract MountainTestBase is Test {
     }
 
     /**
-     * @dev Warp to the end of sign-up and close it.
+     * @dev Warp to the end of the sign-up countdown and close it. The field must have reached the minimum.
      */
     function _close() internal {
-        vm.warp(_season().config.signupEnd);
+        vm.warp(_season().signupEnd);
         mountain.closeSignup();
     }
 

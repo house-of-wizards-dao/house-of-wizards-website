@@ -5,7 +5,7 @@ SeasonTest
 │   └── It should revert.
 ├── When the previous season is still active
 │   └── It should revert.
-├── When an earlier season was cancelled
+├── When an earlier season was aborted
 │   └── It should allow rescheduling.
 └── When a season has finished
     └── It should refuse another season.

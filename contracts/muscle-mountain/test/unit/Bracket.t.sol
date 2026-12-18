@@ -16,30 +16,31 @@ contract BracketTest is MountainTestBase {
     function test_RevertWhen_Sign_upClosesTooEarly() external {
         _create(2, _risingOdds());
         _enterMany(2);
-        vm.warp(_season().config.signupEnd - 1);
+        vm.warp(_season().signupEnd - 1);
         vm.expectRevert(MuscleMountain.SignupOpen.selector);
         mountain.closeSignup();
     }
 
     /**
-     * @notice Verify: cancel and let every entrant claim.
-     * @dev Scenario: when sign-up closes below the minimum.
+     * @notice Verify: stay open however long it takes.
+     * @dev Scenario: when sign-up is still short of the minimum.
      */
-    function test_WhenSign_upClosesBelowTheMinimum() external {
+    function test_WhenSign_upIsStillShortOfTheMinimum() external {
         uint256 seasonId = _create(4, _risingOdds());
         _enterMany(3);
-        _close();
-        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Cancelled));
-        assertEq(vrf.requestCount(), 0);
+        assertEq(_season().signupEnd, 0);
 
-        for (uint256 i = 0; i < 3; i++) {
-            vm.prank(_player(i));
-            mountain.claim(seasonId, i, _player(i));
-            assertEq(warriors.ownerOf(i), _player(i));
-        }
+        vm.warp(block.timestamp + 365 days);
+        vm.expectRevert(MuscleMountain.SignupOpen.selector);
+        mountain.closeSignup();
         vm.prank(_player(0));
         vm.expectRevert(abi.encodeWithSelector(MuscleMountain.NotClaimable.selector, 0));
         mountain.claim(seasonId, 0, _player(0));
+
+        // A year on, the fourth Warrior still gets in and starts the countdown.
+        _enter(_player(3), 3);
+        assertEq(_season().signupEnd, block.timestamp + mountain.SIGNUP_GRACE());
+        assertEq(vrf.requestCount(), 0);
     }
 
     /**

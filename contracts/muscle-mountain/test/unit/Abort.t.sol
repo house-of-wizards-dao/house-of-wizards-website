@@ -31,7 +31,7 @@ contract AbortTest is MountainTestBase {
     function test_WhenTheSeasonIsProgressingNormally() external {
         _create(2, _risingOdds());
         _enterMany(4);
-        vm.warp(uint256(_season().config.signupEnd) + 7 days - 1);
+        vm.warp(uint256(_season().signupEnd) + 7 days - 1);
         _expectNoStallAbort();
 
         mountain.closeSignup();
@@ -48,6 +48,20 @@ contract AbortTest is MountainTestBase {
         _expectNoStallAbort();
         vm.warp(uint256(_season().nextRoundAt) + 7 days);
         mountain.abortStalledSeason();
+    }
+
+    /**
+     * @notice Verify: never allow a stall abort.
+     * @dev Scenario: when sign-up never reaches the minimum.
+     */
+    function test_WhenSign_upNeverReachesTheMinimum() external {
+        _create(4, _risingOdds());
+        _enterMany(3);
+        vm.warp(block.timestamp + 3650 days);
+        _expectNoStallAbort();
+        // The owner's emergency stop still works.
+        mountain.abortSeason();
+        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Aborted));
     }
 
     /**

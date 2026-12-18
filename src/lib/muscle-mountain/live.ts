@@ -23,7 +23,6 @@ const seasonStatus: readonly LiveStatus[] = [
   "seeding",
   "running",
   "finished",
-  "cancelled",
   "aborted",
 ];
 const entrantStatus: readonly LiveEntrantStatus[] = [
@@ -155,7 +154,7 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
     chainTime: Number(block.timestamp),
     seasonId: Number(seasonId),
     signupStart: Number(season.config.signupStart),
-    signupEnd: Number(season.config.signupEnd),
+    signupEnd: Number(season.signupEnd),
     nextRoundAt: Number(season.nextRoundAt),
     minEntrants: season.config.minEntrants,
     odds: {
