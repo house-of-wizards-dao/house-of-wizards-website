@@ -10,6 +10,7 @@ import {
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
 import { Portrait, fateOf, type Fate } from "../bracket-parts";
+import { MountainAmbience, ambient } from "../ambient";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
@@ -34,7 +35,8 @@ const BAND = LEDGES.length;
 
 type Picking = {
   selected: string | null;
-  onSelect: (tokenId: string) => void;
+  // Without it, Warriors are shown but can't be opened.
+  onSelect?: (tokenId: string) => void;
 };
 
 const onShelf = (shelf: Shelf) => ({
@@ -53,20 +55,39 @@ const Fighter = ({
   warrior: MountainWarrior;
   fate: Fate;
   size: string;
-}) => (
-  <button
-    type="button"
-    onClick={() => onSelect(warrior.tokenId)}
-    aria-label={`Open ${warrior.name}`}
-    title={warrior.name}
-    className={cn(
-      "p-0.5 hover:-translate-y-1",
-      warrior.tokenId === selected && pixel.frameHot,
-    )}
-  >
-    <Portrait warrior={warrior} fate={fate} size={size} />
-  </button>
-);
+}) => {
+  // Warriors waiting for their fight do reps, each on its own beat.
+  const body = (
+    <span
+      className={cn("block", fate === "waiting" && ambient.idleRep)}
+      style={
+        fate === "waiting"
+          ? { animationDelay: `${-(Number(warrior.tokenId) % 16) * 0.1}s` }
+          : undefined
+      }
+    >
+      <Portrait warrior={warrior} fate={fate} size={size} />
+    </span>
+  );
+  return onSelect ? (
+    <button
+      type="button"
+      onClick={() => onSelect(warrior.tokenId)}
+      aria-label={`Open ${warrior.name}`}
+      title={warrior.name}
+      className={cn(
+        "p-0.5 hover:-translate-y-1",
+        warrior.tokenId === selected && pixel.frameHot,
+      )}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className="p-0.5" title={warrior.name}>
+      {body}
+    </span>
+  );
+};
 
 const Waiting = ({ size, label = "?" }: { size: string; label?: string }) => (
   <span
@@ -156,20 +177,22 @@ const LedgeName = ({ shelf, name }: { shelf: Shelf; name: string }) => (
   </h3>
 );
 
-export const BracketTree = ({
+// The bracket standing on the ledges art: up to four rounds, starting from
+// round `start` at the bottom, `width` matches wide from match `first`, with
+// the summit above. Shared by the live page and the overview's preview.
+export const MountainStage = ({
   bracket,
+  start,
+  first,
+  width,
   ...picking
 }: Picking & {
   bracket: SeasonBracket<MountainWarrior>;
+  start: number;
+  first: number;
+  width: number;
 }) => {
-  const { rounds: totalRounds, size } = bracket.shape;
-  const matchesIn = (round: number) => size >> round;
-  const [start, setStart] = useState(Math.max(1, totalRounds - BAND + 1));
-  const [section, setSection] = useState(0);
-  const sections = Math.max(1, Math.ceil(matchesIn(start) / SECTION));
-  const current = Math.min(section, sections - 1);
-  const first = current * SECTION;
-  const width = Math.min(SECTION, matchesIn(start) - first);
+  const totalRounds = bracket.shape.rounds;
   const tiers = Array.from(
     { length: Math.min(BAND, totalRounds - start + 1) },
     (_, offset) => ({
@@ -186,6 +209,122 @@ export const BracketTree = ({
     shelf: LEDGES[index],
   }));
   const champion = bracket.champion;
+
+  return (
+    <div className="mt-6 overflow-x-auto">
+      <div className="relative aspect-[1672/941] min-w-[64rem]">
+        <Image
+          src="/img/muscle-mountain/ledges.png"
+          alt=""
+          fill
+          sizes="(min-width: 72rem) 72rem, 64rem"
+          className="object-cover [image-rendering:pixelated]"
+        />
+        <MountainAmbience />
+
+        {/* The summit: the champion, or who climbs on above this view. */}
+        <div
+          className="absolute flex flex-col items-center"
+          style={onShelf(SUMMIT)}
+        >
+          {showsFinal ? (
+            <>
+              {champion ? (
+                <button
+                  type="button"
+                  onClick={() => picking.onSelect?.(champion.tokenId)}
+                  aria-label={`Open ${champion.name}, champion`}
+                  className={cn(
+                    champion.tokenId === picking.selected
+                      ? pixel.frameHot
+                      : pixel.frameGold,
+                    "bg-[#2a0d14] p-0.5 hover:-translate-y-1",
+                  )}
+                >
+                  <Portrait warrior={champion} fate="climbing" size="size-14" />
+                </button>
+              ) : (
+                <span
+                  className={cn(
+                    pixel.frameGold,
+                    pixel.pixelText,
+                    "flex size-14 items-center justify-center bg-[#2a0d14] text-2xl text-[#ffd27a]/60",
+                  )}
+                >
+                  ?
+                </span>
+              )}
+            </>
+          ) : (
+            <span
+              className={cn(
+                pixel.pixelText,
+                "mb-2 bg-[#0d0709]/80 px-2 py-1 text-center text-[11px] font-bold uppercase text-[#ffd27a]",
+              )}
+            >
+              On to the {roundName(totalRounds, top.round + 1)}
+            </span>
+          )}
+        </div>
+        {showsFinal ? (
+          <p
+            className={cn(
+              pixel.pixelText,
+              "absolute -translate-x-1/2 bg-[#0d0709]/80 px-2 py-0.5 text-center text-[11px] font-bold uppercase text-[#ffd27a] [text-shadow:1px_1px_0_#000]",
+            )}
+            style={{ left: "50%", top: `${SUMMIT.top + 0.8}%` }}
+          >
+            {champion ? `Champion · ${champion.name}` : "Champion"}
+          </p>
+        ) : null}
+
+        {placed.map((tier) => {
+          const known = bracket.rounds.find((r) => r.round === tier.round);
+          const portrait = tier.count <= 2 ? "size-12" : "size-9";
+          return (
+            <div key={tier.round}>
+              <LedgeName
+                shelf={tier.shelf}
+                name={roundName(totalRounds, tier.round)}
+              />
+              <ol
+                className="absolute flex items-end justify-around"
+                style={onShelf(tier.shelf)}
+              >
+                {Array.from(
+                  { length: tier.count },
+                  (_, i) => tier.from + i,
+                ).map((matchIndex) => (
+                  <Bout
+                    key={matchIndex}
+                    match={known?.matches[matchIndex]}
+                    size={portrait}
+                    {...picking}
+                  />
+                ))}
+              </ol>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export const BracketTree = ({
+  bracket,
+  ...picking
+}: Picking & {
+  bracket: SeasonBracket<MountainWarrior>;
+}) => {
+  const { rounds: totalRounds, size } = bracket.shape;
+  const matchesIn = (round: number) => size >> round;
+  const [start, setStart] = useState(Math.max(1, totalRounds - BAND + 1));
+  const [section, setSection] = useState(0);
+  const sections = Math.max(1, Math.ceil(matchesIn(start) / SECTION));
+  const current = Math.min(section, sections - 1);
+  const first = current * SECTION;
+  const width = Math.min(SECTION, matchesIn(start) - first);
 
   return (
     <section aria-labelledby="full-bracket" className="mt-16">
@@ -244,106 +383,13 @@ export const BracketTree = ({
         ) : null}
       </div>
 
-      <div className="mt-6 overflow-x-auto">
-        <div className="relative aspect-[1672/941] min-w-[64rem]">
-          <Image
-            src="/img/muscle-mountain/ledges.png"
-            alt=""
-            fill
-            sizes="(min-width: 72rem) 72rem, 64rem"
-            className="object-cover [image-rendering:pixelated]"
-          />
-
-          {/* The summit: the champion, or who climbs on above this view. */}
-          <div
-            className="absolute flex flex-col items-center"
-            style={onShelf(SUMMIT)}
-          >
-            {showsFinal ? (
-              <>
-                {champion ? (
-                  <button
-                    type="button"
-                    onClick={() => picking.onSelect(champion.tokenId)}
-                    aria-label={`Open ${champion.name}, champion`}
-                    className={cn(
-                      champion.tokenId === picking.selected
-                        ? pixel.frameHot
-                        : pixel.frameGold,
-                      "bg-[#2a0d14] p-0.5 hover:-translate-y-1",
-                    )}
-                  >
-                    <Portrait
-                      warrior={champion}
-                      fate="climbing"
-                      size="size-14"
-                    />
-                  </button>
-                ) : (
-                  <span
-                    className={cn(
-                      pixel.frameGold,
-                      pixel.pixelText,
-                      "flex size-14 items-center justify-center bg-[#2a0d14] text-2xl text-[#ffd27a]/60",
-                    )}
-                  >
-                    ?
-                  </span>
-                )}
-              </>
-            ) : (
-              <span
-                className={cn(
-                  pixel.pixelText,
-                  "mb-2 bg-[#0d0709]/80 px-2 py-1 text-center text-[11px] font-bold uppercase text-[#ffd27a]",
-                )}
-              >
-                On to the {roundName(totalRounds, top.round + 1)}
-              </span>
-            )}
-          </div>
-          {showsFinal ? (
-            <p
-              className={cn(
-                pixel.pixelText,
-                "absolute -translate-x-1/2 bg-[#0d0709]/80 px-2 py-0.5 text-center text-[11px] font-bold uppercase text-[#ffd27a] [text-shadow:1px_1px_0_#000]",
-              )}
-              style={{ left: "50%", top: `${SUMMIT.top + 0.8}%` }}
-            >
-              {champion ? `Champion · ${champion.name}` : "Champion"}
-            </p>
-          ) : null}
-
-          {placed.map((tier) => {
-            const known = bracket.rounds.find((r) => r.round === tier.round);
-            const portrait = tier.count <= 2 ? "size-12" : "size-9";
-            return (
-              <div key={tier.round}>
-                <LedgeName
-                  shelf={tier.shelf}
-                  name={roundName(totalRounds, tier.round)}
-                />
-                <ol
-                  className="absolute flex items-end justify-around"
-                  style={onShelf(tier.shelf)}
-                >
-                  {Array.from(
-                    { length: tier.count },
-                    (_, i) => tier.from + i,
-                  ).map((matchIndex) => (
-                    <Bout
-                      key={matchIndex}
-                      match={known?.matches[matchIndex]}
-                      size={portrait}
-                      {...picking}
-                    />
-                  ))}
-                </ol>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <MountainStage
+        bracket={bracket}
+        start={start}
+        first={first}
+        width={width}
+        {...picking}
+      />
       <p className={cn(pixel.pixelText, "mt-3 text-xs text-[#f2efe8]/50")}>
         Winners climb a ledge. Click any Warrior to see its whole climb.
       </p>

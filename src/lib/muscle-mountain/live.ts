@@ -166,6 +166,7 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
     imprisoned: season.imprisoned,
     entrants: pages.flat().map((entrant) => ({
       ...warrior(entrant.tokenId),
+      owner: entrant.owner.toLowerCase(),
       status: entrantStatus[entrant.status] ?? "entered",
       roundOut: entrant.roundOut,
     })),

@@ -11,6 +11,34 @@ export type FateLines = {
   bye: string;
 };
 
+// Fight Night commentary. "{a}" attacks "{b}" in a move; "{w}" beats "{l}" in
+// a finisher. The lines are picked from each match's on-chain seed, so every
+// viewer sees the same fight. They are flavour only: every fight is a coin flip.
+export type FightLines = {
+  moves: readonly string[];
+  finishers: readonly string[];
+  rollIntro: string;
+  tape: TapeLines;
+};
+
+// "Tale of the Tape" stats for upcoming fights, picked from each Warrior's
+// token number. Pure decoration: every fight is still a coin flip.
+export type TapeLines = {
+  battleCries: readonly string[];
+  proteins: readonly string[];
+  disclaimer: string;
+  civilWar: string;
+};
+
+// The memorial ledge for burned Warriors and the cell for imprisoned ones.
+export type MemorialLines = {
+  fallenTitle: string;
+  fallenIntro: string;
+  prisonTitle: string;
+  prisonIntro: string;
+  prisonLink: string;
+};
+
 export type Lore = {
   tagline: string;
   legendTitle: string;
@@ -18,6 +46,8 @@ export type Lore = {
   waypoints: readonly [Waypoint, Waypoint, Waypoint, Waypoint];
   ledgesIntro: string;
   fates: FateLines;
+  fight: FightLines;
+  memorial: MemorialLines;
 };
 
 export const LORE: Lore = {
@@ -55,7 +85,74 @@ export const LORE: Lore = {
     freed: "{name} walked away with a bruised ego.",
     bye: "{name} skipped the fight on a bye. Lucky.",
   },
+  fight: {
+    moves: [
+      "{a} opens with a double-biceps pose. {b} is visibly shaken.",
+      "{a} throws a dumbbell. {b} catches it and does three curls out of spite.",
+      "{a} attempts a suplex and mostly suplexes the floor.",
+      "{b} dodges a haymaker from {a} with a flawless lunge. Great form.",
+      "{a} drinks a protein shake mid-fight. {b} files a complaint.",
+      "{a} unleashes a flying elbow. The crowd gasps. {b} gasps louder.",
+      "{b} tries to reason with {a}. {a} does not do reasoning.",
+      "{a} flexes so hard a nearby torch goes out.",
+      "{a} and {b} lock arms. Nobody blinks. Somebody's shoulder pops.",
+      "{a} counts reps out loud while punching {b}. Nine. Ten. Eleven.",
+      "{b} hides behind the titan's thumb. {a} finds them immediately.",
+      "{a} shouts a battle cry that was mostly just the word 'gains'.",
+    ],
+    finishers: [
+      "{w} hoists {l} overhead for a clean press. Fight over.",
+      "{w} lands the Titan Slam. {l} sees several stars, some of them new.",
+      "{w} flexes. {l} simply gives up. Honestly, fair.",
+      "{w} bodyslams {l} into next week. The mountain approves.",
+      "{w} hits {l} with a perfectly timed shoulder check. Down they go.",
+      "{l} slips on spilled protein. {w} takes the win and pretends it was skill.",
+    ],
+    rollIntro: "The mountain decides what to do with {l}…",
+    tape: {
+      battleCries: [
+        "GAINS!",
+        "Not the face!",
+        "For the titan!",
+        "Is this leg day?",
+        "Spot me, mountain!",
+        "Mom, I'm on chain!",
+        "Hold my shake.",
+        "One more rep!",
+        "I came here to flex.",
+        "No pain, no gold.",
+      ],
+      proteins: [
+        "Raw eggs, shell on",
+        "Whey, berry flavour",
+        "Mammoth jerky",
+        "Seven chickens",
+        "Rune-infused oats",
+        "Suspicious mushrooms",
+        "Pure spite",
+        "Dragon steak",
+        "A single almond",
+        "Whatever the frogs are having",
+      ],
+      disclaimer:
+        "Stats are made up from token numbers and change nothing. Every fight is a coin flip.",
+      civilWar: "Civil war: both Warriors answer to the same wallet.",
+    },
+  },
+  memorial: {
+    fallenTitle: "The memorial ledge",
+    fallenIntro:
+      "Carved into the titan's elbow, where the brave are remembered and the protein shakes are left as offerings.",
+    prisonTitle: "The Forgotten Prison",
+    prisonIntro:
+      "Dragged off the mountain and into a cell. They're up for auction, so somebody might yet bail them out.",
+    prisonLink: "Visit the prisoners",
+  },
 };
 
 export const fateLine = (template: string, name: string) =>
   template.replace("{name}", name);
+
+// Fill "{key}" placeholders, e.g. fillLine("{a} hits {b}", { a, b }).
+export const fillLine = (template: string, values: Record<string, string>) =>
+  template.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);

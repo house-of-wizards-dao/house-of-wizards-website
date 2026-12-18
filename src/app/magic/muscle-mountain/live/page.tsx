@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
 import { metal, pixelFont } from "../fonts";
+import { ambient } from "../ambient";
 import { LORE } from "../lore";
 import { LiveView } from "./live-view";
 
@@ -27,12 +28,16 @@ const LivePage = () => {
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[50%_10%]"
+          className={`${ambient.breathe} object-cover object-[50%_10%]`}
         />
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-b from-transparent to-[#120a0d]" />
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-        <LiveView fates={LORE.fates} />
+        <LiveView
+          fates={LORE.fates}
+          fight={LORE.fight}
+          memorial={LORE.memorial}
+        />
         <p className="mt-16 text-center text-sm text-[#f2efe8]/50">
           <Link
             href="/magic/muscle-mountain"

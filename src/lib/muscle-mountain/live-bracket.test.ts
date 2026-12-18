@@ -6,6 +6,7 @@ const entrants = Array.from({ length: 11 }, (_, index) => ({
   tokenId: String(index),
   name: `Warrior ${index}`,
   imageUrl: "",
+  owner: "0x0000000000000000000000000000000000000001",
   status: "entered" as const,
   roundOut: 0,
 }));

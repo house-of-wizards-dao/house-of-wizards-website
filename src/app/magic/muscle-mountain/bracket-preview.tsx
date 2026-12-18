@@ -1,21 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  buildBracket,
-  roundName,
-  roundOdds,
-  type MountainOdds,
-  type RoundOdds,
-} from "@/lib/muscle-mountain/bracket";
+import { buildBracket, type MountainOdds } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
-import {
-  FightFeed,
-  MatchTile,
-  OddsLabel,
-  Summit,
-  percent,
-} from "./bracket-parts";
+import { FightFeed, percent } from "./bracket-parts";
+import { MountainStage } from "./live/bracket-tree";
 import type { FateLines } from "./lore";
 
 type SimulatedSeason = { seedWord: bigint; roundWords: readonly bigint[] };
@@ -37,37 +26,6 @@ const randomSeason = (): SimulatedSeason => ({
   seedWord: randomWord(),
   roundWords: Array.from({ length: 10 }, randomWord),
 });
-
-const UnclimbedLedge = ({
-  name,
-  odds,
-  slots,
-}: {
-  name: string;
-  odds: RoundOdds;
-  slots: number;
-}) => (
-  <section aria-label={name} className="flex flex-col items-center gap-2">
-    <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/40">
-      {name}
-      <span className="opacity-70">
-        <OddsLabel {...odds} />
-      </span>
-    </h3>
-    <ol className="flex justify-center gap-3">
-      {Array.from({ length: slots }, (_, index) => (
-        <li
-          key={index}
-          aria-hidden
-          className="flex items-center gap-2 border border-dashed border-[#f2efe8]/15 p-1.5"
-        >
-          <span className="size-11 bg-[#f2efe8]/5" />
-          <span className="size-11 bg-[#f2efe8]/5" />
-        </li>
-      ))}
-    </ol>
-  </section>
-);
 
 export const BracketPreview = ({
   warriors,
@@ -140,49 +98,13 @@ export const BracketPreview = ({
             : "The bracket is drawn. No fights yet."}
       </p>
 
-      <div className="mt-6 overflow-x-auto pb-4">
-        <div className="relative isolate mx-auto min-w-[64rem] pt-4">
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 top-10 -z-10 bg-[linear-gradient(180deg,#3a1e24,#1c1014)] [clip-path:polygon(50%_0,100%_100%,0_100%)]"
-          />
-          <ol className="flex flex-col-reverse gap-7">
-            {bracket.rounds.map((round) => (
-              <li key={round.round}>
-                <section
-                  aria-label={round.name}
-                  className="flex flex-col items-center gap-2"
-                >
-                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/70">
-                    {round.name}
-                    <OddsLabel {...round} />
-                  </h3>
-                  <ol className="flex justify-center gap-3">
-                    {round.matches.map((match) => (
-                      <MatchTile key={match.index} match={match} />
-                    ))}
-                  </ol>
-                </section>
-              </li>
-            ))}
-            {Array.from(
-              { length: bracket.shape.rounds - bracket.rounds.length },
-              (_, index) => bracket.rounds.length + 1 + index,
-            ).map((round) => (
-              <li key={round}>
-                <UnclimbedLedge
-                  name={roundName(bracket.shape.rounds, round)}
-                  odds={roundOdds(odds, bracket.shape.rounds, round)}
-                  slots={bracket.shape.size >> round}
-                />
-              </li>
-            ))}
-            <li>
-              <Summit champion={bracket.champion} />
-            </li>
-          </ol>
-        </div>
-      </div>
+      <MountainStage
+        bracket={bracket}
+        start={1}
+        first={0}
+        width={bracket.shape.size / 2}
+        selected={null}
+      />
 
       {lastFought ? <FightFeed round={lastFought} fates={fates} /> : null}
     </div>

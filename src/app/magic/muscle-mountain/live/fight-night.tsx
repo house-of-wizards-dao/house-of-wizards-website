@@ -1,0 +1,541 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  BPS,
+  fateForRoll,
+  type BracketRound,
+  type LoserFate,
+  type RoundOdds,
+} from "@/lib/muscle-mountain/bracket";
+import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
+import { cn } from "@/lib/utils";
+import { percent } from "../bracket-parts";
+import type { FateLines, FightLines } from "../lore";
+import { PixelBars, PixelFlame, PixelImpact, pixel } from "../pixel";
+import { metalChrome } from "../styles";
+import {
+  BEAT_MS,
+  fightScript,
+  type Beat,
+  type Corner,
+  type FoughtMatch,
+} from "./fight-script";
+import motion from "./fight.module.css";
+import { ThemeSong } from "./theme-song";
+
+const SPEEDS = [1, 2, 4] as const;
+type Speed = (typeof SPEEDS)[number];
+
+const METER_CELLS = 50;
+
+// Gold sparks drifting up around an ascending winner, in percent across.
+const SPARKS = [
+  { left: 8, delay: 0 },
+  { left: 30, delay: 0.5 },
+  { left: 52, delay: 0.2 },
+  { left: 74, delay: 0.8 },
+  { left: 92, delay: 0.35 },
+] as const;
+
+const FATE_STYLE: Record<
+  LoserFate,
+  { cell: string; text: string; label: string }
+> = {
+  fell: { cell: "bg-[#ff5a3c]", text: "text-[#ff5a3c]", label: "Burned" },
+  imprisoned: {
+    cell: "bg-[#7d6a8c]",
+    text: "text-[#b9a7c9]",
+    label: "Imprisoned",
+  },
+  freed: { cell: "bg-[#4a3a42]", text: "text-[#f2efe8]", label: "Walks away" },
+};
+
+const isFought = (
+  match: BracketRound<MountainWarrior>["matches"][number],
+): match is FoughtMatch => match.kind === "fought";
+
+// The loser's roll as a strip of cells coloured by fate. While the mountain
+// "decides" the marker sweeps; then it lands on the roll the chain made.
+const FateMeter = ({
+  odds,
+  roll,
+}: {
+  odds: RoundOdds;
+  roll: number | null;
+}) => {
+  const landed = roll === null ? null : fateForRoll(roll, odds);
+  const landedCell =
+    roll === null ? -1 : Math.floor((roll * METER_CELLS) / BPS);
+  const freeBps = BPS - odds.deathBps - odds.prisonBps;
+  return (
+    <div className="mx-auto mt-6 max-w-xl">
+      <div className="relative">
+        <div className="flex gap-px bg-[#0b0507] p-1">
+          {Array.from({ length: METER_CELLS }, (_, cell) => {
+            const fate = fateForRoll((cell * BPS) / METER_CELLS, odds);
+            return (
+              <span
+                key={cell}
+                className={cn(
+                  "h-5 flex-1",
+                  FATE_STYLE[fate].cell,
+                  cell === landedCell && "bg-[#fff3c4]",
+                  cell === landedCell && motion.landed,
+                )}
+              />
+            );
+          })}
+        </div>
+        <span
+          aria-hidden
+          className={cn(
+            "absolute -top-3 h-0 w-0 -translate-x-1/2 border-x-[6px] border-t-[8px] border-x-transparent border-t-[#fff3c4]",
+            roll === null && motion.sweep,
+          )}
+          style={roll === null ? undefined : { left: `${(roll / BPS) * 100}%` }}
+        />
+      </div>
+      <p
+        className={cn(
+          pixel.pixelText,
+          "mt-2 flex justify-between text-[11px] uppercase",
+        )}
+      >
+        <span className="text-[#ff5a3c]">{percent(odds.deathBps)} burn</span>
+        <span className="text-[#b9a7c9]">{percent(odds.prisonBps)} prison</span>
+        <span className="text-[#f2efe8]/60">{percent(freeBps)} walk</span>
+      </p>
+      {landed ? (
+        <p
+          className={cn(
+            pixel.pixelText,
+            "mt-3 text-center text-3xl font-bold uppercase [text-shadow:3px_3px_0_#000]",
+            FATE_STYLE[landed].text,
+          )}
+        >
+          {FATE_STYLE[landed].label}
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
+const motionFor = (
+  beat: Beat,
+  corner: Corner,
+  won: boolean,
+  fate: LoserFate,
+) => {
+  const lunge = corner === "first" ? motion.lungeRight : motion.lungeLeft;
+  switch (beat.kind) {
+    case "intro":
+      return corner === "first" ? motion.enterLeft : motion.enterRight;
+    case "exchange":
+      return beat.attacker === corner ? lunge : motion.shake;
+    case "finish":
+      return won ? lunge : motion.knocked;
+    case "spin":
+      return won ? motion.ascend : "translate-y-3 -rotate-12 grayscale-[0.6]";
+    case "land":
+      if (won) return motion.ascended;
+      return fate === "fell"
+        ? motion.burn
+        : fate === "freed"
+          ? motion.walkOff
+          : "grayscale-[0.6]";
+  }
+};
+
+const Fighter = ({
+  warrior,
+  corner,
+  beat,
+  beatKey,
+  won,
+  fate,
+  onSelect,
+}: {
+  warrior: MountainWarrior;
+  corner: Corner;
+  beat: Beat;
+  beatKey: string;
+  won: boolean;
+  fate: LoserFate;
+  onSelect?: (tokenId: string) => void;
+}) => {
+  const hit =
+    (beat.kind === "exchange" && beat.attacker !== corner) ||
+    (beat.kind === "finish" && !won);
+  const ascending = won && (beat.kind === "spin" || beat.kind === "land");
+  const landed = beat.kind === "land" && !won;
+  return (
+    <div className="flex flex-col items-center">
+      <div
+        key={beatKey}
+        className={cn("relative", motionFor(beat, corner, won, fate))}
+        style={
+          landed && fate === "freed"
+            ? ({
+                "--exit": corner === "first" ? "-96px" : "96px",
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
+        {/* Warrior portraits come from the Forgotten Runes image API. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={warrior.imageUrl}
+          alt=""
+          className={cn(
+            ascending ? pixel.frameGold : pixel.frame,
+            "size-28 bg-[#1c1014] [image-rendering:pixelated] sm:size-40",
+            corner === "first" && "-scale-x-100",
+          )}
+        />
+        {hit ? (
+          <PixelImpact
+            className={cn(
+              motion.impact,
+              "absolute left-1/2 top-1/3 size-16 -translate-x-1/2",
+            )}
+          />
+        ) : null}
+        {ascending ? (
+          // The winner rises toward the summit in a shaft of light.
+          <span aria-hidden className="pointer-events-none absolute inset-0">
+            <span
+              className={cn(
+                motion.beam,
+                "absolute -inset-x-4 -top-32 bottom-0 -z-10 bg-[linear-gradient(180deg,transparent,#ffd27a66_55%,#fff3c499)]",
+              )}
+            />
+            {SPARKS.map((spark) => (
+              <span
+                key={spark.left}
+                className={motion.spark}
+                style={
+                  {
+                    left: `${spark.left}%`,
+                    "--delay": `${spark.delay}s`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </span>
+        ) : null}
+        {landed && fate === "fell" ? (
+          <span className="absolute inset-x-0 bottom-0 flex justify-around">
+            <PixelFlame className="h-12 w-10" />
+            <PixelFlame className="h-16 w-12" />
+            <PixelFlame className="h-12 w-10" />
+          </span>
+        ) : null}
+        {landed && fate === "imprisoned" ? (
+          <span className="absolute inset-0 overflow-hidden">
+            <PixelBars className={cn(motion.barsDrop, "size-full")} />
+          </span>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        disabled={!onSelect}
+        onClick={() => onSelect?.(warrior.tokenId)}
+        className={cn(
+          pixel.pixelText,
+          "mt-3 max-w-40 truncate text-sm text-[#f2efe8] enabled:hover:text-[#ff8a5c]",
+        )}
+      >
+        {warrior.name}
+      </button>
+    </div>
+  );
+};
+
+const Stage = ({
+  match,
+  beats,
+  beat,
+  odds,
+  beatKey,
+  onSelect,
+}: {
+  match: FoughtMatch;
+  beats: readonly Beat[];
+  beat: number;
+  odds: RoundOdds;
+  beatKey: string;
+  onSelect?: (tokenId: string) => void;
+}) => {
+  const current = beats[beat];
+  const showMeter = current.kind === "spin" || current.kind === "land";
+  return (
+    <>
+      <div className="mt-6 flex items-end justify-center gap-6 sm:gap-16">
+        {(["first", "second"] as const).map((corner) => {
+          const warrior = match[corner];
+          return (
+            <Fighter
+              key={corner}
+              warrior={warrior}
+              corner={corner}
+              beat={current}
+              beatKey={beatKey}
+              won={warrior === match.winner}
+              fate={match.fate}
+              onSelect={onSelect}
+            />
+          );
+        })}
+      </div>
+      <p
+        className={cn(
+          pixel.pixelText,
+          "mx-auto mt-6 min-h-14 max-w-2xl text-center text-lg text-[#fff3c4]",
+        )}
+      >
+        {current.line}
+      </p>
+      {/* Hold the meter's space so the stage doesn't jump when it appears. */}
+      <div className="min-h-36">
+        {showMeter ? (
+          <FateMeter
+            odds={odds}
+            roll={current.kind === "land" ? current.roll : null}
+          />
+        ) : null}
+      </div>
+    </>
+  );
+};
+
+const RoundReplay = ({
+  round,
+  lines,
+  fates,
+  startAt,
+  onSelect,
+}: {
+  round: BracketRound<MountainWarrior>;
+  lines: FightLines;
+  fates: FateLines;
+  // Match index to open on, from a "watch this fight" request.
+  startAt: number | null;
+  onSelect?: (tokenId: string) => void;
+}) => {
+  const fights = round.matches.filter(isFought);
+  const settling = round.matches.some((m) => m.kind === "pending");
+  const [at, setAt] = useState(() =>
+    startAt === null
+      ? 0
+      : Math.max(
+          0,
+          fights.findIndex((fight) => fight.index === startAt),
+        ),
+  );
+  const [beat, setBeat] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState<Speed>(1);
+  const match = fights.at(at);
+  // The bracket is rebuilt on every poll, so key the script on the seed
+  // rather than the match object.
+  const seed = match?.seed;
+  const beats = useMemo(
+    () => (match ? fightScript(match, lines, fates) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seed, lines, fates],
+  );
+  const current = beats.at(beat);
+
+  useEffect(() => {
+    if (!playing || !current) return;
+    const timer = setTimeout(() => {
+      if (beat + 1 < beats.length) setBeat(beat + 1);
+      else {
+        setAt(at + 1);
+        setBeat(0);
+      }
+    }, BEAT_MS[current.kind] / speed);
+    return () => clearTimeout(timer);
+  }, [playing, current, beat, beats.length, at, speed]);
+
+  const jump = (next: number) => {
+    setAt(Math.max(0, Math.min(next, fights.length)));
+    setBeat(0);
+  };
+
+  const fate = current?.kind === "land" ? match?.fate : undefined;
+
+  return (
+    <div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className={cn(pixel.pixelText, "text-sm text-[#f2efe8]/70")}>
+          {match
+            ? `Fight ${(at + 1).toLocaleString("en-US")} of ${fights.length.toLocaleString("en-US")}`
+            : `${fights.length.toLocaleString("en-US")} ${fights.length === 1 ? "fight" : "fights"} replayed`}
+        </p>
+        <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            className={pixel.button}
+            disabled={at === 0 && beat === 0}
+            onClick={() => jump(at - (beat === 0 ? 1 : 0))}
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            className={pixel.button}
+            disabled={!match}
+            onClick={() => setPlaying((p) => !p)}
+          >
+            {playing ? "Pause" : "Play"}
+          </button>
+          <button
+            type="button"
+            className={pixel.button}
+            disabled={!match}
+            onClick={() => jump(at + 1)}
+          >
+            Next fight
+          </button>
+          {SPEEDS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={speed === value}
+              className={speed === value ? pixel.buttonOn : pixel.button}
+              onClick={() => setSpeed(value)}
+            >
+              ×{value}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={pixel.button}
+            disabled={!match}
+            onClick={() => jump(fights.length)}
+          >
+            Skip to end
+          </button>
+        </div>
+      </div>
+      {match && current ? (
+        <Stage
+          match={match}
+          beats={beats}
+          beat={beat}
+          odds={round}
+          beatKey={`${at}-${beat}`}
+          onSelect={onSelect}
+        />
+      ) : (
+        <div className="py-16 text-center">
+          <p className={cn(pixel.pixelText, "text-lg text-[#f2efe8]/80")}>
+            {settling
+              ? "That's every fight settled so far. The next ones start as soon as the chain catches up."
+              : `That's the whole ${round.name}.`}
+          </p>
+          <button
+            type="button"
+            className={cn(pixel.button, "mt-5")}
+            onClick={() => {
+              jump(0);
+              setPlaying(true);
+            }}
+          >
+            Watch again
+          </button>
+        </div>
+      )}
+      <p role="status" className="sr-only">
+        {match && fate ? current?.line : ""}
+      </p>
+    </div>
+  );
+};
+
+// Replays settled fights one at a time for whoever opens the page, so a round
+// that resolved while they were away still plays out like a show. Every result
+// comes from the chain; only the commentary is invented.
+// A request to replay one fight, e.g. from My Warriors. A new id replays it
+// again even if it is the same fight.
+export type FightCue = { id: number; round: number; matchIndex: number };
+
+export const FightNight = ({
+  rounds,
+  lines,
+  fates,
+  cue,
+  onSelect,
+}: {
+  rounds: readonly BracketRound<MountainWarrior>[];
+  lines: FightLines;
+  fates: FateLines;
+  cue?: FightCue | null;
+  onSelect?: (tokenId: string) => void;
+}) => {
+  const watchable = rounds.filter((r) => r.matches.some(isFought));
+  // Start on the newest round the viewer can watch, then stay on it: a round
+  // that settles mid-replay offers itself instead of yanking the stage away.
+  const [opening] = useState(() => watchable.at(-1)?.round ?? null);
+  const [picked, setPicked] = useState<number | null>(null);
+  // A new cue picks its round, as derived state rather than an effect.
+  const [cued, setCued] = useState<FightCue | null>(null);
+  if (cue && cue.id !== cued?.id) {
+    setCued(cue);
+    setPicked(cue.round);
+  }
+  const showing = watchable.find((r) => r.round === (picked ?? opening));
+  if (!showing) return null;
+  return (
+    <section
+      aria-labelledby="fight-night"
+      className={cn(pixel.frameHot, pixel.sky, "mt-16 p-5 sm:p-8")}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2
+          id="fight-night"
+          className={`${metalChrome} text-4xl tracking-wide`}
+        >
+          Fight Night: {showing.name}
+        </h2>
+        <ThemeSong />
+        {watchable.length > 1 ? (
+          <div
+            role="tablist"
+            aria-label="Replay a round"
+            className="flex flex-wrap gap-1"
+          >
+            {watchable.map((r) => (
+              <button
+                key={r.round}
+                type="button"
+                role="tab"
+                aria-selected={r.round === showing.round}
+                className={
+                  r.round === showing.round ? pixel.buttonOn : pixel.button
+                }
+                onClick={() => setPicked(r.round)}
+              >
+                {r.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <p className="mt-2 text-sm text-[#f2efe8]/55">
+        A replay of fights already settled on chain. The moves are made up; the
+        results are not.
+      </p>
+      <RoundReplay
+        key={`${showing.round}-${cued?.id ?? 0}`}
+        round={showing}
+        lines={lines}
+        fates={fates}
+        startAt={cued?.round === showing.round ? cued.matchIndex : null}
+        onSelect={onSelect}
+      />
+    </section>
+  );
+};

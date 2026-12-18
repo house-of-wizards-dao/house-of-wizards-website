@@ -13,26 +13,21 @@ import {
   Portrait,
   Summit,
 } from "../bracket-parts";
-import type { FateLines } from "../lore";
+import type { FateLines, FightLines, MemorialLines } from "../lore";
 import { BracketTree } from "./bracket-tree";
+import { FightNight, type FightCue } from "./fight-night";
+import { Memorial } from "./memorial";
+import { MyWarriorsEntry } from "./my-warriors-entry";
+import { UpNext } from "./up-next";
+import type { WatchFight } from "./my-warriors";
 import { WarriorCard } from "./warrior-card";
+import { clock } from "./clock";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
 const POLL_MS = 8000;
 const PAGE = 60;
 const FEED = 30;
-
-const clock = (seconds: number) => {
-  const s = Math.max(0, Math.floor(seconds));
-  const d = Math.floor(s / 86_400);
-  const h = Math.floor((s % 86_400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return d > 0
-    ? `${d}d ${pad(h)}h ${pad(m)}m`
-    : `${pad(h)}:${pad(m)}:${pad(s % 60)}`;
-};
 
 // Poll the shared snapshot and keep a chain clock for countdowns. The local
 // demo chain jumps ahead in time, so countdowns follow chain time, not ours.
@@ -344,14 +339,25 @@ const EventView = ({
   event,
   chainNow,
   fates,
+  fight,
+  memorial,
 }: {
   event: LiveEvent;
   chainNow: number;
   fates: FateLines;
+  fight: FightLines;
+  memorial: MemorialLines;
 }) => {
   const bracket = useMemo(() => liveBracket(event), [event]);
   const [selected, setSelected] = useState<string | null>(null);
   const close = useCallback(() => setSelected(null), []);
+  const [cue, setCue] = useState<FightCue | null>(null);
+  const watch = useCallback<WatchFight>((fight) => {
+    setCue((last) => ({ ...fight, id: (last?.id ?? 0) + 1 }));
+    document
+      .getElementById("fight-night")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
   const selectedPath =
     bracket && selected ? warriorPath(bracket, selected) : null;
   const name = roundName(event.totalRounds, event.round);
@@ -424,15 +430,37 @@ const EventView = ({
         </div>
       ) : null}
       <Stats event={event} />
+      <MyWarriorsEntry
+        event={event}
+        bracket={bracket}
+        chainNow={chainNow}
+        onWatch={watch}
+        onSelect={setSelected}
+      />
       {event.status === "signup" ? <RecentEntrants event={event} /> : null}
       {bracket ? (
         <>
+          <FightNight
+            rounds={bracket.rounds}
+            cue={cue}
+            lines={fight}
+            fates={fates}
+            onSelect={setSelected}
+          />
+          <UpNext
+            event={event}
+            bracket={bracket}
+            chainNow={chainNow}
+            lines={fight.tape}
+            onSelect={setSelected}
+          />
           <FindWarrior entrants={event.entrants} onSelect={setSelected} />
           <BracketTree
             bracket={bracket}
             selected={selected}
             onSelect={setSelected}
           />
+          <Memorial event={event} lines={memorial} onSelect={setSelected} />
           <RoundBoard
             key={event.round}
             rounds={bracket.rounds}
@@ -460,7 +488,15 @@ const EventView = ({
   );
 };
 
-export const LiveView = ({ fates }: { fates: FateLines }) => {
+export const LiveView = ({
+  fates,
+  fight,
+  memorial,
+}: {
+  fates: FateLines;
+  fight: FightLines;
+  memorial: MemorialLines;
+}) => {
   const { snapshot, failed, chainNow } = useLiveSnapshot();
   if (!snapshot)
     return (
@@ -483,7 +519,13 @@ export const LiveView = ({ fates }: { fates: FateLines }) => {
           detail="The mountain hasn't opened its gym yet. Check back soon."
         />
       ) : (
-        <EventView event={snapshot} chainNow={chainNow} fates={fates} />
+        <EventView
+          event={snapshot}
+          chainNow={chainNow}
+          fates={fates}
+          fight={fight}
+          memorial={memorial}
+        />
       )}
     </>
   );

@@ -68,12 +68,19 @@ const FLAME_B = [
 ] as const;
 
 // A flickering pixel flame.
-export const PixelFlame = ({ className }: { className?: string }) => (
+export const PixelFlame = ({
+  className,
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) => (
   <svg
     aria-hidden
     viewBox="0 0 8 10"
     shapeRendering="crispEdges"
     className={className}
+    style={style}
   >
     <Sprite rows={FLAME_A} palette={FIRE} className={styles.flickerA} />
     <Sprite rows={FLAME_B} palette={FIRE} className={styles.flickerB} />
@@ -176,6 +183,61 @@ export const PixelLock = ({ className }: { className?: string }) => (
     <Sprite
       rows={LOCK}
       palette={{ ...IRON, n: "#b9a7c9", s: "#7d6a8c", m: "#2a1d33" }}
+    />
+  </svg>
+);
+
+const IMPACT = [
+  "y...y...y",
+  ".y..y..y.",
+  "..yowoy..",
+  "...www...",
+  "yyowwwoyy",
+  "...www...",
+  "..yowoy..",
+  ".y..y..y.",
+  "y...y...y",
+] as const;
+
+// The flash where a hit lands in a Fight Night replay.
+export const PixelImpact = ({ className }: { className?: string }) => (
+  <svg
+    aria-hidden
+    viewBox="0 0 9 9"
+    shapeRendering="crispEdges"
+    className={className}
+  >
+    <Sprite rows={IMPACT} palette={FIRE} />
+  </svg>
+);
+
+const BARS = [
+  "nnnnnnnnnnnn",
+  "smnnmsmnnmsm",
+  ".s..s..s..s.",
+  ".s..s..s..s.",
+  ".s..s..s..s.",
+  ".s..s..s..s.",
+  ".s..s..s..s.",
+  ".s..s..s..s.",
+  ".s..s..s..s.",
+  ".s..s..s..s.",
+  "smnnmsmnnmsm",
+  "nnnnnnnnnnnn",
+] as const;
+
+// Forgotten Prison bars that drop over an imprisoned Warrior.
+export const PixelBars = ({ className }: { className?: string }) => (
+  <svg
+    aria-hidden
+    viewBox="0 0 12 12"
+    shapeRendering="crispEdges"
+    preserveAspectRatio="none"
+    className={className}
+  >
+    <Sprite
+      rows={BARS}
+      palette={{ ...IRON, n: "#2a1d33", s: "#b9a7c9", m: "#7d6a8c" }}
     />
   </svg>
 );

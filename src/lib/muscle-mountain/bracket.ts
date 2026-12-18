@@ -85,20 +85,24 @@ export const matchSeed = (roundWord: bigint, matchIndex: number): Hex =>
 
 export type MatchRoll = { firstWins: boolean; fate: LoserFate };
 
-export const rollMatch = (
-  seed: Hex,
+// The loser's roll, 0 to BPS - 1: below deathBps dies, then prison, then free.
+export const lossRoll = (seed: Hex) =>
+  Number((BigInt(seed) >> 128n) % BigInt(BPS));
+
+export const fateForRoll = (
+  roll: number,
   { deathBps, prisonBps }: RoundOdds,
-): MatchRoll => {
-  const value = BigInt(seed);
-  const roll = (value >> 128n) % BigInt(BPS);
-  const fate: LoserFate =
-    roll < BigInt(deathBps)
-      ? "fell"
-      : roll < BigInt(deathBps + prisonBps)
-        ? "imprisoned"
-        : "freed";
-  return { firstWins: (value & 1n) === 0n, fate };
-};
+): LoserFate =>
+  roll < deathBps
+    ? "fell"
+    : roll < deathBps + prisonBps
+      ? "imprisoned"
+      : "freed";
+
+export const rollMatch = (seed: Hex, odds: RoundOdds): MatchRoll => ({
+  firstWins: (BigInt(seed) & 1n) === 0n,
+  fate: fateForRoll(lossRoll(seed), odds),
+});
 
 export type BracketMatch<T> =
   | { kind: "bye"; index: number; warrior: T }

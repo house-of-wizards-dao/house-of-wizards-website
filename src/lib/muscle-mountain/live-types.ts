@@ -14,6 +14,8 @@ export type LiveEntrantStatus =
   "entered" | "freed" | "fallen" | "champion" | "returned" | "imprisoned";
 
 export type LiveEntrant = MountainWarrior & {
+  // The wallet that entered the Warrior, lowercased.
+  owner: string;
   status: LiveEntrantStatus;
   // One-based round the Warrior lost in; zero while still climbing.
   roundOut: number;

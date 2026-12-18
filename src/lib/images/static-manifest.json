@@ -755,7 +755,7 @@
     ]
   },
   "/img/muscle-mountain/hero.png": {
-    "hash": "c04b0737da388d359c56",
+    "hash": "014db798e259ea9e51da",
     "widths": [
       32,
       48,
@@ -769,7 +769,9 @@
       828,
       1080,
       1200,
-      1672
+      1920,
+      2048,
+      2720
     ]
   },
   "/img/muscle-mountain/ledges.png": {

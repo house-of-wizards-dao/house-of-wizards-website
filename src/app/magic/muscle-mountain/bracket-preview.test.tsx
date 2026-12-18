@@ -21,11 +21,11 @@ it("climbs a preview season ledge by ledge until a champion is crowned", () => {
   expect(screen.getByRole("status")).toHaveTextContent(
     "The bracket is drawn. No fights yet.",
   );
-  const base = screen.getByRole("region", { name: "Round of 16" });
-  expect(within(base).getAllByText(/waiting to fight/)).toHaveLength(16);
-  for (const ledge of ["Quarterfinals", "Semifinals", "Final"])
-    expect(screen.getByRole("region", { name: ledge })).toBeInTheDocument();
-  expect(screen.getByText("The summit awaits")).toBeInTheDocument();
+  // All sixteen stand on the bottom ledge of the mountain art, waiting.
+  expect(screen.getAllByText(/waiting to fight/)).toHaveLength(16);
+  for (const ledge of ["Round of 16", "Quarterfinals", "Semifinals", "Final"])
+    expect(screen.getByRole("heading", { name: ledge })).toBeInTheDocument();
+  expect(screen.getByText("Champion")).toBeInTheDocument();
 
   for (const [round, fights] of [
     ["Round of 16", 8],
@@ -42,10 +42,7 @@ it("climbs a preview season ledge by ledge until a champion is crowned", () => {
   expect(screen.getByRole("status")).toHaveTextContent(
     /is crowned Champion of Muscle Mountain/,
   );
-  const summit = screen.getByRole("region", { name: "Summit" });
-  expect(
-    within(summit).getByText("Champion of Muscle Mountain"),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/^Champion · /)).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: /^Fight the/ }),
   ).not.toBeInTheDocument();
