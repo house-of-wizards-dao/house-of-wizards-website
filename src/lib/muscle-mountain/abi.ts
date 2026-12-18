@@ -112,6 +112,19 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "PRISON_TRANSFER_GAS",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "SIGNUP_GRACE",
     inputs: [],
     outputs: [
@@ -1472,6 +1485,11 @@ export const muscleMountainAbi = [
         internalType: "uint256",
       },
     ],
+  },
+  {
+    type: "error",
+    name: "InsufficientGas",
+    inputs: [],
   },
   {
     type: "error",

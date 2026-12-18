@@ -54,6 +54,12 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice Address that receives fallen Warriors. Nobody controls it, so the transfer is a burn.
      */
     address public constant BURN_ADDRESS = 0x000000000000000000000000000000000000dEaD;
+    /**
+     * @notice Gas that must remain before each hand-off to the Forgotten Prison, so a caller cannot starve
+     *   the transfer of gas and have a refusal free a Warrior the dice imprisoned. The real prison uses
+     *   about 160,000 to accept a Warrior.
+     */
+    uint256 public constant PRISON_TRANSFER_GAS = 500_000;
 
     /**
      * @notice Lifecycle of a season.
@@ -237,6 +243,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice The Warrior is held for a season and cannot be rescued.
      */
     error InCustody(uint256 tokenId);
+
+    /**
+     * @notice Too little gas remains to hand a Warrior to the Forgotten Prison; retry with a higher limit.
+     */
+    error InsufficientGas();
 
     /**
      * @notice A season was scheduled.
@@ -596,7 +607,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      *   of a fought match rolls once: under the death chance it dies and is sent to BURN_ADDRESS; under death
      *   plus prison it is sent to the Forgotten Prison; otherwise it is freed and becomes claimable. If the
      *   prison refuses a Warrior (for example once its auction closes), that Warrior is freed instead, so a
-     *   round can always resolve. A bye advances without a roll. Completing the final crowns the champion.
+     *   round can always resolve. Reverts with InsufficientGas when less than PRISON_TRANSFER_GAS remains
+     *   before a prison hand-off. A bye advances without a roll. Completing the final crowns the champion.
      * @param maxMatches Most matches to decide in this call.
      */
     function resolveMatches(uint256 maxMatches) external nonReentrant {
@@ -647,7 +659,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         }
         for (uint256 i = 0; i < jailCount; i++) {
             // Bounded by maxMatches; the prison is immutable. A refusal frees the Warrior rather than
-            // blocking the round.
+            // blocking the round, so the call must not be able to fail for lack of gas.
+            require(gasleft() >= PRISON_TRANSFER_GAS, InsufficientGas());
             // forge-lint: disable-next-line(calls-loop, reentrancy-no-eth)
             try warriors.safeTransferFrom(address(this), prison, jailed[i]) {}
             catch {

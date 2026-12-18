@@ -91,7 +91,25 @@ leaving out `--broadcast`.
 `test/fork/MainnetLaunch.t.sol` runs both scripts against the real Warriors,
 Chainlink coordinator and Forgotten Prison, and hands real losers to the prison.
 
+## Invariant tests
+
+`test/Invariant.t.sol` drives the contract through random sequences of entries,
+pull-outs, every season step in random batch sizes, claims, owner aborts and
+reschedules, stray transfers and prison shutdown, and checks after every step
+that:
+
+- the contract holds exactly the Warriors still owed to someone, plus strays,
+  and each Warrior's holder matches its fate (burned, imprisoned or held);
+- no stranger can pull out or claim a Warrior, the owner cannot take an entered
+  one, and a Warrior is claimable exactly when it should be;
+- the wallet recorded for a Warrior never changes;
+- burn, prison and champion tallies match the entrants;
+- only the latest season can be live and every earlier one was aborted;
+- during sign-up the countdown runs exactly when the field is at the minimum.
+
+`FOUNDRY_PROFILE=deep forge test --match-path test/Invariant.t.sol` runs a
+longer search.
+
 ## Not yet included
 
 - Memorial and champion trophy token contract
-- Invariant tests

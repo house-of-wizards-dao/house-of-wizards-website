@@ -132,6 +132,28 @@ contract RoundsTest is MountainTestBase {
     }
 
     /**
+     * @notice Verify: revert.
+     * @dev Scenario: when the caller leaves too little gas for the prison handoff. Starving the transfer
+     *   would otherwise look like a refusal and free a Warrior the dice imprisoned.
+     */
+    function test_RevertWhen_TheCallerLeavesTooLittleGasForThePrisonHandoff() external {
+        _create(2, _flatOdds(0), _flatOdds(10_000));
+        _enterMany(2);
+        _close();
+        _seed(5);
+        mountain.startRound();
+        _fulfill(9);
+        (bool ok, bytes memory reason) =
+            address(mountain).call{gas: 400_000}(abi.encodeCall(MuscleMountain.resolveMatches, (1)));
+        assertFalse(ok);
+        assertEq(reason, abi.encodeWithSelector(MuscleMountain.InsufficientGas.selector));
+        assertEq(_season().imprisoned, 0);
+        mountain.resolveMatches(1);
+        assertEq(_season().imprisoned, 1);
+        assertEq(prison.received(), 1);
+    }
+
+    /**
      * @notice Verify: account for every fate.
      * @dev Scenario: when losers roll across every fate.
      */
