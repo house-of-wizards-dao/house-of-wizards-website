@@ -1,0 +1,80 @@
+/**
+ * SPDX-License-Identifier: MIT
+ */
+pragma solidity 0.8.30;
+
+import {Script, console2} from "forge-std/Script.sol";
+import {MuscleMountain} from "../src/MuscleMountain.sol";
+
+/**
+ * @title Create the Muscle Mountain event
+ * @notice Schedules the one-time event on a deployed tournament with the agreed rules: sign-up opens at
+ *   SIGNUP_START and closes a day after 32 Warriors enter; rounds are ROUND_INTERVAL apart; losers burn or
+ *   go to the Forgotten Prison with the proposed odds.
+ * @dev Only the owner can create the event. If the signer is the owner the script sends it; otherwise,
+ *   as when the owner is a Safe, it prints the transaction to propose there instead.
+ *   forge script script/CreateSeason.s.sol --rpc-url mainnet
+ *   forge script script/CreateSeason.s.sol --rpc-url mainnet --broadcast --ledger --sender <owner>
+ */
+contract CreateSeason is Script {
+    /**
+     * @notice The minimum field, at which the day-long sign-up countdown starts.
+     */
+    uint16 internal constant MIN_ENTRANTS = 32;
+
+    /**
+     * @notice Read the rules from the environment and create the event, or print it for a Safe.
+     */
+    function run() external {
+        MuscleMountain mountain = MuscleMountain(vm.envAddress("MUSCLE_MOUNTAIN_ADDRESS"));
+        MuscleMountain.SeasonConfig memory rules = rulesFromEnv();
+        address owner = mountain.owner();
+        bytes memory call = abi.encodeCall(MuscleMountain.createSeason, (rules));
+        console2.log("Tournament:", address(mountain));
+        console2.log("Owner:", owner);
+        console2.log("Sign-up opens at (Unix seconds):", uint256(rules.signupStart));
+        console2.log("Round interval (seconds):", uint256(rules.roundInterval));
+        if (msg.sender != owner) {
+            console2.log("The signer is not the owner. Propose this transaction from the owner instead:");
+            console2.log("  to:", address(mountain));
+            console2.log("  value: 0");
+            console2.log("  data:");
+            console2.logBytes(call);
+            return;
+        }
+        vm.broadcast();
+        uint256 seasonId = mountain.createSeason(rules);
+        console2.log("Created season", seasonId);
+    }
+
+    /**
+     * @notice The event's rules. SIGNUP_START is required; ROUND_INTERVAL defaults to two days.
+     * @return rules Season configuration.
+     */
+    function rulesFromEnv() public view returns (MuscleMountain.SeasonConfig memory rules) {
+        rules = proposedRules(
+            uint64(vm.envUint("SIGNUP_START")), uint64(vm.envOr("ROUND_INTERVAL", uint256(2 days)))
+        );
+    }
+
+    /**
+     * @notice The agreed rules with the given timing. Odds are by rounds remaining: final, semifinals,
+     *   quarterfinals, round of 16, earlier rounds.
+     * @param signupStart Unix seconds when sign-up opens.
+     * @param roundInterval Seconds between rounds.
+     * @return Season configuration.
+     */
+    function proposedRules(uint64 signupStart, uint64 roundInterval)
+        public
+        pure
+        returns (MuscleMountain.SeasonConfig memory)
+    {
+        return MuscleMountain.SeasonConfig({
+            signupStart: signupStart,
+            roundInterval: roundInterval,
+            minEntrants: MIN_ENTRANTS,
+            deathBps: [uint16(3000), 2000, 1500, 1000, 500],
+            prisonBps: [uint16(2000), 1500, 1000, 500, 500]
+        });
+    }
+}

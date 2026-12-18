@@ -62,8 +62,36 @@ past the block gas limit. The largest batch in a 1,024-Warrior season (256 shuff
 steps or 128 matches) uses about 10M gas; see `test_MaxSeasonFitsInBlocks`. A full
 Warriors field (16,000) means more batches, not bigger ones.
 
+## Deploying
+
+Copy `.env.example` to `.env` and fill it in. Both scripts refuse to run
+against anything but Ethereum mainnet's contracts; dry-run each one first by
+leaving out `--broadcast`.
+
+1. Create a Chainlink VRF V2.5 subscription, fund it with ETH, and set
+   `VRF_SUBSCRIPTION_ID`.
+2. Deploy, signing with the deployer's Ledger:
+
+   ```shell
+   forge script script/DeployMuscleMountain.s.sol --rpc-url mainnet --broadcast --ledger --sender <deployer>
+   ```
+
+3. Add the printed address as a consumer of the VRF subscription, and verify
+   the source on Etherscan.
+4. Set `MUSCLE_MOUNTAIN_ADDRESS` and `SIGNUP_START`, then create the event. If
+   the owner is a Safe, run it without `--broadcast` and propose the printed
+   transaction from the Safe:
+
+   ```shell
+   forge script script/CreateSeason.s.sol --rpc-url mainnet --broadcast --ledger --sender <owner>
+   ```
+
+5. Point the site and the keeper at the address (`MUSCLE_MOUNTAIN_ADDRESS`).
+
+`test/fork/MainnetLaunch.t.sol` runs both scripts against the real Warriors,
+Chainlink coordinator and Forgotten Prison, and hands real losers to the prison.
+
 ## Not yet included
 
 - Memorial and champion trophy token contract
-- Deployment script (fork tests exist but need `MAINNET_RPC_URL`)
 - Invariant tests
