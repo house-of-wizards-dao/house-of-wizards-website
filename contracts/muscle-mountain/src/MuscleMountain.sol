@@ -16,7 +16,7 @@ import {
 import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
 
 /**
- * @title Battle of Muscle Mountain
+ * @title King of the Mountain (Muscle Mountain)
  * @notice One-time single-elimination tournament for Forgotten Runes Warriors. Holders enter any number of
  *   Warriors, with no cap on the field, by transferring them here during sign-up. Every match is a fair coin flip, and the loser rolls
  *   against a death chance that rises toward the final: a fallen Warrior is sent to the burn address, a

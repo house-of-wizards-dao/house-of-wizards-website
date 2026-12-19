@@ -14,7 +14,7 @@ import { Trail } from "./trail";
 import { ThemeSong } from "./live/theme-song";
 
 export const metadata = {
-  title: "Battle of Muscle Mountain | House of Wizards",
+  title: "King of the Mountain | House of Wizards",
   description:
     "A one-time tournament for Forgotten Runes Warriors. Enter as many Warriors as you dare; only one is crowned Champion of Muscle Mountain.",
   robots: { index: false, follow: false },
@@ -40,7 +40,7 @@ const MuscleMountainPage = () => {
       className={`${metal.variable} ${pixelFont.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
     >
       <header className="relative isolate overflow-hidden">
-        <h1 className="sr-only">Battle of Muscle Mountain</h1>
+        <h1 className="sr-only">Muscle Mountain: King of the Mountain</h1>
         <div className="relative h-[42svh] min-h-[15rem] w-full sm:h-auto sm:aspect-[1672/941]">
           <Image
             src="/img/muscle-mountain/hero.png"
@@ -54,7 +54,7 @@ const MuscleMountainPage = () => {
         </div>
         <div className="mx-auto max-w-6xl px-5 pb-6 text-center sm:px-8">
           <p className="font-(family-name:--font-metal) text-2xl uppercase tracking-[0.2em] text-[#ff5a3c] drop-shadow-[0_0_12px_#ff2a1a80]">
-            Battle of Muscle Mountain
+            King of the Mountain
           </p>
           <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#f2efe8]/75 sm:text-lg">
             {lore.tagline}

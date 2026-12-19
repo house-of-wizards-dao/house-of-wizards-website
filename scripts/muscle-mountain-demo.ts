@@ -1,4 +1,4 @@
-// Plays a whole Battle of Muscle Mountain on a local Anvil chain, slowly, so the
+// Plays a whole King of the Mountain event on a local Anvil chain, slowly, so the
 // live bracket page has something to watch. Development only: nothing here
 // touches mainnet. Run `forge build` in contracts/muscle-mountain first.
 //

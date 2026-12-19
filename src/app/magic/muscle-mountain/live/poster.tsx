@@ -91,7 +91,7 @@ const download = async (
   for (const x of [20, 1032])
     for (const y of [20, 1302]) box(x, y, 28, 28, fire);
   text("H O U S E   O F   W I Z A R D S", 100, 30, gold);
-  text("Battle of Muscle Mountain", 214, 99, ivory, metal);
+  text("King of the Mountain", 214, 99, ivory, metal);
   box(302, 268, 476, 476, night);
   box(310, 276, 460, 460, gold);
   box(318, 284, 444, 444, night);

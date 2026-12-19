@@ -1,4 +1,4 @@
-# Battle of Muscle Mountain · implementation and handoff
+# King of the Mountain · implementation and handoff
 
 Branch `feat/muscle-mountain` began this pass at `c8a1c32`. The owner asked for milestone commits and this living plan. Read the first unchecked item, inspect `git status -sb` and `git log --oneline -10`, and continue in order. Keep this file in each milestone commit with test results, decisions and any unfinished work. Do not stage unrelated files such as the pre-existing untracked `art/` directory.
 

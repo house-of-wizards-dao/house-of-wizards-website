@@ -1,6 +1,6 @@
-# Battle of Muscle Mountain
+# King of the Mountain
 
-Standalone Forge project for the Battle of Muscle Mountain: a one-time, idle,
+Standalone Forge project for King of the Mountain, the Muscle Mountain event: a one-time, idle,
 single-elimination tournament for Forgotten Runes Warriors. No frontend
 integration or onchain deployment is included yet.
 

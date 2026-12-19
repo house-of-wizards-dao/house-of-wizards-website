@@ -1,4 +1,4 @@
-// Keeps Battle of Muscle Mountain moving: closes sign-up, shuffles the
+// Keeps King of the Mountain moving: closes sign-up, shuffles the
 // bracket, starts each round and settles its fights as each becomes due.
 // The owner or keeper can act on time. Anyone may act after the grace period. It
 // never touches the oracle, which answers on its own.

@@ -8,9 +8,9 @@ import { LORE } from "../lore";
 import { LiveView } from "./live-view";
 
 export const metadata = {
-  title: "Live: Battle of Muscle Mountain | House of Wizards",
+  title: "Live: King of the Mountain | House of Wizards",
   description:
-    "Watch the Battle of Muscle Mountain unfold: every fight, every fall, every Warrior dragged to the Forgotten Prison.",
+    "Watch King of the Mountain unfold: every fight, every fall, every Warrior dragged to the Forgotten Prison.",
   robots: { index: false, follow: false },
 };
 
@@ -71,7 +71,7 @@ const LivePage = async ({
             : "relative isolate h-44 overflow-hidden sm:h-48 lg:h-56"
         }
       >
-        <h1 className="sr-only">Battle of Muscle Mountain: live</h1>
+        <h1 className="sr-only">King of the Mountain: live</h1>
         <Image
           src="/img/muscle-mountain/hero.png"
           alt=""
