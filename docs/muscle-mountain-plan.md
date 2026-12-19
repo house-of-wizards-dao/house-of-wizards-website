@@ -30,6 +30,8 @@ Use Node 26 and pnpm. On this workstation the binaries live in `~/.local/share/f
 
 ## Progress log
 
+- [x] Completed the [community experience review](muscle-mountain-community-review.md) against `4df9c78`. Rehearsed a first-fight burn, an eight-Warrior wallet and disconnected spectators in local Chrome. Checked the commentary and tributes across all 16,000 records. The review contains proposed improvements and reproduction steps. No product changes or launch actions in this pass.
+
 - [x] Replaced the turnout slider with ten selectable Warrior counts and a tournament preview. The opening draw follows the projected fates. Checked the 33-Warrior play-in at 320, 390 and 1280 px. Averages now display up to two decimals.
 
 - [x] Redesigned Higher is deadlier with equal-width segmented bars, labeled outcomes, a dynamic burn comparison and field averages to one decimal. Prison rolls count attempted transfers. Verified Chrome at 320, 390 and 1280 px, type-check, scoped lint and all 93 Muscle Mountain tests.
