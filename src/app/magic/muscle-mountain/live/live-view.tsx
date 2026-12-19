@@ -7,16 +7,11 @@ import type { LiveEvent } from "@/lib/muscle-mountain/live-types";
 import { roundName, type BracketRound } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
-import {
-  FightFeed,
-  MatchTile,
-  OddsLabel,
-  Portrait,
-  Summit,
-} from "../bracket-parts";
+import { FightFeed, MatchTile, OddsLabel, Portrait } from "../bracket-parts";
 import type { FateLines, FightLines, MemorialLines } from "../lore";
 import { BracketTree } from "./bracket-tree";
 import { FightNight, type FightCue } from "./fight-night";
+import { Chronicle } from "./chronicle";
 import { Memorial } from "./memorial";
 import { MyWarriorsEntry } from "./my-warriors-entry";
 import { UpNext } from "./up-next";
@@ -299,7 +294,12 @@ const RecentEntrants = ({ event }: { event: LiveEvent }) => (
   </section>
 );
 
-type View = { replay?: string; warrior?: string; results: boolean };
+type View = {
+  archived?: boolean;
+  replay?: string;
+  warrior?: string;
+  results: boolean;
+};
 
 export const EventView = ({
   view,
@@ -319,7 +319,7 @@ export const EventView = ({
   onChanged: () => void;
 }) => {
   const bracket = useMemo(() => liveBracket(event), [event]);
-  const base = seasonLink(event.seasonId);
+  const base = seasonLink(event.seasonId, view.archived);
   const favorites = useFavorites(event);
   const [selected, select] = useState<string | null>(view.warrior ?? null);
   const setSelected = useCallback(
@@ -354,7 +354,7 @@ export const EventView = ({
       <>
         <div className="flex justify-center">
           <a className={pixel.button} href={base + "&results=1"}>
-            Show results and claims
+            {view.archived ? "Show the Chronicle" : "Show results and claims"}
           </a>
         </div>
         {round && match ? (
@@ -396,7 +396,7 @@ export const EventView = ({
               Watch the final
             </a>
             <a className={pixel.button} href={base + "&results=1"}>
-              Show results and claims
+              {view.archived ? "Show the Chronicle" : "Show results and claims"}
             </a>
           </div>
         </div>
@@ -469,6 +469,27 @@ export const EventView = ({
   return (
     <>
       <Headline {...headline} />
+      {selected && !selectedPath && (
+        <p role="status" className="mt-4 text-center">
+          No climb found for Warrior #{selected} in this draw.
+        </p>
+      )}
+      {event.status === "running" &&
+        event.round === 1 &&
+        fought === 1 &&
+        event.byes > 0 && (
+          <p className="mt-3 text-center text-[#ffd27a]">
+            The winner joins the {event.byes} Warriors with byes. All{" "}
+            {event.byes + 1} fight in round two.
+          </p>
+        )}
+      {event.status === "finished" && !view.archived && (
+        <p className="mt-4 text-center">
+          <a className="underline text-[#ffd27a]" href="#my-warriors">
+            Jump to My Warriors and claims
+          </a>
+        </p>
+      )}
       {event.seasonId > 1 && (
         <p className="mt-4 text-center text-sm">
           <a
@@ -480,9 +501,11 @@ export const EventView = ({
         </p>
       )}
       {event.status === "finished" && bracket?.champion ? (
-        <div className="mt-10">
-          <Summit champion={bracket.champion} />
-        </div>
+        <Chronicle
+          champion={bracket.champion}
+          entrants={event.entrants}
+          onSelect={setSelected}
+        />
       ) : null}
       {favorites.ids.length > 0 && (
         <section
@@ -504,14 +527,26 @@ export const EventView = ({
         </section>
       )}
       <Stats event={event} />
-      <MyWarriorsEntry
-        event={event}
-        bracket={bracket}
-        chainNow={chainNow}
-        onWatch={watch}
-        onSelect={setSelected}
-        onChanged={onChanged}
-      />
+      {view.archived ? (
+        <p className="mt-5 text-center text-[#ffd27a]">
+          Archived results ·{" "}
+          <a
+            className="underline"
+            href={seasonLink(event.seasonId) + "&results=1"}
+          >
+            Check live claims
+          </a>
+        </p>
+      ) : (
+        <MyWarriorsEntry
+          event={event}
+          bracket={bracket}
+          chainNow={chainNow}
+          onWatch={watch}
+          onSelect={setSelected}
+          onChanged={onChanged}
+        />
+      )}
       {event.status === "signup" ? <RecentEntrants event={event} /> : null}
       {bracket ? (
         <>
@@ -558,6 +593,9 @@ export const EventView = ({
           base={base}
           favorites={favorites}
           path={selectedPath}
+          season={event.seasonId}
+          aborted={event.status === "aborted"}
+          championId={bracket?.champion?.tokenId}
           totalRounds={event.totalRounds}
           onClose={close}
           onSelect={setSelected}
@@ -580,7 +618,19 @@ export const LiveView = ({
   fight: FightLines;
   memorial: MemorialLines;
 }) => {
-  const { snapshot, failed, chainNow, refresh } = useLiveSnapshot(season);
+  const { snapshot, failed, chainNow, refresh } = useLiveSnapshot(
+    season,
+    view.archived,
+  );
+  if (view.archived && failed && season)
+    return (
+      <p role="alert" className="text-center">
+        Archive unavailable.{" "}
+        <a className="underline" href={seasonLink(season) + "&results=1"}>
+          Open live results and claims
+        </a>
+      </p>
+    );
   if (!snapshot)
     return (
       <p role="status" className="text-center text-[#f2efe8]/60">
@@ -591,10 +641,10 @@ export const LiveView = ({
     );
   return (
     <>
-      {season && (
+      {season && !view.archived && (
         <p className="mb-4 text-center">
           Season {season} ·{" "}
-          <a href="/magic/muscle-mountain/live" className="underline">
+          <a href="/magic/muscle-mountain/live?archive=0" className="underline">
             Return to current event
           </a>
         </p>

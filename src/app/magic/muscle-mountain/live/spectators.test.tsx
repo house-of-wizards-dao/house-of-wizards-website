@@ -84,3 +84,30 @@ it("opens a public record and follows the opponent without a wallet", () => {
     final.winner.name,
   );
 });
+
+it("preserves archive links and makes every name a record", () => {
+  if (final?.kind !== "fought") throw new Error("missing final");
+  render(<EventView {...props} view={{ results: true, archived: true }} />);
+  const roll = within(
+    screen.getByRole("region", { name: "Hall of Champions" }),
+  );
+  expect(roll.getAllByRole("listitem")).toHaveLength(finished.entrants.length);
+  expect(
+    screen.getByRole("link", { name: "Check live claims" }),
+  ).toHaveAttribute("href", "?season=1&results=1");
+  fireEvent.click(
+    roll.getByRole("button", { name: new RegExp(final.loser.name) }),
+  );
+  const record = within(screen.getByRole("complementary"));
+  expect(record.getByText("Defeated by the eventual champion")).toBeVisible();
+  expect(
+    record.getAllByRole("link", { name: "Watch fight" }).at(-1),
+  ).toHaveAttribute("href", "?season=1&archive=1&fight=3-0");
+  fireEvent.click(record.getByRole("button", { name: "Close" }));
+  fireEvent.click(roll.getByRole("button", { name: "See the winning run" }));
+  expect(
+    within(screen.getByRole("complementary")).getAllByRole("link", {
+      name: "Watch fight",
+    }),
+  ).toHaveLength(3);
+});

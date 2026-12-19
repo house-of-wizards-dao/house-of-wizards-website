@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useState, useEffect } from "react";
+import { archiveFolder } from "@/lib/muscle-mountain/archive";
 import type { LiveSnapshot } from "@/lib/muscle-mountain/live-types";
 import {
   mergeUpdate,
@@ -7,7 +8,7 @@ import {
   type Update,
 } from "@/lib/muscle-mountain/updates";
 
-export const useLiveSnapshot = (season?: number) => {
+export const useLiveSnapshot = (season?: number, archived = false) => {
   const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null);
   const [failed, setFailed] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -16,6 +17,30 @@ export const useLiveSnapshot = (season?: number) => {
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
+    if (archived && season) {
+      const controller = new AbortController();
+      const loadArchive = async () => {
+        try {
+          const response = await fetch(
+            archiveFolder(season) + "/results.json",
+            { signal: controller.signal },
+          );
+          if (!response.ok) throw new Error("Missing archive");
+          const record: LiveSnapshot = await response.json();
+          if (
+            record.status !== "finished" ||
+            record.seasonId !== season ||
+            record.source !== "mainnet"
+          )
+            throw new Error("Incorrect season");
+          if (!controller.signal.aborted) setSnapshot(record);
+        } catch {
+          if (!controller.signal.aborted) setFailed(true);
+        }
+      };
+      void loadArchive();
+      return () => controller.abort();
+    }
     let previous: LiveSnapshot | null = null;
     let roster: string | null = null,
       etag: string | null = null;
@@ -94,6 +119,6 @@ export const useLiveSnapshot = (season?: number) => {
       clearInterval(tick);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [season, version]);
+  }, [season, version, archived]);
   return { snapshot, failed, chainNow: now + offset, refresh };
 };

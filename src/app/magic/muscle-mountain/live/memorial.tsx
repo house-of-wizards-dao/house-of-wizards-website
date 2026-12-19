@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { tributeFor } from "@/lib/muscle-mountain/warriors";
 import { roundName } from "@/lib/muscle-mountain/bracket";
 import type { LiveEntrant, LiveEvent } from "@/lib/muscle-mountain/live-types";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,11 @@ const Roll = ({
             <span className="block text-[11px] text-[#f2efe8]/45">
               {w.roundOut > 0 ? roundName(totalRounds, w.roundOut) : ""}
             </span>
+            {fate === "fallen" && (
+              <span className="block text-xs text-[#ffd27a]">
+                {tributeFor(w)}
+              </span>
+            )}
           </span>
         </button>
       </li>

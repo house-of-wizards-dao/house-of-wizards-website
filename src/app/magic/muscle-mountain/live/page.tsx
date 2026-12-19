@@ -22,9 +22,22 @@ const LivePage = async ({
     fight?: string;
     warrior?: string;
     results?: string;
+    archive?: string;
   }>;
 }) => {
-  const { season, fight, warrior, results } = await searchParams;
+  const {
+    season: requested,
+    fight,
+    warrior,
+    results,
+    archive,
+  } = await searchParams;
+  const published = process.env.MUSCLE_MOUNTAIN_ARCHIVE_SEASON;
+  const season = requested || published || undefined;
+  const archived =
+    archive === "1" ||
+    (!!published && season === published && results !== "1" && archive !== "0");
+  if (archived && !season) notFound();
   if (
     (fight !== undefined &&
       (typeof fight !== "string" || !/^\d{1,3}-\d{1,6}$/.test(fight))) ||
@@ -64,8 +77,8 @@ const LivePage = async ({
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
         <LiveView
-          key={[season, fight, warrior, results].join(":")}
-          view={{ replay: fight, warrior, results: results === "1" }}
+          key={[season, fight, warrior, results, archived].join(":")}
+          view={{ replay: fight, warrior, results: results === "1", archived }}
           season={season ? Number(season) : undefined}
           fates={LORE.fates}
           fight={LORE.fight}

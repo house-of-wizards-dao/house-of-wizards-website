@@ -80,12 +80,13 @@ export const warrior = (tokenId: bigint) => {
 
 export const readLiveSnapshot = async (
   requestedSeason?: number,
+  blockTag: "latest" | "finalized" = "latest",
 ): Promise<LiveSnapshot> => {
   const target = await findTarget();
   if (!target) return { status: "unscheduled", source: "none" };
   const client = clientFor(target);
   // Keep the cursor, entrant statuses and random words on the same block.
-  const block = await client.getBlock();
+  const block = await client.getBlock({ blockTag });
   const contract = {
     address: target.address,
     abi: muscleMountainAbi,

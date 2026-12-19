@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { CopyLink, fightLink } from "./share";
 import type { useFavorites } from "./favorites";
+import { Poster } from "./poster";
+import { tributeFor } from "@/lib/muscle-mountain/warriors";
 import { X } from "lucide-react";
 import type { WarriorPath } from "@/lib/muscle-mountain/live-bracket";
 import { cn } from "@/lib/utils";
@@ -39,7 +41,7 @@ const standingOf = (path: WarriorPath, totalRounds: number): Standing => {
       return { label: "Walked away", fate: "out", tone: "text-[#f2efe8]/60" };
     case "pending":
       return {
-        label: "Fighting now",
+        label: "Next fight drawn",
         fate: "waiting",
         tone: "text-[#ffd27a]",
       };
@@ -75,6 +77,9 @@ const stepTone: Record<Step["result"], string> = {
 
 export const WarriorCard = ({
   path,
+  season,
+  championId,
+  aborted,
   base,
   favorites,
   totalRounds,
@@ -82,6 +87,9 @@ export const WarriorCard = ({
   onSelect,
 }: {
   path: WarriorPath;
+  season: number;
+  championId?: string;
+  aborted: boolean;
   base: string;
   favorites: ReturnType<typeof useFavorites>;
   totalRounds: number;
@@ -96,7 +104,13 @@ export const WarriorCard = ({
     return () => window.removeEventListener("keydown", close);
   }, [onClose]);
 
-  const standing = standingOf(path, totalRounds);
+  const last = path.steps.at(-1);
+  const stopped =
+    aborted && (!last || last.result === "won" || last.result === "bye");
+  const standing: Standing = stopped
+    ? { label: "Climb stopped", fate: "out", tone: "text-[#ffd27a]" }
+    : standingOf(path, totalRounds);
+  const toChampion = championId && last?.opponent?.tokenId === championId;
   const wins = path.steps.filter((step) => step.result === "won").length;
   const byes = path.steps.filter((step) => step.result === "bye").length;
   const highest = path.steps.at(-1)?.name ?? "Base camp";
@@ -180,6 +194,30 @@ export const WarriorCard = ({
         ))}
       </dl>
 
+      {toChampion && (
+        <p className="mt-4 text-sm font-semibold text-[#ffd27a]">
+          Defeated by the eventual champion
+        </p>
+      )}
+      {last?.result === "imprisoned" && (
+        <p className="mt-4 text-sm text-[#d7c4e7]">
+          This records the handoff to the shared auction pool. Check the{" "}
+          <a className="underline" href="/magic/forgotten-prison">
+            Forgotten Prison
+          </a>{" "}
+          for later releases.
+        </p>
+      )}
+      <Poster
+        season={season}
+        warrior={path.warrior}
+        highest={highest}
+        wins={wins}
+        outcome={standing.label}
+        inscription={
+          last?.result === "fell" ? tributeFor(path.warrior) : undefined
+        }
+      />
       <h3
         className={cn(
           pixel.pixelText,
@@ -199,7 +237,7 @@ export const WarriorCard = ({
               key={step.round}
               className={cn(pixel.frame, "bg-[#0d0709]/90 p-3")}
             >
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <span className={cn(pixel.pixelText, "text-sm font-bold")}>
                   {step.name}
                 </span>
