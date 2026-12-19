@@ -16,7 +16,7 @@ Branch `feat/muscle-mountain` began this pass at `c8a1c32`. The owner asked for 
 - [x] **M3 · Live viewing and costs.** Fix the first Fight Night appearing after a poll, start the ledges on the active round, center a selection, identify a single play-in and rotate rival matchups. Reduce snapshot traffic, avoid overlapping requests, pause background tabs and keep claims fresh.
 - [x] **M4 · Personal fights and spectators.** Use real traits in deterministic entrances and moves. Preload portraits, add shareable spoiler-free replays including the final, preserve quick results and claims. Add local favorites and a way to follow an opponent.
 - [x] **M5 · Chronicle.** Give every entrant a public record with history, replay links, a tribute for the fallen, eventual champion distinction, Prison history and a reusable browser-rendered downloadable poster. Crown the champion, list all entrants and provide a static results and portrait archive path for the finished event.
-- [ ] **M6 · Rehearsal and handoff.** Verify the feature on mobile and desktop with simulated snapshots. Cover scheduling, the 31 → 32 → 31 → 32 sequence, opening results without refresh, a 33-entrant play-in, a large field, final replay and poster export. Document release and post-event tasks.
+- [x] **M6 · Rehearsal and handoff.** Verify the feature on mobile and desktop with simulated snapshots. Cover scheduling, the 31 → 32 → 31 → 32 sequence, opening results without refresh, a 33-entrant play-in, a large field, final replay and poster export. Document release and post-event tasks.
 
 ## Where to work
 
@@ -30,10 +30,39 @@ Use Node 26 and pnpm. On this workstation the binaries live in `~/.local/share/f
 
 ## Progress log
 
-- Planning · Review incorporated above. No application changes yet. Begin M1.
-- M1 · Claims follow custody, abort preserves completed fights, and ?season= links reach earlier claims. TypeScript, scoped ESLint and 71 tests passed. Next M2.
-- M2 · Live gates, navigation, entry review, ID lookup, scheduling guard and keeper warnings complete. 73 app tests, type-check, scoped ESLint, 55 local Forge tests and both pinned launch tests passed. Next M3.
-- M3 · Shared cached snapshots, smaller conditional updates, adaptive polling and the live spectator fixes complete. 77 tests, type-check, scoped ESLint and diff checks passed. Next M4.
-- M4 · Local trait walkouts, bounded portrait preload, spoiler-free fight and record links, final invitation, hidden fresh wallet outcomes and favorites complete. TypeScript, scoped ESLint and 80 tests passed. Next M5.
-- Draw clarification · The contract fills the next power of two and draws all byes at once. The story, field slider, closed gate and holder panel explain why 33 means one play-in, 31 byes and 16 fights in round two. No bracket changes. 81 tests, type-check and scoped ESLint passed.
-- M5 · Hall of Champions, public records, walkout choices, downloadable posters, tributes and a read-only static archive path complete. 85 focused tests, type-check and scoped ESLint passed. Exporter rejected missing arguments as expected. No production export until the real draw. Next M6.
+- Planning `1a818f3` · Review incorporated above. No application changes yet. Begin M1.
+- M1 `5f03358` · Claims follow custody, abort preserves completed fights, and ?season= links reach earlier claims. TypeScript, scoped ESLint and 71 tests passed. Next M2.
+- M2 `e8ae64b` · Live gates, navigation, entry review, ID lookup, scheduling guard and keeper warnings complete. 73 app tests, type-check, scoped ESLint, 55 local Forge tests and both pinned launch tests passed. Next M3.
+- M3 `aff3893` · Shared cached snapshots, smaller conditional updates, adaptive polling and the live spectator fixes complete. 77 tests, type-check, scoped ESLint and diff checks passed. Next M4.
+- M4 `6ebf63c` · Local trait walkouts, bounded portrait preload, spoiler-free fight and record links, final invitation, hidden fresh wallet outcomes and favorites complete. TypeScript, scoped ESLint and 80 tests passed. Next M5.
+- Draw clarification `25e4831` · The contract fills the next power of two and draws all byes at once. The story, field slider, closed gate and holder panel explain why 33 means one play-in, 31 byes and 16 fights in round two. No bracket changes. 81 tests, type-check and scoped ESLint passed.
+- M5 `92ea522` · Hall of Champions, public records, walkout choices, downloadable posters, tributes and a read-only static archive path complete. 85 focused tests, type-check and scoped ESLint passed. Exporter rejected missing arguments as expected. No production export until the real draw. Next M6.
+- M6 · Type-check, scoped ESLint, 394 Jest tests (including 87 focused tests) and 8 Chrome tests passed. The tests cover navigation, the mobile entry link, the gate reset, a 33-Warrior play-in, a 1,024-Warrior bracket, local follows, the shared final and a 1080 × 1350 poster on desktop and mobile. The archived replay made zero live event requests. An offline exporter rehearsal produced results and two fixture PNGs from mocked reads pinned to one finalized block. No production launch, wallet signatures or public export performed.
+
+Engineering milestones are complete. Resume at the operator checklist when release work is authorized. Check the commit history for the latest rehearsal results.
+
+## Repeat the browser rehearsal
+
+Use two terminals at the repo root. The feature is enabled by default in development. Allow the initial webpack compilation to finish before starting Playwright. If a different browser is installed, point CHROME_PATH to it or omit that variable to use Playwright’s bundled Chromium.
+
+```sh
+pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3100
+```
+
+```sh
+MUSCLE_MOUNTAIN_E2E=1 CHROME_PATH=/opt/google/chrome/chrome pnpm exec playwright test tests/e2e/muscle-mountain.spec.ts --workers=1 --reporter=list
+```
+
+The opt-in suite uses simulated seasons, local portrait stand-ins and disconnected wallet state. It checks the PNG dimensions and writes sample output under the ignored `test-results/` directory. The Playwright web server check may log an unrelated homepage Supabase error on an unconfigured workstation. Use the event URL for manual inspection.
+
+## Operator checklist for a future launch
+
+These tasks require a real event or release approval. A completed engineering milestone does not authorize publishing the site or sending a transaction.
+
+- [ ] **Before release** — Confirm the intended network, tournament address, Prison address, keeper, oracle, schedule and posted odds with the operator. The review found no configured `PRISON_AUCTION` in the contract deployment environment. Compare against `contracts/muscle-mountain/.env.example`. The tested mainnet Prison was `0x7a258A7ed776d88Ec7E19a03019a632c4F097EF8`. Recheck its collection and open state immediately before scheduling. A shutdown later still requires the refusal fallback.
+- [ ] **Stage the site** — Set the verified tournament address in `MUSCLE_MOUNTAIN_ADDRESS` and configure `NEXT_PUBLIC_RPC_URL` for chain reads. Leave `MUSCLE_MOUNTAIN_ARCHIVE_SEASON` unset during the event. Check the production build and mobile wallet flows against a safe test deployment, including an empty wallet, several Warriors, ID lookup, withdrawals, actual receipt refresh and an earlier season claim. Check real portrait CORS from the intended site origin. The automated browser rehearsal never signs. Enable the production event with `MUSCLE_MOUNTAIN_ENABLED=1` only on release.
+- [ ] **Plan the viewing times** — At 33 entrants, the shuffled first round consists of 31 byes and one fight. Its winner joins 31 Warriors for 16 fights in the next round. The contract starts the next interval when the first round finishes. Give the play-in and full round separate times, and invite predictions and walkout lines in the community’s existing channels. Confirm the actual round interval before announcing a time.
+- [ ] **Preserve portraits early** — From the repo root, with the real mainnet address and RPC in ignored `.env.local`, run `pnpm mountain:archive 1 --portraits-only` during sign-up and repeat once sign-up close has finalized. Replace 1 with the actual season throughout. The exporter reads finalized state, reuses saved PNGs and fetches at most three at once. Keep this directory for the final export. If the keeper moves immediately, the first burn may precede finality. Keep any early backups of withdrawn entrants out of the public archive.
+- [ ] **During the climb** — Watch the keeper logs, oracle and Prison warnings. Test that the wallet recap and replay reflect any refusal. Public URLs use `/magic/muscle-mountain/live?season=1&warrior=10` and `?season=1&fight=1-31` for the play-in in a 33-Warrior draw. Rounds are one-based and match indices are zero-based. A reschedule leaves earlier claims at `?season=1&results=1`.
+- [ ] **After finality** — Run `pnpm mountain:archive 1` using the same workspace. Inspect the results, champion, totals and portrait count under `public/muscle-mountain/season-1/`. The script checks the settled bracket and never writes partial results. Review hosting size before publishing. After publishing those files, verify `?season=1&archive=1&results=1` without RPC and the live claims link with RPC. Set `MUSCLE_MOUNTAIN_ARCHIVE_SEASON=1` to default spectators to the static data. Keep the event flag and live contract configuration for claims. An abort remains on the live path.
+- [ ] **Community close** — Consider a shared viewing of the final and a reading of the fallen. No extra mint, new collectible, per-person rendering service or Lore endpoint is required. Keep Lore links out until the individual story pages and JSON endpoints both recover.

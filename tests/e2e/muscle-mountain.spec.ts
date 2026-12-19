@@ -1,0 +1,247 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { bracketShape } from "../../src/lib/muscle-mountain/bracket";
+import { event } from "../../src/lib/muscle-mountain/test-event";
+import { liveBracket } from "../../src/lib/muscle-mountain/live-bracket";
+import { warriorsWithTraitsMap } from "../../src/data/warriorsWithTraitsMap";
+import { signatureFor } from "../../src/lib/muscle-mountain/signatures";
+import type {
+  LiveEvent,
+  LiveEntrant,
+} from "../../src/lib/muscle-mountain/live-types";
+
+// Rehearse against an enabled local server. Ordinary CI builds hide the event.
+test.skip(
+  process.env.MUSCLE_MOUNTAIN_E2E !== "1",
+  "Run the opt-in Muscle Mountain rehearsal",
+);
+test.setTimeout(120000);
+const live = "/magic/muscle-mountain/live";
+const now = Math.floor(Date.now() / 1000);
+const roster = (size: number): LiveEntrant[] =>
+  Array.from({ length: size }, (_, index) => {
+    const tokenId = String(index);
+    return {
+      tokenId,
+      name: warriorsWithTraitsMap[tokenId].name,
+      signature: signatureFor(tokenId),
+      imageUrl: "/img/forgotten-prison/game/visitor.png",
+      status: "entered",
+      roundOut: 0,
+      owner: "0x" + String(index + 1).padStart(40, "0"),
+    };
+  });
+
+const draw = (size: number, done = 0) => {
+  const { size: bracketSize, byes, rounds } = bracketShape(size);
+  const finished = done === rounds;
+  const draw = event({
+    source: "mainnet",
+    chainTime: now,
+    signupStart: now - 90000,
+    signupEnd: now - 10,
+    nextRoundAt: now + 120,
+    minEntrants: 32,
+    entrants: roster(size),
+    bracketSize,
+    byes,
+    totalRounds: rounds,
+    round: Math.min(done + 1, rounds),
+    roundWords: Array.from({ length: done }, (_, i) => String(23 + i * 17)),
+    status: finished ? "finished" : "running",
+  });
+  draw.contract.chainId = 1;
+  const bracket = liveBracket(draw);
+  if (!bracket) throw new Error("No draw");
+  for (const round of bracket.rounds)
+    for (const match of round.matches) {
+      if (match.kind !== "fought") continue;
+      const loser = draw.entrants[Number(match.loser.tokenId)];
+      loser.status = match.fate === "fell" ? "fallen" : match.fate;
+      loser.roundOut = round.round;
+    }
+  if (bracket.champion)
+    draw.entrants[Number(bracket.champion.tokenId)].status = "champion";
+  draw.fallen = bracket.fallen.length;
+  draw.imprisoned = bracket.imprisoned.length;
+  return draw;
+};
+
+const simulate = async (page: Page, initial: LiveEvent) => {
+  let snapshot = initial;
+  let polls = 0;
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.route("**/api/lore", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/muscle-mountain/live**", (route) => {
+    polls++;
+    return route.fulfill({
+      json: route.request().url().includes("summary")
+        ? { ...snapshot, count: snapshot.entrants.length }
+        : snapshot,
+    });
+  });
+  await page.route("**/muscle-mountain/season-1/results.json", (route) =>
+    route.fulfill({ json: snapshot }),
+  );
+  await page.route("**/api/warriors/img/*.png", (route) =>
+    route.fulfill({ path: "public/img/forgotten-prison/game/visitor.png" }),
+  );
+  return {
+    errors,
+    polls: () => polls,
+    update: async (next: LiveEvent) => {
+      snapshot = next;
+      // Wake the same polling hook a spectator triggers on returning to the tab.
+      await page.evaluate(() =>
+        document.dispatchEvent(new Event("visibilitychange")),
+      );
+    },
+  };
+};
+
+const fits = async (page: Page) => {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(1);
+};
+
+test("signup reset, one play-in and a full round without reloading", async ({
+  page,
+}) => {
+  const signup = (count: number, end = 0, start = now - 30) =>
+    event({
+      status: "signup",
+      minEntrants: 32,
+      chainTime: now,
+      signupStart: start,
+      signupEnd: end,
+      entrants: roster(count),
+      seedWord: null,
+      round: 0,
+      totalRounds: 0,
+    });
+  const control = await simulate(page, signup(0, 0, now + 3600));
+  await page.goto(live, { waitUntil: "domcontentloaded" });
+  await expect(page.getByText("Sign-ups open soon")).toBeVisible();
+  for (const [count, end] of [
+    [31, 0],
+    [32, now + 86330],
+    [31, 0],
+    [32, now + 86400],
+  ]) {
+    await control.update(signup(count, end));
+    await expect(
+      page.getByText(end ? "Last call" : "Sign-ups are open"),
+    ).toBeVisible();
+  }
+  await control.update(signup(33, now - 1));
+  await expect(
+    page.getByText(/One play-in fight, 31 Warriors get byes/),
+  ).toBeVisible();
+  await control.update(draw(33));
+  await expect(page.getByText("Opening play-in")).toBeVisible();
+  await expect(page.locator("[data-warrior]").first()).toBeVisible();
+  await expect(page.locator("#fight-night")).toHaveCount(0);
+  await fits(page);
+  await control.update(draw(33, 1));
+  await expect(page.locator("#fight-night")).toBeVisible();
+  await expect(page.getByText("Fight 1 of 1", { exact: true })).toBeVisible();
+  await expect(page.locator("#up-next")).toContainText("32");
+  await fits(page);
+  expect(control.errors).toEqual([]);
+});
+
+test("large bracket opens on active ledges and a followed Warrior persists", async ({
+  page,
+}) => {
+  const control = await simulate(page, draw(1024));
+  await page.goto(live, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-warrior]")).toHaveCount(8);
+  await page.getByLabel("Warrior name or number").fill("#10");
+  await page.getByRole("button", { name: /Bellicina.*#10/ }).click();
+  const card = page.getByRole("complementary", { name: /Bellicina/ });
+  await card.getByRole("button", { name: "Follow Warrior" }).click();
+  await expect(page.locator('[data-warrior="10"]')).toHaveCount(1);
+  await card.getByRole("button", { name: "Close", exact: true }).click();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("region", { name: "Following" })).toContainText(
+    "Bellicina",
+  );
+  await fits(page);
+  expect(control.errors).toEqual([]);
+});
+
+test("archived final, public record and PNG work with no live calls", async ({
+  page,
+}, info) => {
+  const snapshot = draw(32, 5);
+  const control = await simulate(page, snapshot);
+  await page.goto(live + "?season=1&archive=1", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(
+    page.getByRole("heading", { name: "Hall of Champions" }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Watch the final" }).click();
+  await expect(page.locator("#fight-night")).toHaveText("Fight Night: Final");
+  await expect(page.getByText(/Champion of Muscle Mountain/i)).toHaveCount(0);
+  await expect(page.getByText(/ versus .*!/).first()).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "Skip to end" }).click();
+  await expect(page.getByRole("button", { name: "Watch again" })).toBeVisible();
+  await page.getByRole("link", { name: "Show the Chronicle" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Hall of Champions" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "See the winning run" }).click();
+  const card = page.getByRole("complementary", { name: /climb/ });
+  await expect(card.getByRole("link", { name: "Watch fight" })).toHaveCount(5);
+  await fits(page);
+  const download = page.waitForEvent("download");
+  await card.getByRole("button", { name: "Download poster" }).click();
+  const poster = await download;
+  expect(poster.suggestedFilename()).toMatch(
+    /^muscle-mountain-1-warrior-\d+\.png$/,
+  );
+  const path = info.outputPath("poster.png");
+  await poster.saveAs(path);
+  const png = await readFile(path);
+  expect([png.readUint32BE(16), png.readUint32BE(20)]).toEqual([1080, 1350]);
+  expect(control.polls()).toBe(0);
+  expect(control.errors).toEqual([]);
+});
+
+test("the Magic menu and signup link lead to the live event", async ({
+  page,
+  isMobile,
+}) => {
+  const control = await simulate(
+    page,
+    event({
+      status: "signup",
+      seedWord: null,
+      entrants: roster(31),
+      minEntrants: 32,
+      chainTime: now,
+    }),
+  );
+  await page.goto("/magic/muscle-mountain", { waitUntil: "domcontentloaded" });
+  const enter = page.getByRole("link", { name: "Enter a Warrior" });
+  await expect(enter).toHaveAttribute("href", live);
+  if (isMobile) {
+    await expect(enter).toBeInViewport();
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    await page.getByRole("button", { name: "MAGIC", exact: true }).click();
+  } else await page.getByRole("button", { name: "MAGIC", exact: true }).hover();
+  await expect(
+    page.getByRole("link", { name: "Muscle Mountain", exact: true }),
+  ).toHaveAttribute("href", "/magic/muscle-mountain");
+  await fits(page);
+  expect(control.errors).toEqual([]);
+});

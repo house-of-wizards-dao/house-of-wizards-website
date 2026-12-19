@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { expectedFates } from "@/lib/muscle-mountain/bracket";
+import { expectedFates, openingDraw } from "@/lib/muscle-mountain/bracket";
 import { dateLabel } from "@/lib/muscle-mountain/gate";
 import type { LiveEvent } from "@/lib/muscle-mountain/live-types";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
@@ -117,7 +117,8 @@ export const EntryReview = ({
         Across the whole climb, a field of {size.toLocaleString("en-US")} gives
         each entrant a{" "}
         <strong>{(((fallen + imprisoned) * 100) / size).toFixed(2)}%</strong>{" "}
-        chance of a burn or Prison roll before the draw. The field can change.
+        chance of a burn or Prison roll before the draw. The field can change.{" "}
+        {openingDraw(size)}
       </p>
       <p className="mt-2">
         Return here to claim a champion, a freed Warrior or one the Prison

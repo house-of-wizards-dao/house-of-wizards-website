@@ -1,5 +1,5 @@
 // Run from the repository root with pnpm mountain:archive SEASON.
-// Use --portraits-only after the draw to preserve art before any burns.
+// Use --portraits-only during sign-up and repeat after the draw.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { getLocalCharacterImageUrl } from "../src/lib/character-image";
@@ -60,9 +60,11 @@ const main = async () => {
     event.source !== "mainnet" ||
     event.status === "unscheduled" ||
     event.status === "aborted" ||
-    event.status === "signup"
+    (event.status === "signup" && !mode)
   )
-    throw new Error("Wait for a finalized mainnet draw");
+    throw new Error(
+      "Select a mainnet season with a draw or use --portraits-only for sign-up",
+    );
   const record = mode ? null : archiveEvent(event, season);
   const folder = "public" + archiveFolder(season);
   await mkdir(folder + "/portraits", { recursive: true });

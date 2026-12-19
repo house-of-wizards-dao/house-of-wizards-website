@@ -78,7 +78,11 @@ export const useLiveSnapshot = (season?: number, archived = false) => {
         roster = response.headers.get("X-Mountain-Roster");
         etag = response.headers.get("ETag");
         setFailed(false);
-        if (chainTime) setOffset(chainTime - Date.now() / 1000);
+        if (chainTime) {
+          const localTime = Date.now() / 1000;
+          setNow(localTime);
+          setOffset(chainTime - localTime);
+        }
         delay = pollDelay(
           next.status === "unscheduled" ? next : { ...next, chainTime },
         );

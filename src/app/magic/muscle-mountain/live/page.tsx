@@ -33,7 +33,8 @@ const LivePage = async ({
     archive,
   } = await searchParams;
   const published = process.env.MUSCLE_MOUNTAIN_ARCHIVE_SEASON;
-  const season = requested || published || undefined;
+  const season =
+    requested ?? (archive === "0" ? undefined : published || undefined);
   const archived =
     archive === "1" ||
     (!!published && season === published && results !== "1" && archive !== "0");
