@@ -73,3 +73,11 @@ Opening night includes every play-in and the first full round. The fixed 15-minu
 
 - [x] **B1** (`10d3a9b`) — Set the on-chain deadline from the final play-in batch. Verified 32, 33 and 48 entrants and later rounds. All 58 local contract tests and both launch fork tests passed.
 - [x] **B2** — Updated the entry review, story, odds slider and live countdown. Verified that the keeper uses the deadline published by settlement. Type-check, scoped ESLint, 92 focused tests and all 8 desktop and mobile browser checks passed. Release work resumes at the operator checklist.
+
+## Opening-night rehearsal on Anvil
+
+- [x] Rehearsed a 33-Warrior field with the real tournament contract, mock Warriors, a mock Prison and a mock oracle. Mobile Chrome connected through an injected test provider that forwarded approvals to unlocked Anvil accounts. Next read event and wallet state from Anvil.
+- [x] Checked the empty wallet, two eligible Warriors, risk acknowledgement before sending, ID lookup and the `31 → 32 → 31 → 32 → 33` sign-up sequence. Checked receipts and NFT ownership on entry and withdrawal. The live roster can lag briefly after a receipt because of the shared snapshot cache. One five-second browser assertion expired, and the roster updated on the follow-up fetch without a reload.
+- [x] Ran the existing local keeper for each move. It closed sign-up, accepted the mock draw and settled the play-in in four batches of eight bracket slots. The mobile page showed the replay and the 15-minute countdown. Anvil time was advanced for the timing checks. One second before eligibility the keeper waited. At eligibility it requested the first full round.
+- [x] Settled all 16 first-full-round fights in two batches. Verified the two-day interval returned for round three. Claimed fixture Warrior #100 through the mobile wallet and verified the receipt, returned ownership and disappearance of the claim action. Checked the direct play-in link on desktop with the real local API.
+- [ ] Repeat with an actual wallet extension on the intended release setup. The local rehearsal used a simulated wallet provider and mock oracle responses, so it did not measure live confirmation latency or check production wallet behavior.
