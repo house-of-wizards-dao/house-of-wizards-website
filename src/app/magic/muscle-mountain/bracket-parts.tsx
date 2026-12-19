@@ -171,9 +171,13 @@ export const Summit = ({ champion }: { champion: MountainWarrior | null }) => (
   <section aria-label="Summit" className="flex flex-col items-center pb-2">
     {champion ? (
       <>
-        <Crown aria-hidden className="mb-2 size-7 text-[#ffd27a]" />
-        <Portrait warrior={champion} fate="climbing" size="size-20" />
-        <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#ffd27a]">
+        <Crown aria-hidden className="mb-3 size-9 text-[#ffd27a]" />
+        <Portrait
+          warrior={champion}
+          fate="climbing"
+          size="size-48 sm:size-60 lg:size-64"
+        />
+        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#ffd27a]">
           Champion of Muscle Mountain
         </p>
         <p className={`${metalChrome} text-3xl tracking-wide`}>
