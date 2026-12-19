@@ -104,6 +104,13 @@ it("recaps fights settled since the last visit and replays them", () => {
 
   const onWatch = jest.fn();
   show(event({ round: 2, roundWords: ["11"] }), MINE, onWatch);
+  expect(screen.getAllByRole("link", { name: /Watch Warrior/ })).toHaveLength(
+    2,
+  );
+  expect(screen.queryByText(/beat Warrior/)).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Show results and claims" }),
+  );
   const recap = screen.getByText("While you were away").parentElement;
   if (!recap) throw new Error("no recap");
   expect(within(recap).getAllByRole("listitem")).toHaveLength(2);

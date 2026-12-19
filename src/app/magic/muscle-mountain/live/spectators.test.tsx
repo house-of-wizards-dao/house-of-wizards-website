@@ -1,0 +1,86 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { event } from "@/lib/muscle-mountain/test-event";
+import { signatureFor } from "@/lib/muscle-mountain/signatures";
+import { liveBracket } from "@/lib/muscle-mountain/live-bracket";
+import { LORE } from "../lore";
+import { EventView } from "./live-view";
+import { fightScript } from "./fight-script";
+
+jest.mock("./my-warriors-entry", () => ({ MyWarriorsEntry: () => null }));
+jest.mock("./theme-song", () => ({ ThemeSong: () => null }));
+
+const finished = event({
+  round: 3,
+  status: "finished",
+  roundWords: ["11", "22", "33"],
+});
+const props = {
+  event: finished,
+  chainNow: 1,
+  fates: LORE.fates,
+  fight: LORE.fight,
+  memorial: LORE.memorial,
+  onChanged: jest.fn(),
+};
+const final = liveBracket(finished)?.rounds.at(-1)?.matches[0];
+
+it("gives both corners a walkout and uses actual catalog traits", () => {
+  expect(signatureFor("10")).toEqual({
+    part: "weapon",
+    name: "Katana",
+    companion: "Robo Dog",
+  });
+  expect(signatureFor("99999")).toBeUndefined();
+  if (final?.kind !== "fought") throw new Error("missing final");
+  const beats = fightScript(
+    { ...final, first: { ...final.first, signature: signatureFor("10") } },
+    LORE.fight,
+    LORE.fates,
+  );
+  expect(beats[1]).toMatchObject({
+    corner: "first",
+    line: expect.stringMatching(/Katana.*Robo Dog/),
+  });
+  expect(beats[2]).toMatchObject({ corner: "second" });
+});
+
+it("keeps the winner out of the final invitation and shared replay", () => {
+  const { rerender } = render(
+    <EventView {...props} view={{ results: false }} />,
+  );
+  expect(screen.getByRole("link", { name: "Watch the final" })).toHaveAttribute(
+    "href",
+    "?season=1&fight=3-0",
+  );
+  expect(screen.queryByText(/Warrior \d/)).toBeNull();
+  rerender(<EventView {...props} view={{ results: false, replay: "3-0" }} />);
+  expect(screen.getByText(/Fight Night: Final/)).toBeVisible();
+  expect(screen.queryByText(/champion/i)).toBeNull();
+  expect(screen.queryByText("My Warriors")).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "Show results and claims" }),
+  ).toHaveAttribute("href", "?season=1&results=1");
+  fireEvent.click(screen.getByRole("button", { name: "Skip to end" }));
+  expect(
+    screen.getByRole("button", { name: "Watch again" }),
+  ).toBeInTheDocument();
+});
+
+it("opens a public record and follows the opponent without a wallet", () => {
+  if (final?.kind !== "fought") throw new Error("missing final");
+  const view = { results: false, warrior: final.loser.tokenId };
+  const { unmount } = render(<EventView {...props} view={view} />);
+  const record = within(screen.getByRole("complementary"));
+  expect(
+    record.getAllByRole("link", { name: "Watch fight" }).at(-1),
+  ).toHaveAttribute("href", "?season=1&fight=3-0");
+  fireEvent.click(
+    record.getAllByRole("button", { name: "Follow opponent" }).at(-1) ??
+      document.body,
+  );
+  unmount();
+  render(<EventView {...props} view={{ results: true }} />);
+  expect(screen.getByRole("region", { name: "Following" })).toHaveTextContent(
+    final.winner.name,
+  );
+});

@@ -1,4 +1,5 @@
 import "server-only";
+import { signatureFor } from "./signatures";
 import {
   createPublicClient,
   getAddress,
@@ -71,6 +72,7 @@ export const warrior = (tokenId: bigint) => {
   const id = tokenId.toString();
   return {
     tokenId: id,
+    signature: signatureFor(id),
     name: warriorsWithTraitsMap[id]?.name ?? `Warrior #${id}`,
     imageUrl: getLocalCharacterImageUrl("warriors", id),
   };

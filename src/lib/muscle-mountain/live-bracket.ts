@@ -71,6 +71,7 @@ export type WarriorPath = {
   warrior: MountainWarrior;
   steps: {
     round: number;
+    matchIndex: number;
     name: string;
     opponent: MountainWarrior | null;
     // The odds a loser of this round faced.
@@ -93,6 +94,7 @@ export const warriorPath = (
         warrior = match.warrior;
         steps.push({
           round: round.round,
+          matchIndex: match.index,
           name: round.name,
           odds: { deathBps: round.deathBps, prisonBps: round.prisonBps },
           opponent: null,
@@ -112,6 +114,7 @@ export const warriorPath = (
       if (match.kind === "pending") {
         steps.push({
           round: round.round,
+          matchIndex: match.index,
           name: round.name,
           odds: { deathBps: round.deathBps, prisonBps: round.prisonBps },
           opponent,
@@ -122,6 +125,7 @@ export const warriorPath = (
       const won = match.winner === mine;
       steps.push({
         round: round.round,
+        matchIndex: match.index,
         name: round.name,
         odds: { deathBps: round.deathBps, prisonBps: round.prisonBps },
         opponent,

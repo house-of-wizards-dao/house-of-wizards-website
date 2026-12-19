@@ -41,18 +41,6 @@ export type Standing =
 const isLoss = (result: Step["result"]): result is LostResult =>
   result === "fell" || result === "imprisoned" || result === "freed";
 
-// The match a Warrior played in a round, by index.
-const matchIndexOf = (
-  bracket: SeasonBracket<MountainWarrior>,
-  round: number,
-  tokenId: string,
-) =>
-  bracket.rounds[round - 1]?.matches.find((match) =>
-    match.kind === "bye"
-      ? match.warrior.tokenId === tokenId
-      : match.first.tokenId === tokenId || match.second.tokenId === tokenId,
-  )?.index ?? 0;
-
 export const standing = (
   event: LiveEvent,
   bracket: SeasonBracket<MountainWarrior> | null,
@@ -71,7 +59,7 @@ export const standing = (
       round,
       roundName: roundName(event.totalRounds, round),
       by: path?.steps.at(-1)?.opponent ?? null,
-      matchIndex: bracket ? matchIndexOf(bracket, round, entrant.tokenId) : 0,
+      matchIndex: path?.steps.at(-1)?.matchIndex ?? 0,
       fate:
         entrant.status === "fallen"
           ? "fell"
@@ -93,7 +81,7 @@ export const standing = (
       roundName: last.name,
       fate: last.result,
       by: last.opponent,
-      matchIndex: matchIndexOf(bracket, last.round, entrant.tokenId),
+      matchIndex: last.matchIndex,
     };
   if (last.result === "pending" && last.opponent) {
     const settling = event.randomnessReady && last.round === event.round;
@@ -102,7 +90,7 @@ export const standing = (
       round: last.round,
       roundName: last.name,
       opponent: last.opponent,
-      matchIndex: matchIndexOf(bracket, last.round, entrant.tokenId),
+      matchIndex: last.matchIndex,
       odds: last.odds,
       startsAt: settling ? null : event.nextRoundAt,
     };
@@ -133,7 +121,7 @@ export const results = (
           {
             round: step.round,
             roundName: step.name,
-            matchIndex: matchIndexOf(bracket, step.round, tokenId),
+            matchIndex: step.matchIndex,
             opponent: step.opponent,
             outcome: step.result,
           },

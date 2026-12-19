@@ -26,6 +26,8 @@ import { clock } from "./clock";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
+import { fightLink, seasonLink } from "./share";
+import { useFavorites } from "./favorites";
 import { useLiveSnapshot } from "./use-live-snapshot";
 const PAGE = 60;
 const FEED = 30;
@@ -297,7 +299,10 @@ const RecentEntrants = ({ event }: { event: LiveEvent }) => (
   </section>
 );
 
-const EventView = ({
+type View = { replay?: string; warrior?: string; results: boolean };
+
+export const EventView = ({
+  view,
   event,
   chainNow,
   fates,
@@ -305,6 +310,7 @@ const EventView = ({
   memorial,
   onChanged,
 }: {
+  view: View;
   event: LiveEvent;
   chainNow: number;
   fates: FateLines;
@@ -313,8 +319,21 @@ const EventView = ({
   onChanged: () => void;
 }) => {
   const bracket = useMemo(() => liveBracket(event), [event]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const close = useCallback(() => setSelected(null), []);
+  const base = seasonLink(event.seasonId);
+  const favorites = useFavorites(event);
+  const [selected, select] = useState<string | null>(view.warrior ?? null);
+  const setSelected = useCallback(
+    (id: string | null) => {
+      select(id);
+      window.history.replaceState(
+        null,
+        "",
+        id ? base + "&warrior=" + id : base + "&results=1",
+      );
+    },
+    [base],
+  );
+  const close = useCallback(() => setSelected(null), [setSelected]);
   const [cue, setCue] = useState<FightCue | null>(null);
   const watch = useCallback<WatchFight>((fight) => {
     setCue((last) => ({ ...fight, id: (last?.id ?? 0) + 1 }));
@@ -324,6 +343,65 @@ const EventView = ({
   }, []);
   const selectedPath =
     bracket && selected ? warriorPath(bracket, selected) : null;
+
+  if (view.replay) {
+    const [number, index] = view.replay.split("-").map(Number);
+    const round = bracket?.rounds.find((r) => r.round === number);
+    const match = round?.matches.find(
+      (m) => m.index === index && m.kind === "fought",
+    );
+    return (
+      <>
+        <div className="flex justify-center">
+          <a className={pixel.button} href={base + "&results=1"}>
+            Show results and claims
+          </a>
+        </div>
+        {round && match ? (
+          <FightNight
+            single
+            base={base}
+            rounds={[{ ...round, matches: [match] }]}
+            lines={fight}
+            fates={fates}
+          />
+        ) : (
+          <p role="status" className="mt-8 text-center">
+            No settled fight at this ledge yet.
+          </p>
+        )}
+      </>
+    );
+  }
+  if (
+    event.status === "finished" &&
+    bracket?.champion &&
+    !view.results &&
+    !view.warrior
+  ) {
+    const final = bracket.rounds.at(-1);
+    const match = final?.matches.find((m) => m.kind === "fought");
+    if (final && match)
+      return (
+        <div className="text-center">
+          <Headline
+            title="The summit awaits"
+            detail="The final has been fought. Watch it before we name the champion."
+          />
+          <div className="mt-6 flex flex-wrap justify-center gap-4">
+            <a
+              className={pixel.buttonOn}
+              href={fightLink(base, final.round, match.index)}
+            >
+              Watch the final
+            </a>
+            <a className={pixel.button} href={base + "&results=1"}>
+              Show results and claims
+            </a>
+          </div>
+        </div>
+      );
+  }
   const name = roundName(event.totalRounds, event.round);
   const currentRound = bracket?.rounds.find((r) => r.round === event.round);
   const fought =
@@ -406,6 +484,25 @@ const EventView = ({
           <Summit champion={bracket.champion} />
         </div>
       ) : null}
+      {favorites.ids.length > 0 && (
+        <section
+          aria-label="Following"
+          className="mt-6 flex flex-wrap items-center justify-center gap-2"
+        >
+          <span className={pixel.pixelText}>Following</span>
+          {event.entrants
+            .filter((w) => favorites.ids.includes(w.tokenId))
+            .map((w) => (
+              <button
+                className={pixel.button}
+                key={w.tokenId}
+                onClick={() => setSelected(w.tokenId)}
+              >
+                {w.name} #{w.tokenId}
+              </button>
+            ))}
+        </section>
+      )}
       <Stats event={event} />
       <MyWarriorsEntry
         event={event}
@@ -420,6 +517,7 @@ const EventView = ({
         <>
           <FightNight
             rounds={bracket.rounds}
+            base={base}
             cue={cue}
             lines={fight}
             fates={fates}
@@ -456,6 +554,9 @@ const EventView = ({
       ) : null}
       {selectedPath ? (
         <WarriorCard
+          key={selectedPath.warrior.tokenId}
+          base={base}
+          favorites={favorites}
           path={selectedPath}
           totalRounds={event.totalRounds}
           onClose={close}
@@ -467,11 +568,13 @@ const EventView = ({
 };
 
 export const LiveView = ({
+  view,
   season,
   fates,
   fight,
   memorial,
 }: {
+  view: View;
   season?: number;
   fates: FateLines;
   fight: FightLines;
@@ -509,6 +612,7 @@ export const LiveView = ({
       ) : (
         <EventView
           key={`${snapshot.contract.mountain}:${snapshot.seasonId}`}
+          view={view}
           event={snapshot}
           chainNow={chainNow}
           fates={fates}

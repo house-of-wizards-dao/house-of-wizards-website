@@ -60,6 +60,9 @@ const Corner = ({
     >
       {warrior.name}
     </span>
+    {warrior.signature && (
+      <span className="text-xs text-[#ffd27a]">{warrior.signature.name}</span>
+    )}
   </button>
 );
 

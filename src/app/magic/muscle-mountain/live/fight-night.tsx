@@ -22,6 +22,7 @@ import {
   type FoughtMatch,
 } from "./fight-script";
 import motion from "./fight.module.css";
+import { CopyLink, fightLink } from "./share";
 import { ThemeSong } from "./theme-song";
 
 const SPEEDS = [1, 2, 4] as const;
@@ -133,6 +134,8 @@ const motionFor = (
   switch (beat.kind) {
     case "intro":
       return corner === "first" ? motion.enterLeft : motion.enterRight;
+    case "entrance":
+      return beat.corner === corner ? motion[beat.move] : "";
     case "exchange":
       return beat.attacker === corner ? lunge : motion.shake;
     case "finish":
@@ -172,7 +175,7 @@ const Fighter = ({
   const ascending = won && (beat.kind === "spin" || beat.kind === "land");
   const landed = beat.kind === "land" && !won;
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex min-w-0 flex-col items-center">
       <div
         key={beatKey}
         className={cn("relative", motionFor(beat, corner, won, fate))}
@@ -245,7 +248,7 @@ const Fighter = ({
         onClick={() => onSelect?.(warrior.tokenId)}
         className={cn(
           pixel.pixelText,
-          "mt-3 max-w-40 truncate text-sm text-[#f2efe8] enabled:hover:text-[#ff8a5c]",
+          "mt-3 w-full max-w-40 truncate text-sm text-[#f2efe8] enabled:hover:text-[#ff8a5c]",
         )}
       >
         {warrior.name}
@@ -312,11 +315,40 @@ const Stage = ({
   );
 };
 
+// Start the beat clock when both portraits decode. A slow image host
+// cannot hold a viewer at the gate indefinitely.
+const usePortraits = (first?: string, second?: string) => {
+  const key = JSON.stringify([first, second]);
+  const [ready, setReady] = useState("");
+  useEffect(() => {
+    if (!first || !second) return;
+    let active = true;
+    const done = () => {
+      if (active) setReady(key);
+    };
+    const timer = setTimeout(done, 4000);
+    void Promise.allSettled(
+      [first, second].map((src) => {
+        const image = new Image();
+        image.src = src;
+        return image.decode?.();
+      }),
+    ).then(done);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [first, second, key]);
+  return !first || !second || ready === key;
+};
+
 const RoundReplay = ({
   round,
   lines,
   fates,
   startAt,
+  base,
+  single,
   onSelect,
 }: {
   round: BracketRound<MountainWarrior>;
@@ -324,6 +356,8 @@ const RoundReplay = ({
   fates: FateLines;
   // Match index to open on, from a "watch this fight" request.
   startAt: number | null;
+  base?: string;
+  single?: boolean;
   onSelect?: (tokenId: string) => void;
 }) => {
   const fights = round.matches.filter(isFought);
@@ -349,9 +383,11 @@ const RoundReplay = ({
     [seed, lines, fates],
   );
   const current = beats.at(beat);
+  const ready = usePortraits(match?.first.imageUrl, match?.second.imageUrl);
 
   useEffect(() => {
-    if (!playing || !current) return;
+    if (!playing || !current || !ready || (single && current.kind === "land"))
+      return;
     const timer = setTimeout(() => {
       if (beat + 1 < beats.length) setBeat(beat + 1);
       else {
@@ -360,7 +396,7 @@ const RoundReplay = ({
       }
     }, BEAT_MS[current.kind] / speed);
     return () => clearTimeout(timer);
-  }, [playing, current, beat, beats.length, at, speed]);
+  }, [playing, current, beat, beats.length, at, speed, ready, single]);
 
   const jump = (next: number) => {
     setAt(Math.max(0, Math.min(next, fights.length)));
@@ -377,6 +413,12 @@ const RoundReplay = ({
             ? `Fight ${(at + 1).toLocaleString("en-US")} of ${fights.length.toLocaleString("en-US")}`
             : `${fights.length.toLocaleString("en-US")} ${fights.length === 1 ? "fight" : "fights"} replayed`}
         </p>
+        {match && base && (
+          <CopyLink
+            href={fightLink(base, round.round, match.index)}
+            label="Copy fight link"
+          />
+        )}
         <div className="flex flex-wrap gap-1">
           <button
             type="button"
@@ -390,14 +432,20 @@ const RoundReplay = ({
             type="button"
             className={pixel.button}
             disabled={!match}
-            onClick={() => setPlaying((p) => !p)}
+            onClick={() => {
+              if (single && fate) {
+                jump(0);
+                setPlaying(true);
+              } else setPlaying((p) => !p);
+            }}
           >
-            {playing ? "Pause" : "Play"}
+            {single && fate ? "Watch again" : playing ? "Pause" : "Play"}
           </button>
           <button
             type="button"
             className={pixel.button}
             disabled={!match}
+            hidden={single}
             onClick={() => jump(at + 1)}
           >
             Next fight
@@ -417,13 +465,19 @@ const RoundReplay = ({
             type="button"
             className={pixel.button}
             disabled={!match}
-            onClick={() => jump(fights.length)}
+            onClick={() =>
+              single ? setBeat(beats.length - 1) : jump(fights.length)
+            }
           >
             Skip to end
           </button>
         </div>
       </div>
-      {match && current ? (
+      {match && current && !ready ? (
+        <p className="py-16 text-center" role="status">
+          Warming up…
+        </p>
+      ) : match && current ? (
         <Stage
           match={match}
           beats={beats}
@@ -470,12 +524,16 @@ export const FightNight = ({
   lines,
   fates,
   cue,
+  base,
+  single,
   onSelect,
 }: {
   rounds: readonly BracketRound<MountainWarrior>[];
   lines: FightLines;
   fates: FateLines;
   cue?: FightCue | null;
+  base?: string;
+  single?: boolean;
   onSelect?: (tokenId: string) => void;
 }) => {
   const watchable = rounds.filter((r) => r.matches.some(isFought));
@@ -536,6 +594,8 @@ export const FightNight = ({
       <RoundReplay
         key={`${showing.round}-${cued?.id ?? 0}`}
         round={showing}
+        base={base}
+        single={single}
         lines={lines}
         fates={fates}
         startAt={cued?.round === showing.round ? cued.matchIndex : null}

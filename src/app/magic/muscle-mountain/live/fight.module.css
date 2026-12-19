@@ -203,7 +203,40 @@
   }
 }
 
+@keyframes strike {
+  35% {
+    transform: translateY(-16px) rotate(12deg);
+  }
+  60% {
+    transform: rotate(-12deg);
+    filter: brightness(1.5);
+  }
+}
+@keyframes guard {
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 6px #ffd27a;
+  }
+}
+@keyframes flex {
+  50% {
+    transform: translateY(-12px);
+    filter: drop-shadow(0 8px #ff5a3c);
+  }
+}
+.strike {
+  animation: strike 1s steps(6);
+}
+.guard {
+  animation: guard 1s steps(6);
+}
+.flex {
+  animation: flex 0.8s steps(4) 2;
+}
 @media (prefers-reduced-motion: reduce) {
+  .strike,
+  .guard,
+  .flex,
   .enterLeft,
   .enterRight,
   .lungeRight,

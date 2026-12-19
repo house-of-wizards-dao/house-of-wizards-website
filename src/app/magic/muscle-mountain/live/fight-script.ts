@@ -13,13 +13,20 @@ export type Corner = "first" | "second";
 // script only decides how it is told.
 export type Beat =
   | { kind: "intro"; line: string }
+  | {
+      kind: "entrance";
+      corner: Corner;
+      move: "strike" | "guard" | "flex";
+      line: string;
+    }
   | { kind: "exchange"; attacker: Corner; line: string }
   | { kind: "finish"; line: string }
   | { kind: "spin"; line: string }
   | { kind: "land"; roll: number; line: string };
 
 export const BEAT_MS: Record<Beat["kind"], number> = {
-  intro: 1000,
+  intro: 1400,
+  entrance: 2600,
   exchange: 1400,
   finish: 1400,
   spin: 1600,
@@ -49,6 +56,58 @@ const fateText = (match: FoughtMatch, fates: FateLines) => {
   }
 };
 
+const entrance = (warrior: MountainWarrior, corner: Corner): Beat => {
+  const { name, signature } = warrior;
+  const motion = (move: "strike" | "guard" | "flex", line: string): Beat => ({
+    kind: "entrance",
+    corner,
+    move,
+    line,
+  });
+  if (!signature)
+    return motion(
+      "flex",
+      `${name} chalks up. The crowd chants #${warrior.tokenId}!`,
+    );
+  const item = signature.name;
+  const short = name.split(" ")[0];
+  if (signature.companion && signature.part === "weapon") {
+    const escort =
+      signature.companion === "Robo Dog"
+        ? "The Robo Dog fetches a dumbbell. Nobody threw one."
+        : `The ${signature.companion} takes the best seat in the gym.`;
+    return motion("strike", `${short} raises the ${item}. ${escort}`);
+  }
+  switch (signature.part) {
+    case "weapon":
+      return motion(
+        "strike",
+        `${short} swings the ${item}. The spotters take a step back.`,
+      );
+    case "shield":
+      return motion(
+        "guard",
+        `${short} plants the ${item}. The mountain flinches first.`,
+      );
+    case "rune":
+      return motion(
+        "flex",
+        `${short} calls on the ${item}. Every barbell rises an inch.`,
+      );
+    case "companion":
+      return motion(
+        "flex",
+        `The ${item} leads ${short} to the ring. Two sets of fans go wild.`,
+      );
+    case "body":
+    case "head":
+      return motion(
+        "flex",
+        `${short} takes the stage. The front row unfurls a banner for “${item}”!`,
+      );
+  }
+};
+
 export const fightScript = (
   match: FoughtMatch,
   lines: FightLines,
@@ -60,6 +119,8 @@ export const fightScript = (
   const used = new Set<number>();
   const beats: Beat[] = [
     { kind: "intro", line: `${names.first} versus ${names.second}!` },
+    entrance(match.first, "first"),
+    entrance(match.second, "second"),
   ];
   for (let i = 0; i < exchanges; i++) {
     const attacker: Corner =

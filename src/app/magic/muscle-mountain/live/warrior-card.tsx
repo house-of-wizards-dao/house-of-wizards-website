@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { CopyLink, fightLink } from "./share";
+import type { useFavorites } from "./favorites";
 import { X } from "lucide-react";
 import type { WarriorPath } from "@/lib/muscle-mountain/live-bracket";
 import { cn } from "@/lib/utils";
@@ -29,7 +31,7 @@ const standingOf = (path: WarriorPath, totalRounds: number): Standing => {
       return { label: "Burned", fate: "fallen", tone: "text-[#ff5a3c]" };
     case "imprisoned":
       return {
-        label: "In the Forgotten Prison",
+        label: "Sent to the Forgotten Prison",
         fate: "jailed",
         tone: "text-[#b9a7c9]",
       };
@@ -73,11 +75,15 @@ const stepTone: Record<Step["result"], string> = {
 
 export const WarriorCard = ({
   path,
+  base,
+  favorites,
   totalRounds,
   onClose,
   onSelect,
 }: {
   path: WarriorPath;
+  base: string;
+  favorites: ReturnType<typeof useFavorites>;
   totalRounds: number;
   onClose: () => void;
   onSelect: (tokenId: string) => void;
@@ -131,6 +137,22 @@ export const WarriorCard = ({
         </div>
       </div>
 
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          className={pixel.button}
+          type="button"
+          aria-pressed={favorites.ids.includes(path.warrior.tokenId)}
+          onClick={() => favorites.toggle(path.warrior.tokenId)}
+        >
+          {favorites.ids.includes(path.warrior.tokenId)
+            ? "Unfollow"
+            : "Follow Warrior"}
+        </button>
+        <CopyLink
+          href={base + "&warrior=" + path.warrior.tokenId}
+          label="Copy record link"
+        />
+      </div>
       <dl className="mt-6 grid grid-cols-3 gap-2 text-center">
         {[
           { label: "Fights won", value: wins },
@@ -213,6 +235,27 @@ export const WarriorCard = ({
                 <p className="mt-2 text-sm text-[#f2efe8]/50">
                   No opponent. Free climb.
                 </p>
+              )}
+              {step.opponent && step.result !== "pending" && (
+                <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#ffd27a]">
+                  <a
+                    className="underline"
+                    href={fightLink(base, step.round, step.matchIndex)}
+                  >
+                    Watch fight
+                  </a>
+                  <button
+                    className="underline"
+                    type="button"
+                    onClick={() =>
+                      step.opponent && favorites.toggle(step.opponent.tokenId)
+                    }
+                  >
+                    {favorites.ids.includes(step.opponent.tokenId)
+                      ? "Unfollow opponent"
+                      : "Follow opponent"}
+                  </button>
+                </div>
               )}
               {step.result !== "bye" ? (
                 <p

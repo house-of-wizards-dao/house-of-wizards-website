@@ -17,12 +17,26 @@ export const metadata = {
 const LivePage = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ season?: string }>;
+  searchParams: Promise<{
+    season?: string;
+    fight?: string;
+    warrior?: string;
+    results?: string;
+  }>;
 }) => {
-  const { season } = await searchParams;
+  const { season, fight, warrior, results } = await searchParams;
+  if (
+    (fight !== undefined &&
+      (typeof fight !== "string" || !/^\d{1,3}-\d{1,6}$/.test(fight))) ||
+    (warrior !== undefined &&
+      (typeof warrior !== "string" || !/^\d{1,6}$/.test(warrior)))
+  )
+    notFound();
   if (
     season !== undefined &&
-    (!/^[1-9]\d*$/.test(season) || !Number.isSafeInteger(Number(season)))
+    (typeof season !== "string" ||
+      !/^[1-9]\d*$/.test(season) ||
+      !Number.isSafeInteger(Number(season)))
   )
     notFound();
   if (!muscleMountainEnabled()) notFound();
@@ -30,7 +44,13 @@ const LivePage = async ({
     <div
       className={`${metal.variable} ${pixelFont.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
     >
-      <header className="relative isolate h-56 overflow-hidden sm:h-72">
+      <header
+        className={
+          fight
+            ? "relative isolate h-16 overflow-hidden"
+            : "relative isolate h-56 overflow-hidden sm:h-72"
+        }
+      >
         <h1 className="sr-only">Battle of Muscle Mountain: live</h1>
         <Image
           src="/img/muscle-mountain/hero.png"
@@ -44,7 +64,8 @@ const LivePage = async ({
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
         <LiveView
-          key={season ?? "current"}
+          key={[season, fight, warrior, results].join(":")}
+          view={{ replay: fight, warrior, results: results === "1" }}
           season={season ? Number(season) : undefined}
           fates={LORE.fates}
           fight={LORE.fight}

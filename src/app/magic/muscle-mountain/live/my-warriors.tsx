@@ -1,4 +1,5 @@
 "use client";
+import { fightLink, seasonLink } from "./share";
 import { signupOpen } from "@/lib/muscle-mountain/gate";
 
 import { useEffect, useMemo, useState } from "react";
@@ -261,11 +262,15 @@ const writeSeen = (key: string, seen: Seen) => {
 // Results since this wallet last dismissed the recap. A first visit records
 // what is already known and shows nothing.
 const Recap = ({
+  children,
+  base,
   mine,
   storageKey,
   onWatch,
 }: {
   mine: readonly Mine[];
+  children: React.ReactNode;
+  base: string;
   storageKey: string;
   onWatch: WatchFight;
 }) => {
@@ -281,44 +286,87 @@ const Recap = ({
       .slice(seen[m.entrant.tokenId] ?? 0)
       .map((result) => ({ warrior: m.entrant, result })),
   );
-  if (fresh.length === 0) return null;
+  // Show only the first unseen bout per entrant. Listing subsequent bouts
+  // would give away who advanced even if all scores were hidden.
+  const [revealed, setRevealed] = useState("");
+  const version = JSON.stringify(countsOf(mine));
+  if (fresh.length === 0) return children;
+  if (revealed !== version)
+    return (
+      <div className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}>
+        <p className={cn(pixel.pixelText, "text-[#ffd27a]")}>
+          While you were away
+        </p>
+        <ul className="my-3 space-y-2">
+          {mine.map(({ entrant, results }) => {
+            const fight = results[seen[entrant.tokenId] ?? 0];
+            return fight ? (
+              <li key={entrant.tokenId}>
+                <a
+                  className="underline"
+                  href={fightLink(base, fight.round, fight.matchIndex)}
+                >
+                  Watch {entrant.name} · {fight.roundName}
+                </a>
+              </li>
+            ) : null;
+          })}
+        </ul>
+        <button
+          type="button"
+          className={pixel.button}
+          onClick={() => setRevealed(version)}
+        >
+          Show results and claims
+        </button>
+      </div>
+    );
   const dismiss = () => {
     const counts = countsOf(mine);
     writeSeen(storageKey, counts);
     setSeen(counts);
   };
   return (
-    <div role="status" className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}>
-      <p className={cn(pixel.pixelText, "text-sm uppercase text-[#ffd27a]")}>
-        While you were away
-      </p>
-      <ul className="mt-2 space-y-2 text-sm text-[#f2efe8]/85">
-        {fresh.map(({ warrior, result }) => (
-          <li
-            key={`${warrior.tokenId}-${result.round}`}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1"
-          >
-            <span>{recapLine(warrior.name, result)}</span>
-            <button
-              type="button"
-              className={pixel.button}
-              onClick={() =>
-                onWatch({ round: result.round, matchIndex: result.matchIndex })
-              }
-            >
-              Watch
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        className={cn(pixel.button, "mt-3")}
-        onClick={dismiss}
+    <>
+      <div
+        role="status"
+        className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}
       >
-        Got it
-      </button>
-    </div>
+        <p className={cn(pixel.pixelText, "text-sm uppercase text-[#ffd27a]")}>
+          While you were away
+        </p>
+        <ul className="mt-2 space-y-2 text-sm text-[#f2efe8]/85">
+          {fresh.map(({ warrior, result }) => (
+            <li
+              key={`${warrior.tokenId}-${result.round}`}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1"
+            >
+              <span>{recapLine(warrior.name, result)}</span>
+              <button
+                type="button"
+                className={pixel.button}
+                onClick={() =>
+                  onWatch({
+                    round: result.round,
+                    matchIndex: result.matchIndex,
+                  })
+                }
+              >
+                Watch
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          className={cn(pixel.button, "mt-3")}
+          onClick={dismiss}
+        >
+          Got it
+        </button>
+      </div>
+      {children}
+    </>
   );
 };
 
@@ -573,22 +621,24 @@ export const MyWarriors = ({
           <Recap
             key={owner}
             mine={mine}
+            base={seasonLink(event.seasonId)}
             storageKey={seenKey(event.seasonId, owner)}
             onWatch={onWatch}
-          />
-          <ul className="mt-5 grid gap-3 md:grid-cols-2">
-            {mine.map((m) => (
-              <WarriorRow
-                key={m.entrant.tokenId}
-                mine={m}
-                event={event}
-                chainNow={chainNow}
-                actions={actions}
-                onWatch={onWatch}
-                onSelect={onSelect}
-              />
-            ))}
-          </ul>
+          >
+            <ul className="mt-5 grid gap-3 md:grid-cols-2">
+              {mine.map((m) => (
+                <WarriorRow
+                  key={m.entrant.tokenId}
+                  mine={m}
+                  event={event}
+                  chainNow={chainNow}
+                  actions={actions}
+                  onWatch={onWatch}
+                  onSelect={onSelect}
+                />
+              ))}
+            </ul>
+          </Recap>
         </>
       )}
     </section>
