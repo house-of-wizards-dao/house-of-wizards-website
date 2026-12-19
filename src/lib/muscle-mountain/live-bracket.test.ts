@@ -108,3 +108,31 @@ describe("warriorPath", () => {
     expect(warriorPath(bracket, "999")).toBeNull();
   });
 });
+
+it("preserves completed fights on abort, including refused prisoners after a claim", () => {
+  const e = event({
+    status: "aborted",
+    round: 2,
+    roundWords: ["1001"],
+    odds: {
+      death: [0, 0, 0, 0, 0],
+      prison: [10000, 10000, 10000, 10000, 10000],
+    },
+  });
+  const jailed = liveBracket(e)?.imprisoned;
+  if (!jailed?.length) throw new Error("No prisoner");
+  e.entrants = e.entrants.map((w) =>
+    w === jailed[0] ? { ...w, status: "returned", roundOut: 1 } : w,
+  );
+  const bracket = liveBracket(e);
+  expect(bracket?.rounds).toHaveLength(1);
+  expect(bracket?.imprisoned).toHaveLength(jailed.length - 1);
+  expect(bracket?.rounds[0].matches[5]).toMatchObject({
+    kind: "fought",
+    prisonRefused: true,
+    fate: "freed",
+  });
+  expect(
+    bracket && warriorPath(bracket, jailed[0].tokenId)?.steps.at(-1)?.result,
+  ).toBe("freed");
+});

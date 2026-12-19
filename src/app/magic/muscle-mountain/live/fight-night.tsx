@@ -60,7 +60,9 @@ const isFought = (
 const FateMeter = ({
   odds,
   roll,
+  refused,
 }: {
+  refused?: boolean;
   odds: RoundOdds;
   roll: number | null;
 }) => {
@@ -114,7 +116,7 @@ const FateMeter = ({
             FATE_STYLE[landed].text,
           )}
         >
-          {FATE_STYLE[landed].label}
+          {refused ? "Prison refused · Walks away" : FATE_STYLE[landed].label}
         </p>
       ) : null}
     </div>
@@ -301,6 +303,7 @@ const Stage = ({
         {showMeter ? (
           <FateMeter
             odds={odds}
+            refused={match.prisonRefused}
             roll={current.kind === "land" ? current.roll : null}
           />
         ) : null}

@@ -7,9 +7,24 @@ import type { LiveSnapshot } from "@/lib/muscle-mountain/live-types";
 const FRESH_MS = 4000;
 let cached: { at: number; snapshot: Promise<LiveSnapshot> } | null = null;
 
-export const GET = async () => {
+export const GET = async (request: Request) => {
   if (!muscleMountainEnabled())
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const season = new URL(request.url).searchParams.get("season");
+  if (season !== null) {
+    if (!/^[1-9]\d*$/.test(season) || !Number.isSafeInteger(Number(season)))
+      return NextResponse.json({ error: "Invalid season" }, { status: 400 });
+    try {
+      return NextResponse.json(await readLiveSnapshot(Number(season)), {
+        headers: { "Cache-Control": "no-store" },
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { error: "Season unavailable" },
+        { status: error instanceof RangeError ? 404 : 503 },
+      );
+    }
+  }
   if (!cached || Date.now() - cached.at > FRESH_MS) {
     const snapshot = readLiveSnapshot();
     cached = { at: Date.now(), snapshot };

@@ -37,6 +37,8 @@ const take = (bits: bigint, offset: number, width: number) =>
 
 const fateText = (match: FoughtMatch, fates: FateLines) => {
   const name = match.loser.name;
+  if (match.prisonRefused)
+    return `The Prison refused ${name}. Free to go home!`;
   switch (match.fate) {
     case "fell":
       return fateLine(fates.fell, name);

@@ -53,11 +53,10 @@ const nextAction = (
       action: { kind: "withdraw", tokenId: entrant.tokenId },
       label: "Pull out",
     };
-  if (entrant.status === "returned") return null;
   const claimable =
-    (s.kind === "out" && s.fate === "freed") ||
-    (s.kind === "champion" && event.status === "finished") ||
-    (s.kind === "refunded" && !s.claimed);
+    entrant.status === "freed" ||
+    (entrant.status === "champion" && event.status === "finished") ||
+    (entrant.status === "entered" && event.status === "aborted");
   return claimable
     ? {
         action: {
@@ -203,7 +202,7 @@ const StandingText = ({
             s.fate === "imprisoned" && "text-[#b9a7c9]",
           )}
         >
-          {lostLine(s.fate, s.roundName, s.by.name)}
+          {lostLine(s.fate, s.roundName, s.by?.name ?? "another Warrior")}
           {s.fate === "freed"
             ? entrant.status === "returned"
               ? " Back home."

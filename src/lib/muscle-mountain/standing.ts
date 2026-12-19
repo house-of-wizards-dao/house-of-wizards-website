@@ -32,7 +32,7 @@ export type Standing =
       round: number;
       roundName: string;
       fate: LostResult;
-      by: MountainWarrior;
+      by: MountainWarrior | null;
       matchIndex: number;
     }
   // The event was aborted; the Warrior can be claimed back.
@@ -58,8 +58,28 @@ export const standing = (
   bracket: SeasonBracket<MountainWarrior> | null,
   entrant: LiveEntrant,
 ): Standing => {
-  if (event.status === "aborted")
-    return { kind: "refunded", claimed: entrant.status === "returned" };
+  if (event.status === "aborted") {
+    if (
+      entrant.status === "entered" ||
+      (entrant.status === "returned" && !entrant.roundOut)
+    )
+      return { kind: "refunded", claimed: entrant.status === "returned" };
+    const round = entrant.roundOut;
+    const path = bracket && warriorPath(bracket, entrant.tokenId);
+    return {
+      kind: "out",
+      round,
+      roundName: roundName(event.totalRounds, round),
+      by: path?.steps.at(-1)?.opponent ?? null,
+      matchIndex: bracket ? matchIndexOf(bracket, round, entrant.tokenId) : 0,
+      fate:
+        entrant.status === "fallen"
+          ? "fell"
+          : entrant.status === "imprisoned"
+            ? "imprisoned"
+            : "freed",
+    };
+  }
   if (!bracket) return { kind: "entered" };
   if (entrant.status === "champion") return { kind: "champion" };
   const path = warriorPath(bracket, entrant.tokenId);

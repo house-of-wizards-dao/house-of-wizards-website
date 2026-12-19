@@ -31,7 +31,7 @@ const FEED = 30;
 
 // Poll the shared snapshot and keep a chain clock for countdowns. The local
 // demo chain jumps ahead in time, so countdowns follow chain time, not ours.
-const useLiveSnapshot = () => {
+const useLiveSnapshot = (season?: number) => {
   const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null);
   const [failed, setFailed] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -44,9 +44,14 @@ const useLiveSnapshot = () => {
     let active = true;
     const load = async () => {
       try {
-        const response = await fetch("/api/muscle-mountain/live", {
-          cache: "no-store",
-        });
+        const response = await fetch(
+          season
+            ? `/api/muscle-mountain/live?season=${season}`
+            : "/api/muscle-mountain/live",
+          {
+            cache: "no-store",
+          },
+        );
         if (!response.ok) throw new Error(String(response.status));
         const next = (await response.json()) as LiveSnapshot;
         if (!active) return;
@@ -66,7 +71,7 @@ const useLiveSnapshot = () => {
       clearInterval(poll);
       clearInterval(tick);
     };
-  }, [version]);
+  }, [version, season]);
 
   return { snapshot, failed, chainNow: now + offset, refresh };
 };
@@ -427,6 +432,16 @@ const EventView = ({
   return (
     <>
       <Headline {...headline} />
+      {event.seasonId > 1 && (
+        <p className="mt-4 text-center text-sm">
+          <a
+            className="underline text-[#ffd27a]"
+            href={`?season=${event.seasonId - 1}`}
+          >
+            Earlier claims · Season {event.seasonId - 1}
+          </a>
+        </p>
+      )}
       {event.status === "finished" && bracket?.champion ? (
         <div className="mt-10">
           <Summit champion={bracket.champion} />
@@ -469,7 +484,7 @@ const EventView = ({
             key={event.round}
             rounds={bracket.rounds}
             totalRounds={event.totalRounds}
-            current={Math.min(event.round, event.totalRounds)}
+            current={bracket.rounds.at(-1)?.round ?? 1}
             onSelect={setSelected}
           />
           {latest && latestFought.length > 0 ? (
@@ -493,15 +508,17 @@ const EventView = ({
 };
 
 export const LiveView = ({
+  season,
   fates,
   fight,
   memorial,
 }: {
+  season?: number;
   fates: FateLines;
   fight: FightLines;
   memorial: MemorialLines;
 }) => {
-  const { snapshot, failed, chainNow, refresh } = useLiveSnapshot();
+  const { snapshot, failed, chainNow, refresh } = useLiveSnapshot(season);
   if (!snapshot)
     return (
       <p role="status" className="text-center text-[#f2efe8]/60">
@@ -512,6 +529,14 @@ export const LiveView = ({
     );
   return (
     <>
+      {season && (
+        <p className="mb-4 text-center">
+          Season {season} ·{" "}
+          <a href="/magic/muscle-mountain/live" className="underline">
+            Return to current event
+          </a>
+        </p>
+      )}
       {failed ? (
         <p className="mb-6 text-center text-sm text-[#ff5a3c]">
           Lost contact with the mountain; showing the last update.
@@ -524,6 +549,7 @@ export const LiveView = ({
         />
       ) : (
         <EventView
+          key={`${snapshot.contract.mountain}:${snapshot.seasonId}`}
           event={snapshot}
           chainNow={chainNow}
           fates={fates}

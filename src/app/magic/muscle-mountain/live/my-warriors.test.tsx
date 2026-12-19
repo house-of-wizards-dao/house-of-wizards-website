@@ -212,3 +212,64 @@ it("shows progress and failures beside the Warrior they belong to", () => {
     "Cancelled in your wallet.",
   );
 });
+
+it("keeps a refused prisoner claimable with the original season ID", () => {
+  const e = event({
+    seasonId: 3,
+    round: 2,
+    roundWords: ["11"],
+    odds: {
+      death: [0, 0, 0, 0, 0],
+      prison: [10000, 10000, 10000, 10000, 10000],
+    },
+  });
+  const loser = liveBracket(e)?.imprisoned[0];
+  if (!loser) throw new Error("Expected a loser");
+  e.entrants = entrants.map((w) =>
+    w.tokenId === loser.tokenId
+      ? { ...w, owner: MINE.toLowerCase(), roundOut: 1, status: "freed" }
+      : { ...w, owner: THEIRS },
+  );
+  const run = withActions(e);
+  expect(screen.getByText(/Can be claimed back/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Claim back" }));
+  expect(run).toHaveBeenCalledWith({
+    kind: "claim",
+    tokenId: loser.tokenId,
+    seasonId: 3,
+  });
+});
+
+it("never offers refunds for a burned or imprisoned Warrior after an abort", () => {
+  withActions(
+    event({
+      status: "aborted",
+      seedWord: null,
+      entrants: entrants.map((w, i) => ({
+        ...w,
+        roundOut: 1,
+        status: i === 0 ? "fallen" : "imprisoned",
+      })),
+    }),
+  );
+  expect(screen.queryByRole("button", { name: "Claim back" })).toBeNull();
+  expect(screen.getByText(/Burned in/)).toBeInTheDocument();
+  expect(screen.getByText(/Dragged to/)).toBeInTheDocument();
+});
+
+it("keeps a claimed champion's title without a second claim", () => {
+  const e = event({
+    status: "finished",
+    round: 3,
+    roundWords: ["11", "22", "33"],
+  });
+  const id = liveBracket(e)?.champion?.tokenId;
+  e.entrants = entrants.map((w) => ({
+    ...w,
+    owner: w.tokenId === id ? MINE.toLowerCase() : THEIRS,
+    status: "returned",
+  }));
+  withActions(e);
+  expect(screen.getByText(/Champion of Muscle Mountain/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Claim back" })).toBeNull();
+});

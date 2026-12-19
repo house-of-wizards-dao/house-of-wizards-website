@@ -10,7 +10,6 @@ import { foundry, mainnet } from "viem/chains";
 import { warriorsWithTraitsMap } from "@/data/warriorsWithTraitsMap";
 import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { muscleMountainAbi } from "./abi";
-import type { TierOdds } from "./bracket";
 import { LOCAL_MOUNTAIN_CHAIN_ID, LOCAL_MOUNTAIN_RPC } from "./local";
 import type { LiveEntrantStatus, LiveSnapshot, LiveStatus } from "./live-types";
 
@@ -77,18 +76,29 @@ export const warrior = (tokenId: bigint) => {
   };
 };
 
-export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
+export const readLiveSnapshot = async (
+  requestedSeason?: number,
+): Promise<LiveSnapshot> => {
   const target = await findTarget();
   if (!target) return { status: "unscheduled", source: "none" };
   const client = clientFor(target);
-  const contract = { address: target.address, abi: muscleMountainAbi } as const;
-  const seasonId = await client.readContract({
+  // Keep the cursor, entrant statuses and random words on the same block.
+  const block = await client.getBlock();
+  const contract = {
+    address: target.address,
+    abi: muscleMountainAbi,
+    blockNumber: block.number,
+  } as const;
+  const current = await client.readContract({
     ...contract,
     functionName: "currentSeason",
   });
+  if (requestedSeason && requestedSeason > current)
+    throw new RangeError("Unknown season");
+  const seasonId = requestedSeason ? BigInt(requestedSeason) : current;
   if (seasonId === 0n) return { status: "unscheduled", source: target.source };
 
-  const [season, count, block, warriors] = await Promise.all([
+  const [season, count, warriors] = await Promise.all([
     client.readContract({
       ...contract,
       functionName: "getSeason",
@@ -99,7 +109,6 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
       functionName: "entrantCount",
       args: [seasonId],
     }),
-    client.getBlock(),
     client.readContract({ ...contract, functionName: "warriors" }),
   ]);
   const pages = await Promise.all(
@@ -116,11 +125,11 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
 
   // Step zero seeds the bracket; step r is round r. Only steps whose randomness
   // has been delivered are read.
-  const bracketDrawn = status === "running" || status === "finished";
+  const bracketDrawn = season.round > 0;
   const knownRounds =
     status === "finished"
       ? season.totalRounds
-      : status === "running"
+      : bracketDrawn
         ? season.round - (season.randomnessReady ? 0 : 1)
         : 0;
   const words = bracketDrawn
@@ -135,14 +144,6 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
       )
     : [];
 
-  const odds = (values: readonly number[]) =>
-    [
-      values[0],
-      values[1],
-      values[2],
-      values[3],
-      values[4],
-    ] as unknown as TierOdds;
   return {
     status,
     source: target.source,
@@ -158,8 +159,8 @@ export const readLiveSnapshot = async (): Promise<LiveSnapshot> => {
     nextRoundAt: Number(season.nextRoundAt),
     minEntrants: season.config.minEntrants,
     odds: {
-      death: odds(season.config.deathBps),
-      prison: odds(season.config.prisonBps),
+      death: season.config.deathBps,
+      prison: season.config.prisonBps,
     },
     round: season.round,
     totalRounds: season.totalRounds,

@@ -14,7 +14,17 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-const LivePage = () => {
+const LivePage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ season?: string }>;
+}) => {
+  const { season } = await searchParams;
+  if (
+    season !== undefined &&
+    (!/^[1-9]\d*$/.test(season) || !Number.isSafeInteger(Number(season)))
+  )
+    notFound();
   if (!muscleMountainEnabled()) notFound();
   return (
     <div
@@ -34,6 +44,8 @@ const LivePage = () => {
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
         <LiveView
+          key={season ?? "current"}
+          season={season ? Number(season) : undefined}
           fates={LORE.fates}
           fight={LORE.fight}
           memorial={LORE.memorial}

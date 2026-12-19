@@ -115,6 +115,7 @@ export type BracketMatch<T> =
       winner: T;
       loser: T;
       fate: LoserFate;
+      prisonRefused?: boolean;
       seed: Hex;
     };
 

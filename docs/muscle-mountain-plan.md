@@ -11,7 +11,7 @@ Branch `feat/muscle-mountain` began this pass at `c8a1c32`. The owner asked for 
 
 ## Milestones
 
-- [ ] **M1 · Trustworthy results and claims.** Pin reads to one block. Distinguish the original roll from a refused transfer. Honor final entrant state in the recap, bracket, memorial and actions. Keep burns and imprisonments after abort. Expose earlier season claims after rescheduling. Test refusal, abort, claimed champion and refunded entries.
+- [x] **M1 · Trustworthy results and claims.** Pin reads to one block. Distinguish the original roll from a refused transfer. Honor final entrant state in the recap, bracket, memorial and actions. Keep burns and imprisonments after abort. Expose earlier season claims after rescheduling. Test refusal, abort, claimed champion and refunded entries.
 - [ ] **M2 · Gates and consent.** Share the clock and gate rules across the overview, live view and wallet. Handle a future start, the reset when the field falls below the minimum and a closed gate awaiting the draw. Enable public navigation with the feature flag. Show live rules, conditional and overall risk, recipient consequences, backpack link, ID lookup and confirmation before entry. Check Prison readiness before scheduling and monitor it during the climb.
 - [ ] **M3 · Live viewing and costs.** Fix the first Fight Night appearing after a poll, start the ledges on the active round, center a selection, identify a single play-in and rotate rival matchups. Reduce snapshot traffic, avoid overlapping requests, pause background tabs and keep claims fresh.
 - [ ] **M4 · Personal fights and spectators.** Use real traits in deterministic entrances and moves. Preload portraits, add shareable spoiler-free replays including the final, preserve quick results and claims. Add local favorites and a way to follow an opponent.
@@ -31,3 +31,4 @@ Use Node 26 and pnpm. On this workstation the binaries live in `~/.local/share/f
 ## Progress log
 
 - Planning · Review incorporated above. No application changes yet. Begin M1.
+- M1 · Claims follow custody, abort preserves completed fights, and ?season= links reach earlier claims. TypeScript, scoped ESLint and 71 tests passed. Next M2.
