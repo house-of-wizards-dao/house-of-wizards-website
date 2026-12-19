@@ -176,3 +176,14 @@ describe("FightNight", () => {
     expect(stage).toHaveTextContent("That's the whole Quarterfinals.");
   });
 });
+
+it("recalls both previous victories before the next exchange", () => {
+  const match = fought(2)[0];
+  const beats = fightScript(match, LORE.fight, LORE.fates, {
+    round: 2,
+    previous: bracket.rounds[0],
+  });
+  expect(beats[3].kind).toBe("rivalry");
+  expect(beats[3].line).toContain("beat");
+  expect(beats[3].line).not.toContain("undefined");
+});

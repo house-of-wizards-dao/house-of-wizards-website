@@ -1,4 +1,8 @@
-import { lossRoll, type BracketMatch } from "@/lib/muscle-mountain/bracket";
+import {
+  lossRoll,
+  type BracketRound,
+  type BracketMatch,
+} from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { fateLine, fillLine, type FateLines, type FightLines } from "../lore";
 
@@ -13,6 +17,7 @@ export type Corner = "first" | "second";
 // script only decides how it is told.
 export type Beat =
   | { kind: "intro"; line: string }
+  | { kind: "rivalry"; line: string }
   | {
       kind: "entrance";
       corner: Corner;
@@ -26,7 +31,8 @@ export type Beat =
 
 export const BEAT_MS: Record<Beat["kind"], number> = {
   intro: 1400,
-  entrance: 2600,
+  entrance: 3200,
+  rivalry: 3200,
   exchange: 1400,
   finish: 1400,
   spin: 1600,
@@ -56,7 +62,14 @@ const fateText = (match: FoughtMatch, fates: FateLines) => {
   }
 };
 
-const entrance = (warrior: MountainWarrior, corner: Corner): Beat => {
+const shortName = (name: string) =>
+  name.startsWith("The ") ? name : name.split(" ")[0];
+
+const entrance = (
+  warrior: MountainWarrior,
+  corner: Corner,
+  round: number,
+): Beat => {
   const { name, signature } = warrior;
   const motion = (move: "strike" | "guard" | "flex", line: string): Beat => ({
     kind: "entrance",
@@ -69,49 +82,133 @@ const entrance = (warrior: MountainWarrior, corner: Corner): Beat => {
       "flex",
       `${name} chalks up. The crowd chants #${warrior.tokenId}!`,
     );
-  const item = signature.name;
-  const short = name.split(" ")[0];
-  if (signature.companion && signature.part === "weapon") {
+  const short = shortName(name);
+  const { name: item, companion, shield, rune } = signature;
+  // Rotate through real equipment. Older archives may have only a primary item.
+  const options: Beat[] = [];
+  if (signature.part === "weapon") {
     const escort =
-      signature.companion === "Robo Dog"
+      companion === "Robo Dog"
         ? "The Robo Dog fetches a dumbbell. Nobody threw one."
-        : `The ${signature.companion} takes the best seat in the gym.`;
-    return motion("strike", `${short} raises the ${item}. ${escort}`);
-  }
-  switch (signature.part) {
-    case "weapon":
-      return motion(
+        : `The ${companion} takes the best seat in the gym.`;
+    options.push(
+      motion(
         "strike",
-        `${short} swings the ${item}. The spotters take a step back.`,
-      );
-    case "shield":
-      return motion(
+        companion
+          ? `${short} raises the ${item}. ${escort}`
+          : `${short} swings the ${item}. The spotters take a step back.`,
+      ),
+    );
+    options.push(
+      motion(
+        "flex",
+        `${short} curls the ${item} one-handed. The crowd counts every rep.`,
+      ),
+    );
+    options.push(
+      motion("guard", `${short} grips the ${item}. Even the back row ducks.`),
+    );
+  }
+  if (shield || signature.part === "shield") {
+    options.push(
+      motion(
         "guard",
-        `${short} plants the ${item}. The mountain flinches first.`,
-      );
-    case "rune":
-      return motion(
+        `${short} plants the ${shield ?? item}. The mountain flinches first.`,
+      ),
+    );
+    options.push(
+      motion(
+        "strike",
+        `${short} pounds the ${shield ?? item}. The bleachers stomp in time.`,
+      ),
+    );
+  }
+  if (rune || signature.part === "rune") {
+    options.push(
+      motion(
         "flex",
-        `${short} calls on the ${item}. Every barbell rises an inch.`,
-      );
-    case "companion":
-      return motion(
+        `${short} calls on the ${rune ?? item}. Every barbell rises an inch.`,
+      ),
+    );
+    options.push(
+      motion(
+        "guard",
+        `The ${rune ?? item} glows. ${short} holds still. The ropes start shaking.`,
+      ),
+    );
+  }
+  if (companion || signature.part === "companion") {
+    options.push(
+      motion(
         "flex",
-        `The ${item} leads ${short} to the ring. Two sets of fans go wild.`,
-      );
-    case "body":
-    case "head":
-      return motion(
+        `The ${companion ?? item} leads ${short} to the ring. Two sets of fans go wild.`,
+      ),
+    );
+    options.push(
+      motion(
+        "guard",
+        `${short} takes a stance. The ${companion ?? item} copies it perfectly.`,
+      ),
+    );
+  }
+  if (
+    signature.part === "body" ||
+    signature.part === "head" ||
+    !options.length
+  ) {
+    options.push(
+      motion(
         "flex",
         `${short} takes the stage. The front row unfurls a banner for “${item}”!`,
-      );
+      ),
+    );
+    options.push(
+      motion(
+        "guard",
+        `${short} squares up. A chant of “${item}!” shakes the rafters.`,
+      ),
+    );
   }
+  return options[
+    ((Number(warrior.tokenId) % 10 || 0) + round - 1) % options.length
+  ];
 };
 
+type FightHistory = {
+  round: number;
+  previous?: BracketRound<MountainWarrior>;
+};
+
+// Single elimination gives each fighter exactly one parent match. Only mention
+// the previous ledge, even when this replay comes from a completed archive.
+const rivalry = (
+  match: FoughtMatch,
+  previous?: BracketRound<MountainWarrior>,
+) => {
+  const { first, second, index } = match;
+  const a = shortName(first.name),
+    b = shortName(second.name);
+  if (
+    "owner" in first &&
+    "owner" in second &&
+    first.owner &&
+    first.owner === second.owner
+  )
+    return `Same wallet, opposite corners. ${a} and ${b} used to share a bench.`;
+  const left = previous?.matches[2 * index],
+    right = previous?.matches[2 * index + 1];
+  if (left?.kind === "fought" && right?.kind === "fought")
+    return `${a} beat ${shortName(left.loser.name)}. ${b} beat ${shortName(right.loser.name)}. Now they meet.`;
+  if (left?.kind === "fought")
+    return `${a} beat ${shortName(left.loser.name)} in the play-in. ${b} comes in fresh.`;
+  if (right?.kind === "fought")
+    return `${b} beat ${shortName(right.loser.name)} in the play-in. ${a} comes in fresh.`;
+};
 export const fightScript = (
   match: FoughtMatch,
   lines: FightLines,
   fates: FateLines,
+  history: FightHistory = { round: 1 },
 ): Beat[] => {
   const bits = flavour(match.seed);
   const names = { first: match.first.name, second: match.second.name };
@@ -119,9 +216,11 @@ export const fightScript = (
   const used = new Set<number>();
   const beats: Beat[] = [
     { kind: "intro", line: `${names.first} versus ${names.second}!` },
-    entrance(match.first, "first"),
-    entrance(match.second, "second"),
+    entrance(match.first, "first", history.round),
+    entrance(match.second, "second", history.round),
   ];
+  const story = rivalry(match, history.previous);
+  if (story) beats.push({ kind: "rivalry", line: story });
   for (let i = 0; i < exchanges; i++) {
     const attacker: Corner =
       take(bits, 1 + i * 9, 1) === 0 ? "first" : "second";

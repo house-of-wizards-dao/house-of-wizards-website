@@ -41,5 +41,5 @@ it("remembers the companion of a fallen Warrior", () => {
       ...finished.entrants[0],
       signature: { part: "weapon", name: "Katana", companion: "Robo Dog" },
     }),
-  ).toEqual("The Robo Dog still waits at the gate.");
+  ).toEqual("The Robo Dog still waits for Warrior 0 at the gate.");
 });

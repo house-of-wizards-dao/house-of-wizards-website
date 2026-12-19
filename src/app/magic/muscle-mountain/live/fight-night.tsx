@@ -135,6 +135,8 @@ const motionFor = (
   switch (beat.kind) {
     case "intro":
       return corner === "first" ? motion.enterLeft : motion.enterRight;
+    case "rivalry":
+      return "";
     case "entrance":
       return beat.corner === corner ? motion[beat.move] : "";
     case "exchange":
@@ -412,9 +414,15 @@ const RoundReplay = ({
   // rather than the match object.
   const seed = match?.seed;
   const beats = useMemo(
-    () => (match ? fightScript(match, lines, fates) : []),
+    () =>
+      match
+        ? fightScript(match, lines, fates, {
+            round: round.round,
+            previous: context?.bracket.rounds[round.round - 2],
+          })
+        : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [seed, lines, fates],
+    [seed, lines, fates, round.round],
   );
   const current = beats.at(beat);
   const hold =

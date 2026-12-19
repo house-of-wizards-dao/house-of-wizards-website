@@ -26,7 +26,7 @@ const props = {
 const final = liveBracket(finished)?.rounds.at(-1)?.matches[0];
 
 it("gives both corners a walkout and uses actual catalog traits", () => {
-  expect(signatureFor("10")).toEqual({
+  expect(signatureFor("10")).toMatchObject({
     part: "weapon",
     name: "Katana",
     companion: "Robo Dog",
@@ -34,7 +34,10 @@ it("gives both corners a walkout and uses actual catalog traits", () => {
   expect(signatureFor("99999")).toBeUndefined();
   if (final?.kind !== "fought") throw new Error("missing final");
   const beats = fightScript(
-    { ...final, first: { ...final.first, signature: signatureFor("10") } },
+    {
+      ...final,
+      first: { ...final.first, tokenId: "10", signature: signatureFor("10") },
+    },
     LORE.fight,
     LORE.fates,
   );
@@ -208,4 +211,45 @@ it("credits only the requested personal replay when the roll lands", () => {
   fireEvent.click(screen.getByText("Skip to end"));
   expect([...readWatched(key)]).toEqual([href]);
   expect(readWatched(scope + ":other").size).toBe(0);
+});
+
+it("rotates actual gear, keeps titles intact and recognizes same-wallet rivals", () => {
+  if (final?.kind !== "fought") throw new Error("missing final");
+  const fighter = {
+    ...final.first,
+    name: "The Green Knight",
+    tokenId: "10",
+    signature: signatureFor("10"),
+  };
+  const entrances = Array.from(
+    { length: 9 },
+    (_, index) =>
+      fightScript({ ...final, first: fighter }, LORE.fight, LORE.fates, {
+        round: index + 1,
+      })[1].line,
+  );
+  expect(entrances[0]).toContain("The Green Knight raises");
+  expect(entrances).toEqual(
+    expect.arrayContaining([
+      expect.stringContaining(fighter.signature?.rune ?? "missing"),
+      expect.stringContaining(fighter.signature?.shield ?? "missing"),
+    ]),
+  );
+  const previous = liveBracket(finished)?.rounds[1];
+  const story = fightScript(
+    {
+      ...final,
+      first: fighter,
+      second: {
+        ...final.second,
+        tokenId: "77",
+        name: "The Emissary",
+        imageUrl: "",
+      },
+    },
+    LORE.fight,
+    LORE.fates,
+    { round: 3, previous },
+  );
+  expect(story[3].line).toMatch(/Same wallet/);
 });
