@@ -94,6 +94,6 @@ The owner approved all [review recommendations](muscle-mountain-community-review
 
 - [x] C1 · Farewells and coronation. A burn holds the embedded replay for the tribute and the next fight control. Both record links, follow and on-demand memorial art are available after the roll. The final names the champion, counts actual wins and lists opponents. 95 focused tests passed.
 - [x] C2 · Pre-draw records, grouped claims, same-wallet replay deduplication, spoiler-safe closing and a personal catch-up route. Completion is stored locally per season, contract and wallet when a personal replay lands. 98 focused tests passed.
-- [ ] C3 · Spectator navigation, timing and opening play-in labels.
+- [x] C3 · Watch and search shortcuts, consistent play-in labels and viewport-aware stage. Confirmed in mobile Chrome that the play-in waited offscreen for 19.5 seconds and started on scroll. Type-check, lint and 98 tests passed.
 - [ ] C4 · Varied trait commentary, earlier wins and rivalry lines.
 - [ ] C5 · Repeat the browser review and regression checks before returning to the operator checklist.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BPS,
   fateForRoll,
@@ -343,6 +343,37 @@ const usePortraits = (first?: string, second?: string) => {
   return !first || !second || ready === key;
 };
 
+// A spectator may be reading the clock or managing a wallet above the stage.
+const useStageVisibility = (single: boolean) => {
+  const stage = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(
+    single || typeof IntersectionObserver === "undefined",
+  );
+  useEffect(() => {
+    const target = stage.current;
+    if (!target) return;
+    let inView = single || typeof IntersectionObserver === "undefined";
+    const update = () => setVisible(inView && !document.hidden);
+    const observer = inView
+      ? null
+      : new IntersectionObserver(
+          ([entry]) => {
+            inView = entry.intersectionRatio >= 0.35;
+            update();
+          },
+          { threshold: 0.35 },
+        );
+    observer?.observe(target);
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [single]);
+  return { stage, visible };
+};
+
 const RoundReplay = ({
   round,
   lines,
@@ -390,10 +421,17 @@ const RoundReplay = ({
     single ||
     (context &&
       (match?.fate === "fell" || round.round === context.bracket.shape.rounds));
+  const { stage, visible } = useStageVisibility(!!single);
   const ready = usePortraits(match?.first.imageUrl, match?.second.imageUrl);
 
   useEffect(() => {
-    if (!playing || !current || !ready || (hold && current.kind === "land"))
+    if (
+      !visible ||
+      !playing ||
+      !current ||
+      !ready ||
+      (hold && current.kind === "land")
+    )
       return;
     const timer = setTimeout(() => {
       if (beat + 1 < beats.length) setBeat(beat + 1);
@@ -403,7 +441,7 @@ const RoundReplay = ({
       }
     }, BEAT_MS[current.kind] / speed);
     return () => clearTimeout(timer);
-  }, [playing, current, beat, beats.length, at, speed, ready, hold]);
+  }, [visible, playing, current, beat, beats.length, at, speed, ready, hold]);
 
   const jump = (next: number) => {
     setAt(Math.max(0, Math.min(next, fights.length)));
@@ -482,38 +520,40 @@ const RoundReplay = ({
           </button>
         </div>
       </div>
-      {match && current && !ready ? (
-        <p className="py-16 text-center" role="status">
-          Warming up…
-        </p>
-      ) : match && current ? (
-        <Stage
-          match={match}
-          beats={beats}
-          beat={beat}
-          odds={round}
-          beatKey={`${at}-${beat}`}
-          onSelect={onSelect}
-        />
-      ) : (
-        <div className="py-16 text-center">
-          <p className={cn(pixel.pixelText, "text-lg text-[#f2efe8]/80")}>
-            {settling
-              ? "That's every fight settled so far. The next ones start as soon as the chain catches up."
-              : `That's the whole ${round.name}.`}
+      <div ref={stage}>
+        {match && current && !ready ? (
+          <p className="py-16 text-center" role="status">
+            Warming up…
           </p>
-          <button
-            type="button"
-            className={cn(pixel.button, "mt-5")}
-            onClick={() => {
-              jump(0);
-              setPlaying(true);
-            }}
-          >
-            Watch again
-          </button>
-        </div>
-      )}
+        ) : match && current ? (
+          <Stage
+            match={match}
+            beats={beats}
+            beat={beat}
+            odds={round}
+            beatKey={`${at}-${beat}`}
+            onSelect={onSelect}
+          />
+        ) : (
+          <div className="py-16 text-center">
+            <p className={cn(pixel.pixelText, "text-lg text-[#f2efe8]/80")}>
+              {settling
+                ? "That's every fight settled so far. The next ones start as soon as the chain catches up."
+                : `That's the whole ${round.name}.`}
+            </p>
+            <button
+              type="button"
+              className={cn(pixel.button, "mt-5")}
+              onClick={() => {
+                jump(0);
+                setPlaying(true);
+              }}
+            >
+              Watch again
+            </button>
+          </div>
+        )}
+      </div>
       {match && fate && ready && hold && context && (
         <FightResult context={context} match={match} round={round.round} />
       )}
@@ -573,7 +613,7 @@ export const FightNight = ({
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2
           id="fight-night"
-          className={`${metalChrome} text-4xl tracking-wide`}
+          className={`${metalChrome} scroll-mt-28 text-4xl tracking-wide`}
         >
           Fight Night: {showing.name}
         </h2>

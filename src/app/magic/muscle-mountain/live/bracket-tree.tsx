@@ -309,7 +309,7 @@ export const MountainStage = ({
             <div key={tier.round}>
               <LedgeName
                 shelf={tier.shelf}
-                name={roundName(totalRounds, tier.round)}
+                name={roundName(totalRounds, tier.round, bracket.shape.byes)}
               />
               <ol
                 className="absolute flex items-end justify-around"
@@ -419,7 +419,7 @@ export const BracketTree = ({
                 }}
                 className={round === start ? pixel.buttonOn : pixel.button}
               >
-                {roundName(totalRounds, round)}
+                {roundName(totalRounds, round, bracket.shape.byes)}
               </button>
             ),
           )}

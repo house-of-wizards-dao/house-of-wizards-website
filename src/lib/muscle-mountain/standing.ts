@@ -57,7 +57,7 @@ export const standing = (
     return {
       kind: "out",
       round,
-      roundName: roundName(event.totalRounds, round),
+      roundName: roundName(event.totalRounds, round, event.byes),
       by: path?.steps.at(-1)?.opponent ?? null,
       matchIndex: path?.steps.at(-1)?.matchIndex ?? 0,
       fate:

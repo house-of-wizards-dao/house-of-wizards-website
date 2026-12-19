@@ -145,23 +145,23 @@ const FindWarrior = ({
           )
           .slice(0, 6);
   return (
-    <section aria-labelledby="find-warrior" className="mt-16">
+    <section aria-labelledby="find-warrior" className="mx-auto mt-5 max-w-md">
       <h2 id="find-warrior" className={`${metalChrome} text-4xl tracking-wide`}>
-        Find your Warrior
+        Find a Warrior
       </h2>
-      <p className="mt-2 text-sm text-[#f2efe8]/55">
-        Search here, or click any Warrior in the bracket.
+      <p className="mt-2 text-sm text-[#f2efe8]/75">
+        No wallet needed to watch or follow.
       </p>
-      <label className="mt-4 block max-w-md">
+      <label className="mt-2 block max-w-md">
         <span className="sr-only">Warrior name or number</span>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Name or token number, e.g. 1337"
+          placeholder="Name or number, e.g. #1337"
           className={cn(
             pixel.frame,
             pixel.pixelText,
-            "w-full bg-[#0d0709] px-4 py-3 text-[#f2efe8] placeholder:text-[#f2efe8]/35 focus:outline-none focus:[--rim:#ff5a3c]",
+            "w-full bg-[#0d0709] px-4 py-3 text-[#f2efe8] placeholder:text-[#f2efe8]/70 focus:outline-none focus:[--rim:#ff5a3c]",
           )}
         />
       </label>
@@ -229,7 +229,7 @@ const RoundBoard = ({
       >
         {Array.from({ length: totalRounds }, (_, index) => index + 1).map(
           (number) => {
-            const known = rounds.some((r) => r.round === number);
+            const known = rounds.find((r) => r.round === number);
             return (
               <button
                 key={number}
@@ -243,7 +243,7 @@ const RoundBoard = ({
                 }}
                 className={number === selected ? pixel.buttonOn : pixel.button}
               >
-                {roundName(totalRounds, number)}
+                {known?.name ?? roundName(totalRounds, number)}
               </button>
             );
           },
@@ -466,7 +466,7 @@ export const EventView = ({
         </div>
       );
   }
-  const name = roundName(event.totalRounds, event.round);
+  const name = roundName(event.totalRounds, event.round, event.byes);
   const currentRound = bracket?.rounds.find((r) => r.round === event.round);
   const fought =
     currentRound?.matches.filter((m) => m.kind !== "bye").length ?? 0;
@@ -484,6 +484,9 @@ export const EventView = ({
         .reverse()
     : [];
 
+  const opening = event.byes > 0 && latest?.round === 1;
+  const lonePlayIn = event.bracketSize / 2 - event.byes === 1;
+  const replay = latestFought.at(-1);
   const headline = (() => {
     switch (event.status) {
       case "signup":
@@ -505,12 +508,7 @@ export const EventView = ({
       }
       case "running":
         return {
-          title:
-            event.round === 1 && event.byes > 0
-              ? fought === 1
-                ? "Opening play-in"
-                : "Opening play-ins"
-              : name,
+          title: name,
           detail: event.randomnessReady
             ? `Round ${event.round} of ${event.totalRounds}: ${settled} of ${fought} fights settled.`
             : event.nextRoundAt > chainNow
@@ -551,12 +549,46 @@ export const EventView = ({
                 : "Full bracket. Every Warrior fights in this round."}
           </p>
         )}
+      {event.status === "running" && (
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          {latest && replay && (
+            <a
+              className={pixel.buttonOn}
+              href={
+                opening && lonePlayIn
+                  ? fightLink(base, 1, replay.index)
+                  : "#fight-night"
+              }
+            >
+              {opening
+                ? lonePlayIn
+                  ? "Watch the play-in"
+                  : "Watch the play-ins"
+                : "Watch Fight Night"}
+            </a>
+          )}
+          {currentRound?.matches.some((m) => m.kind === "pending") && (
+            <a className={pixel.button} href="#up-next">
+              Up next
+            </a>
+          )}
+          <a className={pixel.button} href="#my-warriors">
+            My Warriors
+          </a>
+        </div>
+      )}
+      {event.entrants.length > 0 && event.status !== "finished" && (
+        <FindWarrior entrants={event.entrants} onSelect={setSelected} />
+      )}
       {event.status === "finished" && !view.archived && (
         <p className="mt-4 text-center">
           <a className="underline text-[#ffd27a]" href="#my-warriors">
             Jump to My Warriors and claims
           </a>
         </p>
+      )}
+      {event.status === "finished" && (
+        <FindWarrior entrants={event.entrants} onSelect={setSelected} />
       )}
       {event.seasonId > 1 && (
         <p className="mt-4 text-center text-sm">
@@ -634,7 +666,7 @@ export const EventView = ({
             lines={fight.tape}
             onSelect={setSelected}
           />
-          <FindWarrior entrants={event.entrants} onSelect={setSelected} />
+
           <BracketTree
             bracket={bracket}
             selected={selected}

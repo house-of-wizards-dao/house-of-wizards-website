@@ -74,7 +74,11 @@ export const roundOdds = (
   return { deathBps: odds.death[tier], prisonBps: odds.prison[tier] };
 };
 
-export const roundName = (totalRounds: number, round: number) => {
+export const roundName = (totalRounds: number, round: number, byes = 0) => {
+  if (round === 1 && byes > 0)
+    return 2 ** (totalRounds - 1) - byes === 1
+      ? "Opening play-in"
+      : "Opening play-ins";
   const remaining = totalRounds - round;
   if (remaining === 0) return "Final";
   if (remaining === 1) return "Semifinals";
@@ -196,7 +200,7 @@ export const buildBracket = <T>({
   for (let round = 1; round <= shape.rounds; round++) {
     const chances = roundOdds(odds, shape.rounds, round);
     const word = roundWords.at(round - 1);
-    const name = roundName(shape.rounds, round);
+    const name = roundName(shape.rounds, round, shape.byes);
     if (word === undefined) {
       rounds.push({
         round,

@@ -145,7 +145,9 @@ test("signup reset, the Opening Bloodbath and regular rounds without reloading",
     page.getByText(/One play-in fight, 31 Warriors get byes/),
   ).toBeVisible();
   await control.update(draw(33));
-  await expect(page.getByText("Opening play-in")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Opening play-in", exact: true }).first(),
+  ).toBeVisible();
   await expect(page.getByText(/All 32 survivors.*15 minutes/)).toBeVisible();
   await expect(page.locator("[data-warrior]").first()).toBeVisible();
   await expect(page.locator("#fight-night")).toHaveCount(0);
@@ -155,6 +157,10 @@ test("signup reset, the Opening Bloodbath and regular rounds without reloading",
     page.getByText(/Round 2 of 6 starts in 00:1[45]:/),
   ).toBeVisible();
   await expect(page.locator("#fight-night")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Watch the play-in" }),
+  ).toHaveAttribute("href", "?season=1&fight=1-31");
+  await expect(page.getByLabel("Warrior name or number")).toBeInViewport();
   await expect(page.getByText("Fight 1 of 1", { exact: true })).toBeVisible();
   await expect(page.locator("#up-next")).toContainText("32");
   await control.update({ ...draw(33, 2), nextRoundAt: now + 2 * 86400 });

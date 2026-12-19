@@ -17,11 +17,13 @@ const Roll = ({
   warriors,
   fate,
   totalRounds,
+  byes,
   onSelect,
 }: {
   warriors: readonly LiveEntrant[];
   fate: Extract<Fate, "fallen" | "jailed">;
   totalRounds: number;
+  byes: number;
   onSelect: (tokenId: string) => void;
 }) => (
   <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
@@ -43,7 +45,7 @@ const Roll = ({
               {w.name}
             </span>
             <span className="block text-[11px] text-[#f2efe8]/45">
-              {w.roundOut > 0 ? roundName(totalRounds, w.roundOut) : ""}
+              {w.roundOut > 0 ? roundName(totalRounds, w.roundOut, byes) : ""}
             </span>
             {fate === "fallen" && (
               <span className="block text-xs text-[#ffd27a]">
@@ -97,6 +99,7 @@ export const Memorial = ({
             warriors={fallen}
             fate="fallen"
             totalRounds={event.totalRounds}
+            byes={event.byes}
             onSelect={onSelect}
           />
         </section>
@@ -118,6 +121,7 @@ export const Memorial = ({
             warriors={jailed}
             fate="jailed"
             totalRounds={event.totalRounds}
+            byes={event.byes}
             onSelect={onSelect}
           />
           <Link

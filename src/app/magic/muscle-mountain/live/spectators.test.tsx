@@ -119,7 +119,7 @@ it("shows the opening break only for play-ins and follows the chain for the full
     <EventView {...props} event={snapshot} view={{ results: false }} />
   );
   const { rerender } = render(show(field));
-  expect(screen.getByText("Opening play-ins")).toBeVisible();
+  expect(screen.getAllByText("Opening play-ins")[0]).toBeVisible();
   expect(screen.getByText(/All 4 survivors.*15 minutes/)).toBeVisible();
   rerender(show({ ...field, round: 2, roundWords: ["11"], nextRoundAt: 301 }));
   expect(screen.getByText(/The play-ins are over/)).toBeVisible();

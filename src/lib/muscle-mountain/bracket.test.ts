@@ -126,7 +126,7 @@ describe("buildBracket", () => {
       roundWords: [2n],
     });
     expect(bracket.rounds.map((round) => round.name)).toEqual([
-      "Round of 16",
+      "Opening play-ins",
       "Quarterfinals",
     ]);
     expect(
