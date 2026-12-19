@@ -37,15 +37,15 @@ const isDropdown = (item: NavItem): item is NavDropdown => {
   return "items" in item;
 };
 
-const magicDropdown: NavDropdown = {
+const magicDropdown = (showMountain: boolean): NavDropdown => ({
   label: "MAGIC",
   items: [
     { label: "Forgotten Prison", href: "/magic/forgotten-prison" },
     ...(process.env.NODE_ENV === "development"
-      ? [
-          { label: "Prison Test", href: "/magic/prison-test" },
-          { label: "Muscle Mountain", href: "/magic/muscle-mountain" },
-        ]
+      ? [{ label: "Prison Test", href: "/magic/prison-test" }]
+      : []),
+    ...(showMountain
+      ? [{ label: "Muscle Mountain", href: "/magic/muscle-mountain" }]
       : []),
     {
       label: "The Guard",
@@ -82,7 +82,7 @@ const magicDropdown: NavDropdown = {
       external: true,
     },
   ],
-};
+});
 
 const daoDropdown: NavDropdown = {
   label: "DAO",
@@ -163,14 +163,14 @@ const artDropdown: NavDropdown = {
   ],
 };
 
-const navigationItems: NavItem[] = [
+const navigation = (showMountain: boolean): NavItem[] => [
   {
     label: "Characters",
     href: "/characters",
   },
   artDropdown,
   shopDropdown,
-  magicDropdown,
+  magicDropdown(showMountain),
   toolsDropdown,
   {
     label: "Games",
@@ -232,7 +232,12 @@ const NavbarBrand = ({ className, ...props }: ComponentProps<"li">) => (
   <li className={cn("flex items-center", className)} {...props} />
 );
 
-export const Navbar = () => {
+export const Navbar = ({
+  showMountain = false,
+}: {
+  showMountain?: boolean;
+}) => {
+  const navigationItems = navigation(showMountain);
   const hydrated = useHydrated();
   const [walletRequest, setWalletRequest] = useState(0);
   const menuDialog = useRef<HTMLDialogElement>(null);

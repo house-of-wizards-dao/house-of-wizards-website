@@ -7,6 +7,14 @@ import {Script, console2} from "forge-std/Script.sol";
 import {MuscleMountain} from "../src/MuscleMountain.sol";
 
 /**
+ * @notice Read the auction configuration immediately before scheduling.
+ */
+interface IPrisonReadiness {
+    function closed() external view returns (bool);
+    function warriorCollection() external view returns (address);
+}
+
+/**
  * @title Create the Muscle Mountain event
  * @notice Schedules the one-time event on a deployed tournament with the agreed rules: sign-up opens at
  *   SIGNUP_START and closes a day after 32 Warriors enter; rounds are ROUND_INTERVAL apart; losers burn or
@@ -28,6 +36,7 @@ contract CreateSeason is Script {
      */
     function run() external {
         MuscleMountain mountain = MuscleMountain(vm.envAddress("MUSCLE_MOUNTAIN_ADDRESS"));
+        checkPrison(mountain);
         MuscleMountain.SeasonConfig memory rules = rulesFromEnv();
         address owner = mountain.owner();
         address newKeeper = vm.envAddress("KEEPER_ADDRESS");
@@ -56,6 +65,16 @@ contract CreateSeason is Script {
         uint256 seasonId = mountain.createSeason(rules);
         vm.stopBroadcast();
         console2.log("Created season", seasonId);
+    }
+
+    /**
+     * @notice Refuse scheduling when the connected auction is closed or takes another collection.
+     * @param mountain Tournament whose immutable prison will receive losers.
+     */
+    function checkPrison(MuscleMountain mountain) public view {
+        IPrisonReadiness auction = IPrisonReadiness(mountain.prison());
+        require(auction.warriorCollection() == address(mountain.warriors()), "Prison collection mismatch");
+        require(!auction.closed(), "Prison is closed");
     }
 
     /**

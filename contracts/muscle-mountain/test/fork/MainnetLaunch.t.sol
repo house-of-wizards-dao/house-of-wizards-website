@@ -65,8 +65,13 @@ contract MainnetLaunchTest is Test {
         assertEq(mountain.prison(), PRISON);
         assertEq(mountain.subscriptionId(), subId);
 
-        uint256 seasonId =
-            mountain.createSeason(new CreateSeason().proposedRules(uint64(block.timestamp), 2 days));
+        CreateSeason scheduler = new CreateSeason();
+        scheduler.checkPrison(mountain);
+        vm.mockCall(PRISON, abi.encodeCall(IForgottenPrison.closed, ()), abi.encode(true));
+        vm.expectRevert(bytes("Prison is closed"));
+        scheduler.checkPrison(mountain);
+        vm.clearMockedCalls();
+        uint256 seasonId = mountain.createSeason(scheduler.proposedRules(uint64(block.timestamp), 2 days));
         MuscleMountain.Season memory season = mountain.getSeason(seasonId);
         assertEq(season.config.minEntrants, 32);
         assertEq(season.config.deathBps[0], 3000);

@@ -1,4 +1,5 @@
 "use client";
+import { signupOpen } from "@/lib/muscle-mountain/gate";
 
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -41,7 +42,9 @@ const useHoldings = (
   address: string | undefined,
   enabled: boolean,
   version: number,
+  tokenId: string,
 ) => {
+  const key = address + ":" + tokenId;
   const [holdings, setHoldings] = useState<{
     for: string;
     warriors: MountainWarrior[] | null;
@@ -50,10 +53,13 @@ const useHoldings = (
   useEffect(() => {
     if (!address || !enabled) return;
     const controller = new AbortController();
-    fetch(`/api/muscle-mountain/wallet?address=${address}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
+    fetch(
+      `/api/muscle-mountain/wallet?address=${address}${tokenId ? "&tokenId=" + encodeURIComponent(tokenId) : ""}`,
+      {
+        cache: "no-store",
+        signal: controller.signal,
+      },
+    )
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
         const body: unknown = await response.json();
@@ -63,18 +69,18 @@ const useHoldings = (
             : null;
         if (!Array.isArray(list)) throw new Error("Unexpected response");
         setHoldings({
-          for: address,
+          for: key,
           warriors: list.filter(isWarrior),
           failed: false,
         });
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setHoldings({ for: address, warriors: null, failed: true });
+          setHoldings({ for: key, warriors: null, failed: true });
       });
     return () => controller.abort();
-  }, [address, enabled, version]);
-  return holdings?.for === address ? holdings : null;
+  }, [address, enabled, version, tokenId, key]);
+  return holdings?.for === key ? holdings : null;
 };
 
 const Connected = ({ onChanged, ...props }: Props) => {
@@ -88,11 +94,13 @@ const Connected = ({ onChanged, ...props }: Props) => {
   const lock = useRef(false);
   const { event, chainNow } = props;
   const contract = event.contract;
-  const signupOpen =
-    event.status === "signup" &&
-    (event.signupEnd === 0 || chainNow < event.signupEnd);
-  const holdings = useHoldings(address, signupOpen, version);
-
+  const [lookup, setLookup] = useState("");
+  const holdings = useHoldings(
+    address,
+    signupOpen(event, chainNow),
+    version,
+    lookup,
+  );
   const run = useCallback(
     async (action: WarriorAction) => {
       if (!address || lock.current) return;
@@ -175,12 +183,15 @@ const Connected = ({ onChanged, ...props }: Props) => {
 
   return (
     <MyWarriors
+      key={address}
       {...props}
       address={address ?? null}
       onConnect={() => openConnectModal?.()}
       actions={{
         state,
         run: (action) => void run(action),
+        lookup: setLookup,
+        tokenId: lookup,
         holdings: holdings?.warriors ?? null,
         holdingsFailed: holdings?.failed ?? false,
       }}

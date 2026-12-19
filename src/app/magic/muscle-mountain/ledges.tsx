@@ -176,7 +176,9 @@ const Losses = ({ odds }: { odds: MountainOdds }) => {
 export const Ledges = ({
   odds,
   intro,
+  scheduled = false,
 }: {
+  scheduled?: boolean;
   odds: MountainOdds;
   intro: string;
 }) => (
@@ -214,7 +216,9 @@ export const Ledges = ({
         </span>
       </div>
       <p className="mt-4 text-center text-xs text-[#f2efe8]/45">
-        Proposed odds, fixed before sign-up opens.
+        {scheduled
+          ? "Tournament odds · Fixed at scheduling"
+          : "Proposed odds, fixed before sign-up opens."}
       </p>
     </div>
     <Losses odds={odds} />

@@ -53,6 +53,7 @@ const candidates = async (
 // stale index never offers a Warrior it already sold or entered.
 export const readWalletWarriors = async (
   owner: Address,
+  tokenId?: bigint,
 ): Promise<MountainWarrior[] | null> => {
   const target = await findTarget();
   if (!target) return null;
@@ -72,7 +73,10 @@ export const readWalletWarriors = async (
       functionName: "warriors",
     }),
   );
-  const ids = await candidates(target, warriors, owner);
+  const ids =
+    tokenId === undefined
+      ? await candidates(target, warriors, owner)
+      : [tokenId];
   const holders = await Promise.all(
     ids.map((tokenId) =>
       client

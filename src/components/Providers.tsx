@@ -9,7 +9,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navbar } from "@/components/navbar";
 
-export const Providers = ({ children }: { children: React.ReactNode }) => {
+export const Providers = ({
+  children,
+  showMountain,
+}: {
+  children: React.ReactNode;
+  showMountain?: boolean;
+}) => {
   const [queryClient] = useState(
     () =>
       new QueryClient({ defaultOptions: { queries: { staleTime: 300_000 } } }),
@@ -57,7 +63,7 @@ export const Providers = ({ children }: { children: React.ReactNode }) => {
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <div className="relative flex flex-col h-screen">
-              <Navbar />
+              <Navbar showMountain={showMountain} />
               <main className="w-full py-12">{children}</main>
               <footer className="flex items-center justify-center flex-col p-4">
                 <div className="flex flex-col items-center justify-center p-6 gap-3">

@@ -16,8 +16,17 @@ export const GET = async (request: NextRequest) => {
       { error: "A wallet address is required." },
       { status: 400 },
     );
+  const token = request.nextUrl.searchParams.get("tokenId");
+  if (
+    token !== null &&
+    (!/^(0|[1-9]\d{0,4})$/.test(token) || Number(token) >= 16000)
+  )
+    return NextResponse.json({ error: "Invalid Warrior ID" }, { status: 400 });
   try {
-    const warriors = await readWalletWarriors(getAddress(address));
+    const warriors = await readWalletWarriors(
+      getAddress(address),
+      token === null ? undefined : BigInt(token),
+    );
     return NextResponse.json(
       { warriors: warriors ?? [] },
       { headers: { "Cache-Control": "no-store" } },

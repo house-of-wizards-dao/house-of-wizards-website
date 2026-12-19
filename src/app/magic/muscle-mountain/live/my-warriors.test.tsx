@@ -149,6 +149,12 @@ const signup = event({
 });
 
 it("offers the wallet's free Warriors for entry during sign-up", () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+  };
   const run = withActions(signup, {
     holdings: [
       { tokenId: "1", name: "Warrior 1", imageUrl: "" },
@@ -164,6 +170,15 @@ it("offers the wallet's free Warriors for entry during sign-up", () => {
       within(panel).getByRole("listitem", { name: "Sir Lift-a-lot" }),
     ).getByRole("button", { name: "Enter" }),
   );
+  expect(run).not.toHaveBeenCalled();
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("permanently burn");
+  const confirm = within(dialog).getByRole("button", {
+    name: "Confirm entry in wallet",
+  });
+  expect(confirm).toBeDisabled();
+  fireEvent.click(within(dialog).getByRole("checkbox"));
+  fireEvent.click(confirm);
   expect(run).toHaveBeenCalledWith({ kind: "enter", tokenId: "42" });
 });
 
@@ -272,4 +287,10 @@ it("keeps a claimed champion's title without a second claim", () => {
   withActions(e);
   expect(screen.getByText(/Champion of Muscle Mountain/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Claim back" })).toBeNull();
+});
+
+it("offers no entry or withdrawal before the scheduled start", () => {
+  withActions({ ...signup, signupStart: 20, signupEnd: 0 });
+  expect(screen.queryByText("Send a Warrior up")).toBeNull();
+  expect(screen.queryByText("Pull out")).toBeNull();
 });

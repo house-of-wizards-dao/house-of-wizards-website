@@ -62,7 +62,7 @@ export const LORE: Lore = {
   waypoints: [
     {
       name: "Base camp",
-      text: "Sign-ups are open and free! Bring one Warrior or your entire roster; the mountain does not judge (yet). Cold feet? Pull out any time before the gate closes. The gate shuts 24 hours after the 32nd brave soul signs up, so latecomers get one last day to scramble in.",
+      text: "There’s no entry fee. You pay network fees. Bring one Warrior or your entire roster; the mountain does not judge (yet). Cold feet? Pull out any time before the gate closes. The gate shuts 24 hours after 32 Warriors enter. Drop below 32 and the countdown resets.",
     },
     {
       name: "The draw",
@@ -145,7 +145,7 @@ export const LORE: Lore = {
       "Carved into the titan's elbow, where the brave are remembered and the protein shakes are left as offerings.",
     prisonTitle: "The Forgotten Prison",
     prisonIntro:
-      "Dragged off the mountain and into a cell. They're up for auction, so somebody might yet bail them out.",
+      "Dragged off the mountain and into a cell. They joined the shared auction pool. The Prison keeps its own record of who got out.",
     prisonLink: "Visit the prisoners",
   },
 };

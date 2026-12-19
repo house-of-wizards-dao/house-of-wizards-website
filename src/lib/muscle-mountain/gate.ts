@@ -1,0 +1,81 @@
+import type { LiveEvent } from "./live-types";
+
+export type Schedule = Pick<
+  LiveEvent,
+  "status" | "chainTime" | "signupStart" | "signupEnd" | "minEntrants" | "odds"
+> & { count: number };
+
+export const gate = (
+  event: Pick<LiveEvent, "status" | "signupStart" | "signupEnd">,
+  now: number,
+) => {
+  if (event.status !== "signup") return event.status;
+  if (now < event.signupStart) return "scheduled";
+  if (!event.signupEnd) return "recruiting";
+  return now < event.signupEnd ? "countdown" : "closed";
+};
+
+export const signupOpen = (event: LiveEvent, now: number) => {
+  const stage = gate(event, now);
+  return stage === "recruiting" || stage === "countdown";
+};
+
+export const dateLabel = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+export const gateMessage = (event: Schedule, now: number) => {
+  const count = event.count.toLocaleString("en-US");
+  switch (gate(event, now)) {
+    case "scheduled":
+      return {
+        title: "Sign-ups open soon",
+        detail: `The gate opens ${dateLabel(event.signupStart)}.`,
+        live: false,
+      };
+    case "recruiting":
+      return {
+        title: "Sign-ups are open",
+        detail: `${count} of ${event.minEntrants} Warriors entered. The 24-hour countdown starts at ${event.minEntrants} and resets if the field drops below it.`,
+        live: true,
+      };
+    case "countdown":
+      return {
+        title: "Last call",
+        detail: `${count} Warriors entered. The gate closes ${dateLabel(event.signupEnd)} unless the field drops below ${event.minEntrants}.`,
+        live: true,
+      };
+    case "closed":
+      return {
+        title: "The gate is closed",
+        detail: `${count} Warriors await the draw.`,
+        live: true,
+      };
+    case "seeding":
+      return {
+        title: "Drawing the bracket",
+        detail: "The oracle is shuffling the field. No peeking.",
+        live: true,
+      };
+    case "running":
+      return {
+        title: "The climb is underway",
+        detail: `${count} Warriors entered.`,
+        live: true,
+      };
+    case "finished":
+      return {
+        title: "The climb is complete",
+        detail: "Relive the final or bring your Warrior home.",
+        live: false,
+      };
+    case "aborted":
+      return {
+        title: "The climb was stopped",
+        detail: "Check your Warrior and claim eligible returns.",
+        live: false,
+      };
+  }
+};

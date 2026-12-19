@@ -1,4 +1,5 @@
 "use client";
+import { signupOpen } from "@/lib/muscle-mountain/gate";
 
 import { useEffect, useMemo, useState } from "react";
 import type { WarriorAction } from "@/lib/muscle-mountain/actions";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { OddsLabel, Portrait, type Fate } from "../bracket-parts";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
+import { EntryReview } from "./entry-review";
 import { clock } from "./clock";
 import type { FightCue } from "./fight-night";
 
@@ -36,11 +38,9 @@ export type Actions = {
   // The wallet's own Warriors not yet entered: null while they load.
   holdings: MountainWarrior[] | null;
   holdingsFailed: boolean;
+  lookup?: (id: string) => void;
+  tokenId?: string;
 };
-
-const signupOpen = (event: LiveEvent, chainNow: number) =>
-  event.status === "signup" &&
-  (event.signupEnd === 0 || chainNow < event.signupEnd);
 
 // The one thing this wallet can do next with an entrant, if anything.
 const nextAction = (
@@ -396,19 +396,68 @@ const EnterPanel = ({
   event: LiveEvent;
   actions: Actions;
 }) => {
+  const [review, setReview] = useState<string | null>(null);
   const entered = new Set(event.entrants.map((entrant) => entrant.tokenId));
   const ready = actions.holdings?.filter(
     (warrior) => !entered.has(warrior.tokenId),
   );
+  const chosen = ready?.find((w) => w.tokenId === review);
   return (
     <div className={cn(pixel.frameHot, pixel.stone, "mt-5 p-4")}>
       <p className={cn(pixel.pixelText, "text-sm uppercase text-[#ffd27a]")}>
         Send a Warrior up
       </p>
       <p className="mt-1 text-sm text-[#f2efe8]/60">
-        Entry is free; you only pay the network fee. Each Warrior is its own
-        transaction, and you can pull out any time before the gate closes.
+        No entry fee. Network fees apply. Withdraw before the gate closes.
+        <strong className="block text-[#ff927d]">
+          A defeated Warrior can burn forever or enter the Forgotten Prison
+          auction.
+        </strong>
       </p>
+      {actions.lookup && (
+        <form
+          className="mt-4 flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const id = new FormData(e.currentTarget).get("warrior");
+            if (typeof id === "string") actions.lookup?.(String(Number(id)));
+          }}
+        >
+          <input
+            className="max-w-full border border-white/30 px-2 py-1"
+            placeholder="Missing a Warrior? Enter ID"
+            aria-label="Warrior ID"
+            name="warrior"
+            type="number"
+            min="0"
+            max="15999"
+            required
+          />
+          <button type="submit" className={pixel.button}>
+            Look up ID
+          </button>
+          {actions.tokenId && (
+            <button
+              type="button"
+              className={pixel.button}
+              onClick={() => actions.lookup?.("")}
+            >
+              Show all
+            </button>
+          )}
+        </form>
+      )}
+      {chosen && actions.state.kind !== "busy" && (
+        <EntryReview
+          event={event}
+          warrior={chosen}
+          cancel={() => setReview(null)}
+          confirm={() => {
+            setReview(null);
+            actions.run({ kind: "enter", tokenId: chosen.tokenId });
+          }}
+        />
+      )}
       {actions.holdingsFailed ? (
         <p role="alert" className="mt-3 text-sm text-[#ff5a3c]">
           Couldn&apos;t read this wallet&apos;s Warriors. Try again shortly.
@@ -419,7 +468,9 @@ const EnterPanel = ({
         </p>
       ) : ready.length === 0 ? (
         <p className="mt-3 text-sm text-[#f2efe8]/60">
-          This wallet has no Warriors left to send.
+          {actions.tokenId
+            ? "No eligible Warrior with that ID in this wallet."
+            : "No Warriors available here. Try looking up an ID."}
         </p>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -444,7 +495,10 @@ const EnterPanel = ({
                   tokenId={warrior.tokenId}
                   label="Enter"
                   action={{ kind: "enter", tokenId: warrior.tokenId }}
-                  actions={actions}
+                  actions={{
+                    ...actions,
+                    run: () => setReview(warrior.tokenId),
+                  }}
                 />
               </div>
             </li>

@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
 import { warriorsWithTraitsMap } from "@/data/warriorsWithTraitsMap";
@@ -9,7 +8,7 @@ import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { BracketPreview } from "./bracket-preview";
 import { metal } from "./fonts";
 import { metalChrome } from "./styles";
-import { Ledges } from "./ledges";
+import { ScheduleLink, ScheduleOdds } from "./schedule";
 import { LORE as lore } from "./lore";
 import { Trail } from "./trail";
 
@@ -41,7 +40,7 @@ const MuscleMountainPage = () => {
     >
       <header className="relative isolate overflow-hidden">
         <h1 className="sr-only">Battle of Muscle Mountain</h1>
-        <div className="relative h-[70vh] min-h-[22rem] w-full sm:h-auto sm:aspect-[1672/941]">
+        <div className="relative h-[42svh] min-h-[15rem] w-full sm:h-auto sm:aspect-[1672/941]">
           <Image
             src="/img/muscle-mountain/hero.png"
             alt="A colossal stone titan flexing both arms, with a fortress arena on its shoulders, under a blood-red sky with lightning and the words Muscle Mountain"
@@ -59,15 +58,7 @@ const MuscleMountainPage = () => {
           <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#f2efe8]/75 sm:text-lg">
             {lore.tagline}
           </p>
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/50">
-            One time only · Not yet scheduled
-          </p>
-          <Link
-            href="/magic/muscle-mountain/live"
-            className="mt-6 inline-block bg-[#ff5a3c] px-6 py-3 text-sm font-extrabold uppercase tracking-wide text-[#120a0d] hover:bg-[#ff7a5c]"
-          >
-            Watch the climb live
-          </Link>
+          <ScheduleLink />
         </div>
       </header>
 
@@ -103,7 +94,7 @@ const MuscleMountainPage = () => {
           >
             Higher is deadlier
           </h2>
-          <Ledges odds={PROPOSED_ODDS} intro={lore.ledgesIntro} />
+          <ScheduleOdds intro={lore.ledgesIntro} />
         </section>
 
         <section aria-labelledby="preview-climb">

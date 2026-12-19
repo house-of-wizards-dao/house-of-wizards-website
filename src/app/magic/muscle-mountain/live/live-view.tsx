@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { gateMessage } from "@/lib/muscle-mountain/gate";
 import { liveBracket, warriorPath } from "@/lib/muscle-mountain/live-bracket";
 import type { LiveEvent, LiveSnapshot } from "@/lib/muscle-mountain/live-types";
 import { roundName, type BracketRound } from "@/lib/muscle-mountain/bracket";
@@ -391,20 +392,22 @@ const EventView = ({
   const headline = (() => {
     switch (event.status) {
       case "signup":
-        return {
-          title: "Sign-ups are open",
-          detail:
-            event.signupEnd === 0
-              ? `${event.entrants.length.toLocaleString("en-US")} of ${event.minEntrants} Warriors entered. Once ${event.minEntrants} are in, the gate closes a day later.`
-              : `${event.entrants.length.toLocaleString("en-US")} Warriors entered. Last call: the gate closes in ${clock(Math.max(0, event.signupEnd - chainNow))}.`,
-          live: true,
-        };
-      case "seeding":
-        return {
-          title: "Drawing the bracket",
-          detail: "The oracle is shuffling the field. No peeking.",
-          live: true,
-        };
+      case "seeding": {
+        const message = gateMessage(
+          { ...event, count: event.entrants.length },
+          chainNow,
+        );
+        return event.signupEnd > chainNow
+          ? {
+              ...message,
+              detail:
+                message.detail +
+                " " +
+                clock(event.signupEnd - chainNow) +
+                " left.",
+            }
+          : message;
+      }
       case "running":
         return {
           title: name,

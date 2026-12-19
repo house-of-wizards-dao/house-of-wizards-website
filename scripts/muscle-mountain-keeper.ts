@@ -1,6 +1,6 @@
 // Keeps Battle of Muscle Mountain moving: closes sign-up, shuffles the
 // bracket, starts each round and settles its fights as each becomes due.
-// Every call it makes is open to anyone; the keeper only pays the gas. It
+// The owner or keeper can act on time. Anyone may act after the grace period. It
 // never touches the oracle, which answers on its own.
 //
 //   pnpm mountain:keeper            # keep running, checking every minute
@@ -17,6 +17,7 @@ import {
   http,
   isAddress,
   isHex,
+  parseAbi,
   type Account,
   type Address,
 } from "viem";
@@ -182,6 +183,30 @@ const main = async () => {
     log(`${step.kind} done (${hash}, gas ${receipt.gasUsed}).`);
   };
 
+  // A shutdown changes what happens to future prisoners, but must never
+  // prevent a move. Surface it in both local logs and scheduled runs.
+  const monitorPrison = async () => {
+    try {
+      const address = await reader.readContract({
+        ...contract,
+        functionName: "prison",
+      });
+      const closed = await reader.readContract({
+        address,
+        abi: parseAbi(["function closed() view returns (bool)"]),
+        functionName: "closed",
+      });
+      if (closed)
+        console.warn(
+          "::warning::Forgotten Prison closed. Refused Warriors will be claimable.",
+        );
+    } catch {
+      console.warn(
+        "::warning::Could not verify Forgotten Prison status. Check the auction.",
+      );
+    }
+  };
+
   // Do everything due now. Returns how long to sleep before looking again.
   const check = async (): Promise<number | "done"> => {
     for (let sent = 0; sent < MAX_TX_PER_CHECK; sent++) {
@@ -190,6 +215,7 @@ const main = async () => {
         log("No event is scheduled yet.");
         return POLL_MS;
       }
+      if (sent === 0 && season.status === "running") await monitorPrison();
       const now = (await reader.getBlock()).timestamp;
       if (oracleIsSlow(season, now))
         log(

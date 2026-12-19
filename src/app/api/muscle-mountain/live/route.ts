@@ -34,7 +34,23 @@ export const GET = async (request: Request) => {
     });
   }
   try {
-    return NextResponse.json(await cached.snapshot, {
+    const event = await cached.snapshot;
+    if (new URL(request.url).searchParams.has("summary")) {
+      const summary =
+        event.status === "unscheduled"
+          ? null
+          : {
+              status: event.status,
+              chainTime: event.chainTime,
+              signupStart: event.signupStart,
+              signupEnd: event.signupEnd,
+              minEntrants: event.minEntrants,
+              odds: event.odds,
+              count: event.entrants.length,
+            };
+      return NextResponse.json(summary);
+    }
+    return NextResponse.json(event, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch {

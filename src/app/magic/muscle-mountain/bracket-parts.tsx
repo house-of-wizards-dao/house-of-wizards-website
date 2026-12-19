@@ -13,7 +13,7 @@ import { fateLine, type FateLines } from "./lore";
 import { PixelBurned, PixelLock, pixel } from "./pixel";
 import { metalChrome } from "./styles";
 
-export const percent = (bps: number) => `${(bps / BPS) * 100}%`;
+export const percent = (bps: number) => `${bps / (BPS / 100)}%`;
 
 export type Fate = "climbing" | "fallen" | "jailed" | "out" | "waiting";
 
