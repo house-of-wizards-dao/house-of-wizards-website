@@ -68,7 +68,7 @@ const LivePage = async ({
         className={
           fight
             ? "relative isolate h-16 overflow-hidden"
-            : "relative isolate h-56 overflow-hidden sm:h-72"
+            : "relative isolate h-44 overflow-hidden sm:h-48 lg:h-56"
         }
       >
         <h1 className="sr-only">Battle of Muscle Mountain: live</h1>

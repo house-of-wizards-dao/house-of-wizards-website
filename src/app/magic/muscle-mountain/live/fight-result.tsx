@@ -117,14 +117,6 @@ export const FightResult = ({
     : 0;
   return (
     <div className="mx-auto max-w-xl text-center">
-      {scope && (
-        <a
-          className="mt-4 inline-block text-[#ffd27a] underline"
-          href={base + "&mine=1"}
-        >
-          My fights and claims
-        </a>
-      )}
       {final && <Coronation {...context} />}
       {fallen && (
         <section
@@ -132,6 +124,14 @@ export const FightResult = ({
           className="mt-6 border-t border-[#ffb580]/35 pt-5"
         >
           <PixelFlame className="mx-auto h-10 w-8" />
+          <p
+            className={cn(
+              pixel.pixelText,
+              "mt-3 text-sm uppercase text-[#ffd27a]",
+            )}
+          >
+            The titan remembers
+          </p>
           <h3 className={cn(metalChrome, "mt-2 text-3xl")}>
             {loser.name} #{loser.tokenId}
           </h3>
@@ -166,6 +166,14 @@ export const FightResult = ({
           {following ? "Unfollow" : "Follow"} {winner.name}
         </button>
       </div>
+      {scope && (
+        <a
+          className="mt-4 inline-block text-[#ffd27a] underline"
+          href={base + "&mine=1"}
+        >
+          My fights and claims
+        </a>
+      )}
     </div>
   );
 };

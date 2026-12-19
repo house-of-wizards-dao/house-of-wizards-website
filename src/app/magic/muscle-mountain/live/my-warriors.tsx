@@ -401,7 +401,7 @@ const WalletRoster = ({
             >
               Got it
             </button>
-            <ul className="mt-2 space-y-2 text-sm text-[#f2efe8]/85">
+            <ul className="mt-2 max-h-56 space-y-2 overflow-y-auto text-sm text-[#f2efe8]/85">
               {recap.map(({ warrior, result, href }) => (
                 <li
                   key={href}
@@ -482,9 +482,9 @@ const WarriorRow = ({
         <Portrait warrior={entrant} fate={portraitFate(s)} size="size-20" />
       </button>
       <div className="min-w-0 flex-1 text-sm text-[#f2efe8]/70">
-        <p className={cn(pixel.pixelText, "truncate text-base text-[#f2efe8]")}>
+        <p className={cn(pixel.pixelText, "text-base text-[#f2efe8]")}>
           {entrant.name}{" "}
-          <span className="text-[#f2efe8]/40">#{entrant.tokenId}</span>
+          <span className="text-[#ffd27a]">#{entrant.tokenId}</span>
         </p>
         <div className="mt-1">
           <StandingText entrant={entrant} standing={s} chainNow={chainNow} />
@@ -492,7 +492,7 @@ const WarriorRow = ({
         {s.kind === "out" && s.fate === "fell" && (
           <button
             type="button"
-            className="mt-2 text-[#ffd27a] underline"
+            className="mt-2 block text-[#ffd27a] underline"
             onClick={() => onSelect(entrant.tokenId)}
           >
             View tribute

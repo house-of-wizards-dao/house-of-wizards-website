@@ -32,7 +32,7 @@ const roster = (size: number): LiveEntrant[] =>
     };
   });
 
-const draw = (size: number, done = 0) => {
+const draw = (size: number, done = 0, firstWord = 23) => {
   const { size: bracketSize, byes, rounds } = bracketShape(size);
   const finished = done === rounds;
   const draw = event({
@@ -47,7 +47,9 @@ const draw = (size: number, done = 0) => {
     byes,
     totalRounds: rounds,
     round: Math.min(done + 1, rounds),
-    roundWords: Array.from({ length: done }, (_, i) => String(23 + i * 17)),
+    roundWords: Array.from({ length: done }, (_, i) =>
+      String(firstWord + i * 17),
+    ),
     status: finished ? "finished" : "running",
   });
   draw.contract.chainId = 1;
@@ -187,6 +189,7 @@ test("large bracket opens on active ledges and a followed Warrior persists", asy
   await card.getByRole("button", { name: "Follow Warrior" }).click();
   await expect(page.locator('[data-warrior="10"]')).toHaveCount(1);
   await card.getByRole("button", { name: "Close", exact: true }).click();
+  expect(new URL(page.url()).searchParams.has("results")).toBe(false);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("region", { name: "Following" })).toContainText(
     "Bellicina",
@@ -213,6 +216,23 @@ test("archived final, public record and PNG work with no live calls", async ({
   await fits(page);
   await page.getByRole("button", { name: "Skip to end" }).click();
   await expect(page.getByRole("button", { name: "Watch again" })).toBeVisible();
+  const ceremony = page.getByRole("region", { name: "Coronation" });
+  await expect(ceremony.getByText("Download champion poster")).toBeVisible();
+  await expect(ceremony.getByRole("listitem")).toHaveCount(5);
+  // A freed fighter exits sideways. The animation must not widen the viewport.
+  await page.locator("#fight-night").evaluate((heading) =>
+    Promise.all(
+      heading
+        .closest("section")
+        ?.getAnimations({ subtree: true })
+        .filter((animation) => animation.effect?.getTiming().iterations === 1)
+        .map((animation) => animation.finished.catch(() => undefined)) ?? [],
+    ),
+  );
+  expect(await page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(
+    (page.viewportSize()?.width ?? 0) + 1,
+  );
+  await fits(page);
   await page.getByRole("link", { name: "Show the Chronicle" }).click();
   await expect(
     page.getByRole("heading", { name: "Hall of Champions" }),
@@ -261,5 +281,39 @@ test("the Magic menu and signup link lead to the live event", async ({
     page.getByRole("link", { name: "Muscle Mountain", exact: true }),
   ).toHaveAttribute("href", "/magic/muscle-mountain");
   await fits(page);
+  expect(control.errors).toEqual([]);
+});
+
+test("first-fight burn leads directly to a memorial poster and a follow", async ({
+  page,
+}) => {
+  const snapshot = draw(32, 1, 26);
+  const first = liveBracket(snapshot)?.rounds[0];
+  const match = first?.matches.find(
+    (m) => m.kind === "fought" && m.loser.tokenId === "1",
+  );
+  if (match?.kind !== "fought" || match.fate !== "fell")
+    throw new Error("Missing opening burn");
+  const control = await simulate(page, snapshot);
+  await page.goto(live + "?season=1&fight=1-" + match.index, {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page.getByText("View tribute")).toHaveCount(0);
+  await page.getByRole("button", { name: "Skip to end" }).click();
+  const tribute = page.getByRole("region", { name: "The titan remembers" });
+  await expect(tribute).toContainText("Sword of Babylon");
+  const download = page.waitForEvent("download");
+  await tribute.getByText("Download memorial poster").click();
+  expect((await download).suggestedFilename()).toBe(
+    "muscle-mountain-1-warrior-1.png",
+  );
+  await page
+    .getByRole("button", { name: "Follow " + match.winner.name, exact: true })
+    .click();
+  await fits(page);
+  await page.getByText("View tribute").click();
+  const card = page.getByRole("complementary", { name: /Gligamesh/ });
+  await expect(card).toContainText("Sword of Babylon");
+  await expect(card.getByText("Unfollow opponent")).toBeVisible();
   expect(control.errors).toEqual([]);
 });

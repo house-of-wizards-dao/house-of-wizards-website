@@ -145,7 +145,10 @@ const FindWarrior = ({
           )
           .slice(0, 6);
   return (
-    <section aria-labelledby="find-warrior" className="mx-auto mt-5 max-w-md">
+    <section
+      aria-labelledby="find-warrior"
+      className="mx-auto mt-4 w-full max-w-md text-center"
+    >
       <h2 id="find-warrior" className={`${metalChrome} text-4xl tracking-wide`}>
         Find a Warrior
       </h2>
@@ -549,37 +552,44 @@ export const EventView = ({
                 : "Full bracket. Every Warrior fights in this round."}
           </p>
         )}
-      {event.status === "running" && (
-        <div className="mt-5 flex flex-wrap justify-center gap-3">
-          {latest && replay && (
-            <a
-              className={pixel.buttonOn}
-              href={
-                opening && lonePlayIn
-                  ? fightLink(base, 1, replay.index)
-                  : "#fight-night"
-              }
-            >
-              {opening
-                ? lonePlayIn
-                  ? "Watch the play-in"
-                  : "Watch the play-ins"
-                : "Watch Fight Night"}
+      <div
+        className={cn(
+          event.status === "running" &&
+            "mx-auto grid max-w-5xl items-center gap-x-8 lg:grid-cols-2",
+        )}
+      >
+        {event.status === "running" && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {latest && replay && (
+              <a
+                className={pixel.buttonOn}
+                href={
+                  opening && lonePlayIn
+                    ? fightLink(base, 1, replay.index)
+                    : "#fight-night"
+                }
+              >
+                {opening
+                  ? lonePlayIn
+                    ? "Watch the play-in"
+                    : "Watch the play-ins"
+                  : "Watch Fight Night"}
+              </a>
+            )}
+            {currentRound?.matches.some((m) => m.kind === "pending") && (
+              <a className={pixel.button} href="#up-next">
+                Up next
+              </a>
+            )}
+            <a className={pixel.button} href="#my-warriors">
+              My Warriors
             </a>
-          )}
-          {currentRound?.matches.some((m) => m.kind === "pending") && (
-            <a className={pixel.button} href="#up-next">
-              Up next
-            </a>
-          )}
-          <a className={pixel.button} href="#my-warriors">
-            My Warriors
-          </a>
-        </div>
-      )}
-      {event.entrants.length > 0 && event.status !== "finished" && (
-        <FindWarrior entrants={event.entrants} onSelect={setSelected} />
-      )}
+          </div>
+        )}
+        {event.entrants.length > 0 && (
+          <FindWarrior entrants={event.entrants} onSelect={setSelected} />
+        )}
+      </div>
       {event.status === "finished" && !view.archived && (
         <p className="mt-4 text-center">
           <a className="underline text-[#ffd27a]" href="#my-warriors">
@@ -587,9 +597,7 @@ export const EventView = ({
           </a>
         </p>
       )}
-      {event.status === "finished" && (
-        <FindWarrior entrants={event.entrants} onSelect={setSelected} />
-      )}
+
       {event.seasonId > 1 && (
         <p className="mt-4 text-center text-sm">
           <a

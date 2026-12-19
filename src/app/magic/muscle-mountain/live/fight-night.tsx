@@ -458,6 +458,24 @@ const RoundReplay = ({
 
   const fate = current?.kind === "land" ? match?.fate : undefined;
 
+  // On small screens the roll and ceremony can both be below the fold.
+  // Only move a standalone replay when its fighters are still in view.
+  useEffect(() => {
+    if (!single || !fate || !stage.current) return;
+    const bounds = stage.current.getBoundingClientRect();
+    if (
+      bounds.top > window.innerHeight / 3 &&
+      bounds.top < window.innerHeight &&
+      bounds.bottom > window.innerHeight
+    )
+      stage.current.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+  }, [single, fate, stage]);
+
   return (
     <div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -528,7 +546,7 @@ const RoundReplay = ({
           </button>
         </div>
       </div>
-      <div ref={stage}>
+      <div ref={stage} className="overflow-x-clip scroll-mt-8">
         {match && current && !ready ? (
           <p className="py-16 text-center" role="status">
             Warming up…
