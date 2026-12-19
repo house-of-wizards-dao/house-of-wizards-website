@@ -8,7 +8,7 @@ import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { LORE } from "../lore";
 import { BracketTree } from "./bracket-tree";
 import { FightNight } from "./fight-night";
-import { BEAT_MS, fightScript, type FoughtMatch } from "./fight-script";
+import { beatDurationMs, fightScript, type FoughtMatch } from "./fight-script";
 
 const warriors: MountainWarrior[] = Array.from({ length: 8 }, (_, index) => ({
   tokenId: String(index),
@@ -84,8 +84,55 @@ describe("FightNight", () => {
   // beat at a time.
   const playFight = (match: FoughtMatch) => {
     for (const beat of fightScript(match, LORE.fight, LORE.fates))
-      play(BEAT_MS[beat.kind]);
+      play(beatDurationMs(beat));
   };
+
+  it("allows reading time for full names and longer commentary", () => {
+    const hit = {
+      kind: "exchange",
+      attacker: "first",
+      line: "A quick jab.",
+    } as const;
+    expect(beatDurationMs(hit)).toBeGreaterThanOrEqual(3000);
+    const longer = beatDurationMs({
+      ...hit,
+      line: "A quick jab from Gligamesh sends Abaddon Lopper of Atlantis into the ropes.",
+    });
+    expect(longer).toBeGreaterThanOrEqual(4500);
+    expect(
+      beatDurationMs({ ...hit, line: "Gligamesh dodges the mighty axe." }),
+    ).toBeLessThan(
+      beatDurationMs({
+        ...hit,
+        line: "Gligamesh sidesteps the gargantuan double-bladed battleaxe.",
+      }),
+    );
+  });
+
+  it("holds an exchange for the whole reading interval and respects slower playback", () => {
+    render(
+      <FightNight
+        rounds={bracket.rounds}
+        lines={LORE.fight}
+        fates={LORE.fates}
+      />,
+    );
+    const stage = screen.getByRole("region", { name: /Fight Night/ });
+    const beats = fightScript(fought(2)[0], LORE.fight, LORE.fates);
+    for (const beat of beats.slice(0, 3)) play(beatDurationMs(beat));
+    const hit = beats[3];
+    expect(hit.kind).toBe("exchange");
+    play(beatDurationMs(hit) - 1);
+    expect(stage).toHaveTextContent(hit.line);
+    play(1);
+    expect(stage).toHaveTextContent(beats[4].line);
+    fireEvent.click(within(stage).getByRole("button", { name: "×0.75" }));
+    const slower = Math.floor(beatDurationMs(beats[4]) / 0.75);
+    play(slower - 1);
+    expect(stage).toHaveTextContent(beats[4].line);
+    play(1);
+    expect(stage).toHaveTextContent(beats[5].line);
+  });
 
   it("opens when the first result arrives without interrupting a later replay", () => {
     const night = (count: number) => (
@@ -165,7 +212,7 @@ describe("FightNight", () => {
     );
     const stage = screen.getByRole("region", { name: /Fight Night/ });
     fireEvent.click(within(stage).getByRole("button", { name: "Pause" }));
-    play(BEAT_MS.land * 10);
+    play(60000);
     expect(stage).toHaveTextContent("Fight 1 of 2");
 
     fireEvent.click(within(stage).getByRole("tab", { name: "Quarterfinals" }));

@@ -29,14 +29,22 @@ export type Beat =
   | { kind: "spin"; line: string }
   | { kind: "land"; roll: number; line: string };
 
-export const BEAT_MS: Record<Beat["kind"], number> = {
-  intro: 1400,
+const MINIMUM_MS: Record<Beat["kind"], number> = {
+  intro: 2400,
   entrance: 3200,
   rivalry: 3200,
-  exchange: 1400,
-  finish: 1400,
-  spin: 1600,
-  land: 2000,
+  exchange: 3000,
+  finish: 3400,
+  spin: 2800,
+  land: 3500,
+};
+
+// Leave a moment to watch the hit, then time the actual commentary.
+// Long Warrior names need more room even when they count as a single word.
+export const beatDurationMs = ({ kind, line }: Beat) => {
+  const words = line.trim().split(/\s+/).length;
+  const readingMs = Math.max(words * 300, line.length * 52);
+  return Math.max(MINIMUM_MS[kind], 600 + readingMs);
 };
 
 // Bit 0 of the seed picks the winner and bits 128 and up pick the loser's

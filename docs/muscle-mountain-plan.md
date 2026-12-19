@@ -101,3 +101,5 @@ The owner approved all [review recommendations](muscle-mountain-community-review
 - [x] Final checks passed with type-check, scoped ESLint, 100 focused Jest tests and 10 desktop/mobile Playwright checks. The rehearsal used the walkthrough server on port 3123 with a temporary Playwright configuration. The commands above still target 3100 by default.
 
 Implementation commits were `76e12e7`, `238a0a7`, `9018ba6` and `aded2be` followed by the C5 layout and regression checks. The event remains local. Resume with the real wallet extension rehearsal on an approved test deployment and the operator checklist. No contract settings changed.
+
+- [x] Fight readability follow-up · Time each line by rendered word and character count, with minimums of 3 seconds for exchanges and 3.4 for finishers at 1×. Added 0.75× and aligned shared replays on short screens. The clock waits for the commentary to be visible. On mobile Chrome at 390 × 844 the three exchanges in the local 2-15 replay lasted 5.1, 6.3 and 6.1 seconds. Type-check, scoped ESLint and all 102 focused tests passed.

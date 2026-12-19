@@ -15,7 +15,7 @@ import type { FateLines, FightLines } from "../lore";
 import { PixelBars, PixelFlame, PixelImpact, pixel } from "../pixel";
 import { metalChrome } from "../styles";
 import {
-  BEAT_MS,
+  beatDurationMs,
   fightScript,
   type Beat,
   type Corner,
@@ -26,7 +26,7 @@ import { CopyLink, fightLink } from "./share";
 import { FightResult, type ReplayContext } from "./fight-result";
 import { ThemeSong } from "./theme-song";
 
-const SPEEDS = [1, 2, 4] as const;
+const SPEEDS = [0.75, 1, 2, 4] as const;
 type Speed = (typeof SPEEDS)[number];
 
 const METER_CELLS = 50;
@@ -261,6 +261,7 @@ const Fighter = ({
 };
 
 const Stage = ({
+  captionRef,
   match,
   beats,
   beat,
@@ -270,6 +271,7 @@ const Stage = ({
 }: {
   match: FoughtMatch;
   beats: readonly Beat[];
+  captionRef: React.Ref<HTMLParagraphElement>;
   beat: number;
   odds: RoundOdds;
   beatKey: string;
@@ -297,9 +299,10 @@ const Stage = ({
         })}
       </div>
       <p
+        ref={captionRef}
         className={cn(
           pixel.pixelText,
-          "mx-auto mt-6 min-h-14 max-w-2xl text-center text-lg text-[#fff3c4]",
+          "mx-auto mt-6 min-h-28 max-w-2xl sm:min-h-14 text-center text-lg text-[#fff3c4]",
         )}
       >
         {current.line}
@@ -346,34 +349,50 @@ const usePortraits = (first?: string, second?: string) => {
 };
 
 // A spectator may be reading the clock or managing a wallet above the stage.
-const useStageVisibility = (single: boolean) => {
+const useStageVisibility = (single: boolean, ready: boolean) => {
   const stage = useRef<HTMLDivElement>(null);
+  const [caption, setCaption] = useState<HTMLParagraphElement | null>(null);
   const [visible, setVisible] = useState(
-    single || typeof IntersectionObserver === "undefined",
+    typeof IntersectionObserver === "undefined",
   );
+  // On short screens a shared link can open with the commentary below the fold.
+  // Align once, after portrait loading gives the stage its full height.
   useEffect(() => {
     const target = stage.current;
-    if (!target) return;
-    let inView = single || typeof IntersectionObserver === "undefined";
+    if (
+      single &&
+      ready &&
+      target &&
+      !window.scrollY &&
+      target.getBoundingClientRect().bottom > window.innerHeight
+    )
+      target.scrollIntoView({ block: "end", behavior: "instant" });
+  }, [single, ready]);
+
+  useEffect(() => {
+    if (!caption) return;
+    // Observe the text itself so a short landscape screen can still play.
+    const threshold = 0.65;
+    let inView = typeof IntersectionObserver === "undefined";
     const update = () => setVisible(inView && !document.hidden);
     const observer = inView
       ? null
       : new IntersectionObserver(
           ([entry]) => {
-            inView = entry.intersectionRatio >= 0.35;
+            inView = entry.intersectionRatio >= threshold;
             update();
           },
-          { threshold: 0.35 },
+          { threshold },
         );
-    observer?.observe(target);
+    observer?.observe(caption);
     document.addEventListener("visibilitychange", update);
     update();
     return () => {
       observer?.disconnect();
       document.removeEventListener("visibilitychange", update);
     };
-  }, [single]);
-  return { stage, visible };
+  }, [caption]);
+  return { stage, visible, setCaption };
 };
 
 const RoundReplay = ({
@@ -429,8 +448,8 @@ const RoundReplay = ({
     single ||
     (context &&
       (match?.fate === "fell" || round.round === context.bracket.shape.rounds));
-  const { stage, visible } = useStageVisibility(!!single);
   const ready = usePortraits(match?.first.imageUrl, match?.second.imageUrl);
+  const { stage, visible, setCaption } = useStageVisibility(!!single, ready);
 
   useEffect(() => {
     if (
@@ -441,13 +460,16 @@ const RoundReplay = ({
       (hold && current.kind === "land")
     )
       return;
-    const timer = setTimeout(() => {
-      if (beat + 1 < beats.length) setBeat(beat + 1);
-      else {
-        setAt(at + 1);
-        setBeat(0);
-      }
-    }, BEAT_MS[current.kind] / speed);
+    const timer = setTimeout(
+      () => {
+        if (beat + 1 < beats.length) setBeat(beat + 1);
+        else {
+          setAt(at + 1);
+          setBeat(0);
+        }
+      },
+      beatDurationMs(current) / speed,
+    );
     return () => clearTimeout(timer);
   }, [visible, playing, current, beat, beats.length, at, speed, ready, hold]);
 
@@ -553,6 +575,7 @@ const RoundReplay = ({
           </p>
         ) : match && current ? (
           <Stage
+            captionRef={setCaption}
             match={match}
             beats={beats}
             beat={beat}
