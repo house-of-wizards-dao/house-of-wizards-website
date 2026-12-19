@@ -24,7 +24,7 @@ const standingOf = (path: WarriorPath, totalRounds: number): Standing => {
   const last = path.steps.at(-1);
   if (!last)
     return {
-      label: "Waiting for the draw",
+      label: "Entered · Waiting for the draw",
       fate: "waiting",
       tone: "text-[#f2efe8]/70",
     };
@@ -77,6 +77,7 @@ const stepTone: Record<Step["result"], string> = {
 
 export const WarriorCard = ({
   path,
+  registration,
   season,
   championId,
   aborted,
@@ -87,6 +88,7 @@ export const WarriorCard = ({
   onSelect,
 }: {
   path: WarriorPath;
+  registration?: string;
   season: number;
   championId?: string;
   aborted: boolean;
@@ -151,6 +153,7 @@ export const WarriorCard = ({
         </div>
       </div>
 
+      {registration && <p className="mt-4 text-[#ffd27a]">{registration}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           className={pixel.button}
@@ -228,7 +231,9 @@ export const WarriorCard = ({
       </h3>
       {path.steps.length === 0 ? (
         <p className="mt-3 text-sm text-[#f2efe8]/60">
-          Signed up and stretching. The bracket hasn&apos;t been drawn yet.
+          {aborted
+            ? "The climb was stopped before the draw."
+            : "Signed up and stretching. The bracket hasn’t been drawn yet."}
         </p>
       ) : (
         <ol className="mt-3 space-y-3">

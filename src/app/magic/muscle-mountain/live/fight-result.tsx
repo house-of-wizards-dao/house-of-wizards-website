@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { fightLink } from "./share";
+import { finishReplay } from "./replay-progress";
 import type { SeasonBracket } from "@/lib/muscle-mountain/bracket";
 import { warriorPath } from "@/lib/muscle-mountain/live-bracket";
 import {
@@ -16,6 +19,7 @@ import { Poster } from "./poster";
 export type ReplayContext = {
   bracket: SeasonBracket<MountainWarrior>;
   season: number;
+  scope?: string;
   base: string;
   favorites: ReturnType<typeof useFavorites>;
 };
@@ -95,7 +99,10 @@ export const FightResult = ({
   match: FoughtMatch;
   round: number;
 }) => {
-  const { bracket, base, season, favorites } = context;
+  const { bracket, base, season, favorites, scope } = context;
+  useEffect(() => {
+    if (scope) finishReplay(scope, fightLink(base, round, match.index));
+  }, [scope, base, round, match.index]);
   const { winner, loser, fate } = match;
   const final =
     round === bracket.shape.rounds &&
@@ -110,6 +117,14 @@ export const FightResult = ({
     : 0;
   return (
     <div className="mx-auto max-w-xl text-center">
+      {scope && (
+        <a
+          className="mt-4 inline-block text-[#ffd27a] underline"
+          href={base + "&mine=1"}
+        >
+          My fights and claims
+        </a>
+      )}
       {final && <Coronation {...context} />}
       {fallen && (
         <section

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { gateMessage } from "@/lib/muscle-mountain/gate";
+import { dateLabel, signupOpen, gateMessage } from "@/lib/muscle-mountain/gate";
 import { liveBracket, warriorPath } from "@/lib/muscle-mountain/live-bracket";
 import type { LiveEvent } from "@/lib/muscle-mountain/live-types";
 import {
@@ -25,6 +25,7 @@ import { clock } from "./clock";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
+import { replayScope } from "./replay-progress";
 import { fightLink, seasonLink } from "./share";
 import { useFavorites } from "./favorites";
 import { useLiveSnapshot } from "./use-live-snapshot";
@@ -300,6 +301,7 @@ const RecentEntrants = ({ event }: { event: LiveEvent }) => (
 
 type View = {
   archived?: boolean;
+  mine?: boolean;
   replay?: string;
   warrior?: string;
   results: boolean;
@@ -332,10 +334,12 @@ export const EventView = ({
       window.history.replaceState(
         null,
         "",
-        id ? base + "&warrior=" + id : base + "&results=1",
+        id
+          ? base + "&warrior=" + id
+          : base + (view.results ? "&results=1" : ""),
       );
     },
-    [base],
+    [base, view.results],
   );
   const close = useCallback(() => setSelected(null), [setSelected]);
   const [cue, setCue] = useState<FightCue | null>(null);
@@ -345,11 +349,34 @@ export const EventView = ({
       .getElementById("fight-night")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
-  const selectedPath =
-    bracket && selected ? warriorPath(bracket, selected) : null;
+  const registered =
+    selected && !bracket
+      ? event.entrants.find((w) => w.tokenId === selected)
+      : undefined;
+  const selectedPath = registered
+    ? { warrior: registered, steps: [] }
+    : bracket && selected
+      ? warriorPath(bracket, selected)
+      : null;
+  const registration =
+    registered && event.status !== "aborted"
+      ? signupOpen(event, chainNow)
+        ? event.signupEnd
+          ? "Withdraw before " + dateLabel(event.signupEnd) + "."
+          : "You can withdraw until the gate closes. The 24-hour countdown starts at " +
+            event.minEntrants +
+            " Warriors."
+        : "The gate has closed. Waiting for the draw."
+      : undefined;
 
   const context = bracket
-    ? { bracket, season: event.seasonId, base, favorites }
+    ? {
+        bracket,
+        season: event.seasonId,
+        base,
+        favorites,
+        scope: view.archived ? undefined : replayScope(event),
+      }
     : undefined;
   if (view.replay) {
     const [number, index] = view.replay.split("-").map(Number);
@@ -381,11 +408,35 @@ export const EventView = ({
       </>
     );
   }
+  if (view.mine && !view.archived)
+    return (
+      <>
+        <a href={base} className="text-[#ffd27a] underline">
+          Back to the mountain
+        </a>
+        <MyWarriorsEntry
+          event={event}
+          bracket={bracket}
+          chainNow={chainNow}
+          onChanged={onChanged}
+          onSelect={(id) => window.location.assign(base + "&warrior=" + id)}
+          onWatch={({ round, matchIndex }) =>
+            window.location.assign(fightLink(base, round, matchIndex))
+          }
+        />
+        <a
+          className={cn(pixel.button, "mt-6 inline-block")}
+          href={base + "&results=1"}
+        >
+          All results
+        </a>
+      </>
+    );
   if (
     event.status === "finished" &&
     bracket?.champion &&
     !view.results &&
-    !view.warrior
+    !selected
   ) {
     const final = bracket.rounds.at(-1);
     const match = final?.matches.find((m) => m.kind === "fought");
@@ -403,6 +454,11 @@ export const EventView = ({
             >
               Watch the final
             </a>
+            {!view.archived && (
+              <a className={pixel.button} href={base + "&mine=1"}>
+                Watch my fights
+              </a>
+            )}
             <a className={pixel.button} href={base + "&results=1"}>
               {view.archived ? "Show the Chronicle" : "Show results and claims"}
             </a>
@@ -606,6 +662,7 @@ export const EventView = ({
           base={base}
           favorites={favorites}
           path={selectedPath}
+          registration={registration}
           season={event.seasonId}
           aborted={event.status === "aborted"}
           championId={bracket?.champion?.tokenId}

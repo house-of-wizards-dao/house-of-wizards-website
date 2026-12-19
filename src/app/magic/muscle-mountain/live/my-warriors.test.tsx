@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
 import { liveBracket } from "@/lib/muscle-mountain/live-bracket";
 import type { LiveEntrant, LiveEvent } from "@/lib/muscle-mountain/live-types";
@@ -253,6 +259,7 @@ it("keeps a refused prisoner claimable with the original season ID", () => {
       : { ...w, owner: THEIRS },
   );
   const run = withActions(e);
+  fireEvent.click(screen.getByText("Show results and claims"));
   expect(screen.getByText(/Can be claimed back/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Claim back" }));
   expect(run).toHaveBeenCalledWith({
@@ -292,6 +299,7 @@ it("keeps a claimed champion's title without a second claim", () => {
     status: "returned",
   }));
   withActions(e);
+  fireEvent.click(screen.getByText("Show results and claims"));
   expect(screen.getByText(/Champion of Muscle Mountain/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Claim back" })).toBeNull();
 });
@@ -300,4 +308,34 @@ it("offers no entry or withdrawal before the scheduled start", () => {
   withActions({ ...signup, signupStart: 20, signupEnd: 0 });
   expect(screen.queryByText("Send a Warrior up")).toBeNull();
   expect(screen.queryByText("Pull out")).toBeNull();
+});
+
+it("offers a single replay for two wallet mates, hides the outcome on a new device and keeps earlier claims available", () => {
+  const first = event({
+    round: 2,
+    roundWords: ["11"],
+    odds: { death: [0, 0, 0, 0, 0], prison: [0, 0, 0, 0, 0] },
+  });
+  const match = liveBracket(first)?.rounds[0].matches[0];
+  if (match?.kind !== "fought") throw new Error("missing fight");
+  first.entrants = entrants.map((w) => ({
+    ...w,
+    owner: [match.first.tokenId, match.second.tokenId].includes(w.tokenId)
+      ? MINE.toLowerCase()
+      : THEIRS,
+    status: w.tokenId === match.loser.tokenId ? "freed" : w.status,
+    roundOut: w.tokenId === match.loser.tokenId ? 1 : 0,
+  }));
+  withActions(first);
+  expect(
+    screen.getAllByRole("link", { name: /Watch Warrior .* vs Warrior/ }),
+  ).toHaveLength(1);
+  expect(screen.queryByText("Claim back")).toBeNull();
+  fireEvent.click(screen.getByText("Show results and claims"));
+  expect(screen.getByText("Jump to claims (1)")).toBeVisible();
+  fireEvent.click(screen.getByText("Got it"));
+  cleanup();
+  withActions({ ...first, round: 3, roundWords: ["11", "22"] });
+  expect(screen.getByText("Show results and claims")).toBeVisible();
+  expect(screen.getByText("Claim back")).toBeVisible();
 });

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { readWatched, replayScope, startReplay } from "./replay-progress";
 import { event } from "@/lib/muscle-mountain/test-event";
 import { signatureFor } from "@/lib/muscle-mountain/signatures";
 import { liveBracket } from "@/lib/muscle-mountain/live-bracket";
@@ -178,4 +179,33 @@ it("crowns the actual winner with the full victory list only after the last roll
   expect(within(crown).getByText("Download champion poster")).toBeEnabled();
   fireEvent.click(screen.getByText("Watch again"));
   expect(screen.queryByRole("region", { name: "Coronation" })).toBeNull();
+});
+
+it("recognizes a registered Warrior before the draw and restores a spoiler-free URL", () => {
+  const e = event({
+    status: "signup",
+    seedWord: null,
+    round: 0,
+    signupEnd: 1000,
+  });
+  render(
+    <EventView {...props} event={e} view={{ results: false, warrior: "0" }} />,
+  );
+  expect(screen.getByText("Entered · Waiting for the draw")).toBeVisible();
+  expect(screen.getByText(/Withdraw before/)).toBeVisible();
+  expect(screen.queryByText(/No climb/)).toBeNull();
+  fireEvent.click(screen.getByLabelText("Close"));
+  expect(window.location.search).toBe("?season=1");
+});
+
+it("credits only the requested personal replay when the roll lands", () => {
+  const scope = replayScope(finished);
+  const key = scope + ":player";
+  const href = "?season=1&fight=1-0";
+  startReplay(scope, "player", href);
+  render(<EventView {...props} view={{ results: false, replay: "1-0" }} />);
+  expect(readWatched(key).size).toBe(0);
+  fireEvent.click(screen.getByText("Skip to end"));
+  expect([...readWatched(key)]).toEqual([href]);
+  expect(readWatched(scope + ":other").size).toBe(0);
 });

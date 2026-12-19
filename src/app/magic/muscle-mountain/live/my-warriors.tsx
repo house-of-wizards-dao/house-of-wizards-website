@@ -1,4 +1,10 @@
 "use client";
+import {
+  replayScope,
+  readWatched,
+  markWatched,
+  startReplay,
+} from "./replay-progress";
 import { fightLink, seasonLink } from "./share";
 import { signupOpen } from "@/lib/muscle-mountain/gate";
 
@@ -228,151 +234,219 @@ const recapLine = (name: string, result: Result) =>
     ? `${name} beat ${result.opponent.name} in the ${result.roundName}.`
     : `${name}: ${lostLine(result.outcome, result.roundName, result.opponent.name)}`;
 
-type Seen = Record<string, number>;
-
-const seenKey = (seasonId: number, address: string) =>
-  `muscle-mountain:seen:${seasonId}:${address}`;
-
-const countsOf = (mine: readonly Mine[]): Seen =>
-  Object.fromEntries(
-    mine.map((m) => [m.entrant.tokenId, m.results.length] as const),
-  );
-
-const readSeen = (key: string): Seen | null => {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        (entry): entry is [string, number] => typeof entry[1] === "number",
-      ),
-    );
-  } catch {
-    return null;
-  }
+type Bout = {
+  warrior: LiveEntrant;
+  result: Result;
+  href: string;
+  both: boolean;
 };
 
-const writeSeen = (key: string, seen: Seen) => {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(seen));
-  } catch {
-    // Private mode or full storage: the recap just shows again next time.
-  }
-};
-
-// Results since this wallet last dismissed the recap. A first visit records
-// what is already known and shows nothing.
-const Recap = ({
-  children,
-  base,
+const WalletRoster = ({
   mine,
-  storageKey,
+  event,
+  owner,
+  actions,
+  chainNow,
+  onSelect,
   onWatch,
 }: {
-  mine: readonly Mine[];
-  children: React.ReactNode;
-  base: string;
-  storageKey: string;
+  mine: Mine[];
+  event: LiveEvent;
+  owner: string;
+  actions?: Actions;
+  chainNow: number;
+  onSelect: (id: string) => void;
   onWatch: WatchFight;
 }) => {
-  const [stored] = useState(() => readSeen(storageKey));
-  const [seen, setSeen] = useState<Seen>(() => stored ?? countsOf(mine));
+  const scope = replayScope(event);
+  const storageKey = scope + ":" + owner;
+  const [seen, setSeen] = useState(() => readWatched(storageKey));
+  const [recap, setRecap] = useState<Bout[]>([]);
   useEffect(() => {
-    if (!stored) writeSeen(storageKey, countsOf(mine));
-    // Only the first visit is recorded here; dismissing records the rest.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const fresh = mine.flatMap((m) =>
-    m.results
-      .slice(seen[m.entrant.tokenId] ?? 0)
-      .map((result) => ({ warrior: m.entrant, result })),
+    const sync = () => setSeen(readWatched(storageKey));
+    window.addEventListener("pageshow", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("pageshow", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [storageKey]);
+
+  const base = seasonLink(event.seasonId);
+  const fresh = new Map<string, Bout>();
+  const visible: Mine[] = [];
+  const later = new Set<string>();
+  for (const m of mine) {
+    let hidden = false;
+    for (const result of m.results) {
+      const href = fightLink(base, result.round, result.matchIndex);
+      if (seen.has(href)) continue;
+      // The same bout can belong to two of this wallet's Warriors.
+      const existing = fresh.get(href);
+      if (existing) existing.both = true;
+      else fresh.set(href, { warrior: m.entrant, result, href, both: false });
+      if (hidden) later.add(href);
+      hidden = true;
+    }
+    if (!hidden) visible.push(m);
+  }
+  const ordered = [...fresh.values()].sort(
+    (a, b) =>
+      a.result.round - b.result.round ||
+      a.result.matchIndex - b.result.matchIndex,
   );
-  // Show only the first unseen bout per entrant. Listing subsequent bouts
-  // would give away who advanced even if all scores were hidden.
-  const [revealed, setRevealed] = useState("");
-  const version = JSON.stringify(countsOf(mine));
-  if (fresh.length === 0) return children;
-  if (revealed !== version)
-    return (
-      <div className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}>
-        <p className={cn(pixel.pixelText, "text-[#ffd27a]")}>
-          While you were away
-        </p>
-        <ul className="my-3 space-y-2">
-          {mine.map(({ entrant, results }) => {
-            const fight = results[seen[entrant.tokenId] ?? 0];
-            return fight ? (
-              <li key={entrant.tokenId}>
-                <a
-                  className="underline"
-                  href={fightLink(base, fight.round, fight.matchIndex)}
-                >
-                  Watch {entrant.name} · {fight.roundName}
-                </a>
-              </li>
-            ) : null;
-          })}
-        </ul>
-        <button
-          type="button"
-          className={pixel.button}
-          onClick={() => setRevealed(version)}
-        >
-          Show results and claims
-        </button>
-      </div>
-    );
-  const dismiss = () => {
-    const counts = countsOf(mine);
-    writeSeen(storageKey, counts);
-    setSeen(counts);
+  const reveal = () => {
+    setSeen(markWatched(storageKey, [...seen, ...fresh.keys()]));
+    setRecap(ordered);
   };
+  const claimable = (m: Mine) =>
+    nextAction(event, m, chainNow)?.action.kind === "claim";
+  visible.sort(
+    (a, b) =>
+      Number(claimable(b)) - Number(claimable(a)) ||
+      ORDER[a.standing.kind] - ORDER[b.standing.kind],
+  );
+  const claims = visible.filter(claimable).length;
+  const summary = [
+    [
+      "Climbing",
+      visible.filter(
+        (m) => m.entrant.status === "entered" && event.status !== "aborted",
+      ).length,
+    ],
+    ["Claimable", claims],
+    ["Fallen", visible.filter((m) => m.entrant.status === "fallen").length],
+    [
+      "Imprisoned",
+      visible.filter((m) => m.entrant.status === "imprisoned").length,
+    ],
+  ] as const;
+
   return (
     <>
-      <div
-        role="status"
-        className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}
-      >
-        <p className={cn(pixel.pixelText, "text-sm uppercase text-[#ffd27a]")}>
-          While you were away
-        </p>
-        <ul className="mt-2 space-y-2 text-sm text-[#f2efe8]/85">
-          {fresh.map(({ warrior, result }) => (
-            <li
-              key={`${warrior.tokenId}-${result.round}`}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1"
+      {mine.length > 1 && !fresh.size && event.status !== "signup" && (
+        <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {summary.map(([label, count]) => (
+            <div
+              key={label}
+              className={cn(pixel.frame, pixel.stone, "p-2 text-center")}
             >
-              <span>{recapLine(warrior.name, result)}</span>
-              <button
-                type="button"
-                className={pixel.button}
-                onClick={() =>
-                  onWatch({
-                    round: result.round,
-                    matchIndex: result.matchIndex,
-                  })
-                }
-              >
-                Watch
-              </button>
-            </li>
+              <dt className="text-xs uppercase">{label}</dt>
+              <dd className={cn(pixel.pixelText, "text-2xl text-[#ffd27a]")}>
+                {count}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {claims > 0 && actions && (
+        <a
+          className="mt-4 inline-block text-[#ffd27a] underline"
+          href="#wallet-roster"
+        >
+          Jump to claims ({claims})
+        </a>
+      )}
+      {fresh.size > 0 ? (
+        <div className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}>
+          <p className={cn(pixel.pixelText, "text-[#ffd27a]")}>
+            While you were away
+          </p>
+          <p className="mt-2 text-sm">
+            Watch first or reveal the results for your Warriors.
+          </p>
+          <button
+            type="button"
+            className={cn(pixel.button, "mt-3")}
+            onClick={reveal}
+          >
+            Show results and claims
+          </button>
+          <ul className="my-3 space-y-2">
+            {ordered
+              .filter((b) => !later.has(b.href))
+              .map(({ warrior, result, href, both }) => (
+                <li key={href}>
+                  <a
+                    className="underline"
+                    href={href}
+                    onClick={() => startReplay(scope, owner, href)}
+                  >
+                    Watch {warrior.name}
+                    {both ? " vs " + result.opponent.name : ""} ·{" "}
+                    {result.roundName}
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ) : (
+        recap.length > 0 && (
+          <div
+            role="status"
+            className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}
+          >
+            <p
+              className={cn(
+                pixel.pixelText,
+                "text-sm uppercase text-[#ffd27a]",
+              )}
+            >
+              While you were away
+            </p>
+            <button
+              type="button"
+              className={cn(pixel.button, "mt-3")}
+              onClick={() => setRecap([])}
+            >
+              Got it
+            </button>
+            <ul className="mt-2 space-y-2 text-sm text-[#f2efe8]/85">
+              {recap.map(({ warrior, result, href }) => (
+                <li
+                  key={href}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                >
+                  <span>{recapLine(warrior.name, result)}</span>
+                  <button
+                    type="button"
+                    className={pixel.button}
+                    onClick={() =>
+                      onWatch({
+                        round: result.round,
+                        matchIndex: result.matchIndex,
+                      })
+                    }
+                  >
+                    Watch
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      )}
+      {visible.length > 0 && (
+        <ul
+          id="wallet-roster"
+          className="mt-5 grid scroll-mt-24 gap-3 md:grid-cols-2"
+        >
+          {visible.map((m) => (
+            <WarriorRow
+              key={m.entrant.tokenId}
+              mine={m}
+              event={event}
+              chainNow={chainNow}
+              actions={actions}
+              onWatch={onWatch}
+              onSelect={onSelect}
+            />
           ))}
         </ul>
-        <button
-          type="button"
-          className={cn(pixel.button, "mt-3")}
-          onClick={dismiss}
-        >
-          Got it
-        </button>
-      </div>
-      {children}
+      )}
     </>
   );
 };
-
 const WarriorRow = ({
   mine,
   event,
@@ -415,6 +489,15 @@ const WarriorRow = ({
         <div className="mt-1">
           <StandingText entrant={entrant} standing={s} chainNow={chainNow} />
         </div>
+        {s.kind === "out" && s.fate === "fell" && (
+          <button
+            type="button"
+            className="mt-2 text-[#ffd27a] underline"
+            onClick={() => onSelect(entrant.tokenId)}
+          >
+            View tribute
+          </button>
+        )}
         {last ? (
           <button
             type="button"
@@ -592,8 +675,7 @@ export const MyWarriors = ({
               entrant,
               standing: standing(event, bracket, entrant),
               results: bracket ? results(bracket, entrant.tokenId) : [],
-            }))
-            .sort((a, b) => ORDER[a.standing.kind] - ORDER[b.standing.kind]),
+            })),
     [event, bracket, owner],
   );
   return (
@@ -620,29 +702,16 @@ export const MyWarriors = ({
           None of this wallet&apos;s Warriors are on the mountain.
         </p>
       ) : (
-        <>
-          <Recap
-            key={owner}
-            mine={mine}
-            base={seasonLink(event.seasonId)}
-            storageKey={seenKey(event.seasonId, owner)}
-            onWatch={onWatch}
-          >
-            <ul className="mt-5 grid gap-3 md:grid-cols-2">
-              {mine.map((m) => (
-                <WarriorRow
-                  key={m.entrant.tokenId}
-                  mine={m}
-                  event={event}
-                  chainNow={chainNow}
-                  actions={actions}
-                  onWatch={onWatch}
-                  onSelect={onSelect}
-                />
-              ))}
-            </ul>
-          </Recap>
-        </>
+        <WalletRoster
+          key={replayScope(event) + owner}
+          mine={mine}
+          owner={owner}
+          event={event}
+          actions={actions}
+          onWatch={onWatch}
+          onSelect={onSelect}
+          chainNow={chainNow}
+        />
       )}
     </section>
   );
