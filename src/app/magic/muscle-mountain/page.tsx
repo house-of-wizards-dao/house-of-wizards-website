@@ -6,11 +6,12 @@ import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { BracketPreview } from "./bracket-preview";
-import { metal } from "./fonts";
+import { metal, pixelFont } from "./fonts";
 import { metalChrome } from "./styles";
 import { ScheduleLink, ScheduleOdds } from "./schedule";
 import { LORE as lore } from "./lore";
 import { Trail } from "./trail";
+import { ThemeSong } from "./live/theme-song";
 
 export const metadata = {
   title: "Battle of Muscle Mountain | House of Wizards",
@@ -36,7 +37,7 @@ const MuscleMountainPage = () => {
   if (!muscleMountainEnabled()) notFound();
   return (
     <div
-      className={`${metal.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
+      className={`${metal.variable} ${pixelFont.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
     >
       <header className="relative isolate overflow-hidden">
         <h1 className="sr-only">Battle of Muscle Mountain</h1>
@@ -59,6 +60,9 @@ const MuscleMountainPage = () => {
             {lore.tagline}
           </p>
           <ScheduleLink />
+          <div className="mt-4">
+            <ThemeSong />
+          </div>
         </div>
       </header>
 
