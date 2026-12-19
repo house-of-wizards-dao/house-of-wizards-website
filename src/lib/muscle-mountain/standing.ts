@@ -25,7 +25,7 @@ export type Standing =
     }
   // Through to the next round; the opponent is decided by a fight that hasn't
   // settled yet.
-  | { kind: "through"; nextRoundName: string }
+  | { kind: "through"; nextRoundName: string; bye: boolean }
   | { kind: "champion" }
   | {
       kind: "out";
@@ -98,6 +98,7 @@ export const standing = (
   if (last.round >= event.totalRounds) return { kind: "champion" };
   return {
     kind: "through",
+    bye: last.result === "bye",
     nextRoundName: roundName(event.totalRounds, last.round + 1),
   };
 };

@@ -42,6 +42,23 @@ export const bracketShape = (entrants: number): BracketShape => {
   return { size, rounds, byes: size - entrants };
 };
 
+// All byes are drawn up front, leaving a full bracket for round two.
+export const openingDraw = (entrants: number) => {
+  const { size, byes } = bracketShape(entrants);
+  const fights = size / 2 - byes;
+  if (!byes)
+    return `All ${entrants.toLocaleString("en-US")} Warriors fight in round one. No byes.`;
+  const opening =
+    fights === 1
+      ? "One play-in fight"
+      : `${fights.toLocaleString("en-US")} opening fights`;
+  const pass =
+    byes === 1
+      ? "one Warrior gets a bye"
+      : `${byes.toLocaleString("en-US")} Warriors get byes`;
+  return `${opening}, ${pass}. All ${(size / 2).toLocaleString("en-US")} survivors fight in round two.`;
+};
+
 export const deathTier = (totalRounds: number, round: number) =>
   Math.min(totalRounds - round, 4);
 

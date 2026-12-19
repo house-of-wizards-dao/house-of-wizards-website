@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   BPS,
   expectedFates,
+  openingDraw,
   type LoserFate,
   type MountainOdds,
   type RoundOdds,
@@ -39,7 +40,7 @@ const FATES: Record<LoserFate, { cell: string; text: string; label: string }> =
   };
 
 // Field sizes the "Lost to the mountain" slider steps through.
-const FIELDS = [32, 64, 100, 250, 500, 1000, 2500, 5000] as const;
+const FIELDS = [32, 33, 48, 64, 100, 250, 500, 1000, 2500, 5000] as const;
 
 const percent = (bps: number) => `${(bps / BPS) * 100}%`;
 const count = (value: number) => Math.round(value).toLocaleString("en-US");
@@ -107,7 +108,7 @@ const LedgeRow = ({ ledge, odds }: { ledge: Ledge; odds: RoundOdds }) => {
 
 // How a whole event shakes out for a field size picked on a slider.
 const Losses = ({ odds }: { odds: MountainOdds }) => {
-  const [step, setStep] = useState(5);
+  const [step, setStep] = useState(FIELDS.indexOf(1000));
   const field = FIELDS[step];
   const fates = expectedFates(field, odds);
   const walked = field - 1 - fates.fallen - fates.imprisoned;
@@ -145,6 +146,9 @@ const Losses = ({ odds }: { odds: MountainOdds }) => {
         aria-valuetext={`${field.toLocaleString("en-US")} Warriors`}
         className="mt-3 w-full accent-[#ff5a3c]"
       />
+      <p aria-live="polite" className="mt-3 text-sm text-[#fff3c4]">
+        {openingDraw(field)}
+      </p>
       <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {stats.map((stat) => (
           <div

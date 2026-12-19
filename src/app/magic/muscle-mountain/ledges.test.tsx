@@ -18,6 +18,22 @@ describe("Ledges", () => {
     expect(ledges[4]).toHaveTextContent("Earlier rounds");
   });
 
+  it("explains the one-fight play-in and the full round that follows it", () => {
+    renderLedges();
+    const slider = screen.getByLabelText(/Warriors enter/);
+    fireEvent.change(slider, { target: { value: "1" } });
+    expect(screen.getByText("33 Warriors enter")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /One play-in fight, 31 Warriors get byes. All 32 survivors fight in round two/,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: "2" } });
+    expect(
+      screen.getByText(/16 opening fights, 16 Warriors get byes/),
+    ).toBeInTheDocument();
+  });
+
   it("works out the losses for the picked field size", () => {
     renderLedges();
     expect(screen.getByText("1,000 Warriors enter")).toBeInTheDocument();

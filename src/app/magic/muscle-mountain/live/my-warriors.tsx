@@ -186,7 +186,10 @@ const StandingText = ({
     case "through":
       return (
         <p>
-          Through to the {s.nextRoundName}. The opponent is still being decided.
+          {s.bye
+            ? "First-round bye. Your first fight is in the "
+            : "Through to the "}
+          {s.nextRoundName}. The opponent is still being decided.
         </p>
       );
     case "champion":

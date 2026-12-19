@@ -1,3 +1,4 @@
+import { openingDraw } from "./bracket";
 import type { LiveEvent } from "./live-types";
 
 export type Schedule = Pick<
@@ -50,7 +51,7 @@ export const gateMessage = (event: Schedule, now: number) => {
     case "closed":
       return {
         title: "The gate is closed",
-        detail: `${count} Warriors await the draw.`,
+        detail: `${count} Warriors await the draw. ${openingDraw(event.count)}`,
         live: true,
       };
     case "seeding":

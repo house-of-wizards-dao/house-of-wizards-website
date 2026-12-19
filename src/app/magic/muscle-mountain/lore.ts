@@ -66,7 +66,7 @@ export const LORE: Lore = {
     },
     {
       name: "The draw",
-      text: "Chainlink's oracle shuffles the bracket, so nobody can rig it. Not me, not your cousin, not even the titan. Uneven numbers mean a few lucky Warriors skip the first fight entirely. Rude, but legal.",
+      text: "Chainlink’s oracle shuffles the Warriors. All byes happen in the first round. If 33 enter, two fight for the last spot and 31 skip straight to the round of 32. Then everyone still standing fights. Even the titan has to get off the bench.",
     },
     {
       name: "The ascent",
