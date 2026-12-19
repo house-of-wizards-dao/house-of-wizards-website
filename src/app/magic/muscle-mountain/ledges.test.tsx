@@ -38,9 +38,10 @@ describe("Ledges", () => {
 
   it("explains the one-fight play-in and the full round that follows it", () => {
     renderLedges();
-    const slider = screen.getByLabelText(/Warriors enter/);
-    fireEvent.change(slider, { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("radio", { name: "33" }));
     expect(screen.getByText("33 Warriors enter")).toBeInTheDocument();
+    expect(screen.getByText("2.95")).toBeVisible();
+    expect(screen.getByText("2.15")).toBeVisible();
     expect(
       screen.getByText(
         /One play-in fight, 31 Warriors get byes. All 32 survivors fight in round two/,
@@ -49,7 +50,7 @@ describe("Ledges", () => {
     expect(
       screen.getByText(/15 minutes after the last play-in settles/),
     ).toBeVisible();
-    fireEvent.change(slider, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("radio", { name: "48" }));
     expect(
       screen.getByText(/16 opening fights, 16 Warriors get byes/),
     ).toBeInTheDocument();
@@ -58,9 +59,13 @@ describe("Ledges", () => {
   it("works out the losses for the picked field size", () => {
     renderLedges();
     expect(screen.getByText("1,000 Warriors enter")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Warriors enter/), {
-      target: { value: "0" },
-    });
+    expect(screen.getByRole("radio", { name: "1,000" })).toBeChecked();
+    expect(screen.getByText("51.3")).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "32" }));
+    expect(screen.getByRole("radio", { name: "32" })).toBeChecked();
+    expect(screen.getByText("2.9")).toBeVisible();
+    expect(screen.getByText("2.1")).toBeVisible();
+    expect(screen.getByText("26")).toBeVisible();
     expect(screen.getByText("32 Warriors enter")).toBeInTheDocument();
     expect(screen.getByText(/No byes/)).toBeVisible();
     expect(screen.queryByText(/15 minutes after/)).toBeNull();

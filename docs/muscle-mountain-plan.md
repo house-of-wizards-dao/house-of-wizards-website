@@ -30,6 +30,8 @@ Use Node 26 and pnpm. On this workstation the binaries live in `~/.local/share/f
 
 ## Progress log
 
+- [x] Replaced the turnout slider with ten selectable Warrior counts and a tournament preview. The opening draw follows the projected fates. Checked the 33-Warrior play-in at 320, 390 and 1280 px. Averages now display up to two decimals.
+
 - [x] Redesigned Higher is deadlier with equal-width segmented bars, labeled outcomes, a dynamic burn comparison and field averages to one decimal. Prison rolls count attempted transfers. Verified Chrome at 320, 390 and 1280 px, type-check, scoped lint and all 93 Muscle Mountain tests.
 
 - Planning `1a818f3` · Review incorporated above. No application changes yet. Begin M1.

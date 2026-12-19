@@ -27,12 +27,11 @@ const FATES = {
   freed: { cell: "bg-[#56897e]", text: "text-[#a0e3cc]", label: "Walk free" },
 };
 
-// Field sizes the "Lost to the mountain" slider steps through.
 const FIELDS = [32, 33, 48, 64, 100, 250, 500, 1000, 2500, 5000] as const;
 
 const percent = (bps: number) => `${(bps * 100) / BPS}%`;
 const count = (value: number) =>
-  value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 const oddsFor = (odds: MountainOdds, ledge: Ledge): RoundOdds => ({
   deathBps: odds.death[ledge.tier],
@@ -96,16 +95,14 @@ const LedgeRow = ({ ledge, odds }: { ledge: Ledge; odds: RoundOdds }) => {
   );
 };
 
-// How a whole event shakes out for a field size picked on a slider.
-const Losses = ({ odds }: { odds: MountainOdds }) => {
-  const [step, setStep] = useState(FIELDS.indexOf(1000));
-  const field = FIELDS[step];
+const TournamentPreview = ({ odds }: { odds: MountainOdds }) => {
+  const [field, setField] = useState(1000);
   const fates = expectedFates(field, odds);
   const walked = field - 1 - fates.fallen - fates.imprisoned;
   const stats = [
     { label: "burned", value: fates.fallen, text: FATES.fell.text },
     {
-      label: "Prison rolls",
+      label: "sent to Prison",
       value: fates.imprisoned,
       text: FATES.imprisoned.text,
     },
@@ -113,63 +110,75 @@ const Losses = ({ odds }: { odds: MountainOdds }) => {
     { label: "champion", value: 1, text: "text-[#ffd27a]" },
   ];
   return (
-    <div className="mt-12">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/75">
-          Average outcomes by field size
-        </h3>
-        <label
-          htmlFor="ledges-field"
-          className={cn(pixel.pixelText, "text-sm uppercase text-[#ffd27a]")}
-        >
-          {field.toLocaleString("en-US")} Warriors enter
-        </label>
-      </div>
-      <input
-        id="ledges-field"
-        type="range"
-        min={0}
-        max={FIELDS.length - 1}
-        step={1}
-        value={step}
-        onChange={(event) => setStep(Number(event.target.value))}
-        aria-valuetext={`${field.toLocaleString("en-US")} Warriors`}
-        className="mt-3 h-6 w-full cursor-pointer accent-[#ff5a3c]"
-      />
-      <div
-        aria-hidden
-        className="flex justify-between text-xs text-[#f2efe8]/70"
+    <div id="ledges-field" className="mt-12">
+      <h3
+        className={cn(
+          pixel.pixelText,
+          "text-xl uppercase text-[#ffd27a] sm:text-2xl",
+        )}
       >
-        <span>{count(FIELDS[0])}</span>
-        <span>{count(FIELDS[FIELDS.length - 1])}</span>
-      </div>
-      <p aria-live="polite" className="mt-3 text-sm text-[#fff3c4]">
-        {openingDraw(field)}
+        How many make it home?
+      </h3>
+      <p className="mt-2 text-[#f2efe8]/80">
+        Pick the number of Warriors to see how the tournament might end. The
+        numbers show averages across many tournaments.
       </p>
-      <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className={cn(
-              pixel.frame,
-              pixel.stone,
-              "flex flex-col-reverse px-1 py-3 text-center",
-            )}
-          >
-            <dt className="mt-1 text-[11px] uppercase tracking-wide text-[#f2efe8]/75">
-              {stat.label}
-            </dt>
-            <dd
+      <fieldset className="mt-5">
+        <legend className="text-sm font-bold uppercase tracking-wide text-[#f2efe8]">
+          How many Warriors enter?
+        </legend>
+        <div className="mt-2 grid grid-cols-5 gap-1.5 lg:grid-cols-10">
+          {FIELDS.map((size) => (
+            <label key={size} className="cursor-pointer">
+              <input
+                type="radio"
+                name="preview-entrants"
+                value={size}
+                checked={size === field}
+                onChange={() => setField(size)}
+                className="peer sr-only"
+              />
+              <span className="flex min-h-11 items-center justify-center border-2 border-[#60444c] bg-[#29191f] text-sm font-bold tabular-nums text-[#f2efe8] hover:border-[#ffd27a] peer-checked:border-[#fff3c4] peer-checked:bg-[#ffd27a] peer-checked:text-[#150b0f] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white sm:text-base">
+                {count(size)}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div aria-live="polite" aria-atomic="true">
+        <p className="mt-6 text-center text-lg font-bold text-[#ffd27a]">
+          {count(field)} Warriors enter
+        </p>
+        <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
               className={cn(
-                "text-3xl sm:text-4xl font-extrabold tabular-nums font-stretch-condensed",
-                stat.text,
+                pixel.frame,
+                pixel.stone,
+                "flex flex-col-reverse px-1 py-3 text-center",
               )}
             >
-              {count(stat.value)}
-            </dd>
-          </div>
-        ))}
-      </dl>
+              <dt className="mt-1 text-[11px] uppercase tracking-wide text-[#f2efe8]/75">
+                {stat.label}
+              </dt>
+              <dd
+                className={cn(
+                  "text-3xl sm:text-4xl font-extrabold tabular-nums font-stretch-condensed",
+                  stat.text,
+                )}
+              >
+                {count(stat.value)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 text-sm text-[#f2efe8]/80">
+          <strong className="text-[#fff3c4]">Opening draw</strong>
+          {" · "}
+          {openingDraw(field)}
+        </p>
+      </div>
     </div>
   );
 };
@@ -219,6 +228,6 @@ export const Ledges = ({
           : "Proposed odds, fixed before sign-up opens."}
       </p>
     </div>
-    <Losses odds={odds} />
+    <TournamentPreview odds={odds} />
   </div>
 );
