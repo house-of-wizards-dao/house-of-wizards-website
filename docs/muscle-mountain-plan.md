@@ -30,7 +30,7 @@ Use Node 26 and pnpm. On this workstation the binaries live in `~/.local/share/f
 
 ## Progress log
 
-- [x] Completed the [community experience review](muscle-mountain-community-review.md) against `4df9c78`. Rehearsed a first-fight burn, an eight-Warrior wallet and disconnected spectators in local Chrome. Checked the commentary and tributes across all 16,000 records. The review contains proposed improvements and reproduction steps. No product changes or launch actions in this pass.
+- [x] Completed a community experience review against `4df9c78`: rehearsed a first-fight burn, an eight-Warrior wallet and disconnected spectators in local Chrome, and checked the commentary and tributes across all 16,000 records. Its recommendations became C1–C4 below.
 
 - [x] Replaced the turnout slider with ten selectable Warrior counts and a tournament preview. The opening draw follows the projected fates. Checked the 33-Warrior play-in at 320, 390 and 1280 px. Averages now display up to two decimals.
 
@@ -90,7 +90,7 @@ Opening night includes every play-in and the first full round. The fixed 15-minu
 
 ## Community implementation
 
-The owner approved all [review recommendations](muscle-mountain-community-review.md). Keep the existing game rules and use local data and browser rendering.
+The owner approved all review recommendations. Keep the existing game rules and use local data and browser rendering.
 
 - [x] C1 · Farewells and coronation. A burn holds the embedded replay for the tribute and the next fight control. Both record links, follow and on-demand memorial art are available after the roll. The final names the champion, counts actual wins and lists opponents. 95 focused tests passed.
 - [x] C2 · Pre-draw records, grouped claims, same-wallet replay deduplication, spoiler-safe closing and a personal catch-up route. Completion is stored locally per season, contract and wallet when a personal replay lands. 98 focused tests passed.
