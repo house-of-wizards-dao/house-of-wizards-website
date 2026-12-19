@@ -32,9 +32,13 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     using SafeCast for uint256;
 
     /**
-     * @notice Shortest allowed gap in seconds between the end of one round and the start of the next.
+     * @notice Minimum configurable interval between full rounds, in seconds.
      */
     uint256 public constant MIN_ROUND_INTERVAL = 1 hours;
+    /**
+     * @dev Opening night pauses only briefly between the play-ins and the first full round.
+     */
+    uint256 private constant PLAY_IN_BREAK = 15 minutes;
     /**
      * @notice Delay in seconds after which a season that cannot progress may be aborted by anyone.
      */
@@ -121,7 +125,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Rules of one season, fixed when the season is created.
-     * @dev Timestamps are Unix seconds and roundInterval is seconds. Sign-up has no fixed end: it closes
+     * @dev Timestamps are Unix seconds and roundInterval applies after full rounds. Sign-up has no fixed end: it closes
      *   SIGNUP_GRACE after minEntrants Warriors are entered, and stays open until then. deathBps and prisonBps are indexed by
      *   rounds remaining: 0 is the final, 1 the semifinals, 2 the quarterfinals, 3 the round of 16, and 4
      *   every earlier round. In each tier death plus prison is at most BPS; the rest is freedom.
@@ -1002,7 +1006,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             return;
         }
         season.round = (round + 1).toUint8();
-        season.nextRoundAt = (block.timestamp + season.config.roundInterval).toUint64();
+        uint256 delay = round == 1 && season.byes != 0 ? PLAY_IN_BREAK : season.config.roundInterval;
+        season.nextRoundAt = (block.timestamp + delay).toUint64();
         emit RoundCompleted(seasonId, round, season.nextRoundAt);
     }
 

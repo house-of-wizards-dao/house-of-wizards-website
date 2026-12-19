@@ -16,11 +16,10 @@ finishes with a champion `createSeason` reverts with `EventHeld` forever.
    minimum entrants, and death and prison chances by round. There is no cap on entrants.
 2. Holders enter by safe-transferring Warriors to the contract during sign-up, as
    many as they like, and may withdraw any of them until sign-up ends.
-3. Anyone calls `closeSignup`. Below the minimum, the season is cancelled and every
-   Warrior is claimable. Otherwise the bracket is sized to the next power of two
+3. The keeper or owner calls `closeSignup` once due. The bracket is sized to the next power of two
    (the gap filled with first-round byes) and a Chainlink VRF seed is requested.
-4. Anyone calls `seedBracket` in batches to shuffle the entrants with the seed.
-5. For each round, anyone calls `startRound` once it is due, then `resolveMatches` in
+4. The keeper or owner calls `seedBracket` in batches to shuffle the entrants with the seed.
+5. For each round, the keeper or owner calls `startRound` once it is due, then `resolveMatches` in
    batches once its random word arrives. Every match is a coin flip. The loser rolls
    once: under the death chance it falls and goes to `0x…dEaD`; under death plus
    prison it is safe-transferred to the Forgotten Prison auction (set at deployment)
@@ -28,6 +27,18 @@ finishes with a champion `createSeason` reverts with `EventHeld` forever.
    Warrior, for example after its auction closes, that Warrior is freed instead, so
    a round always resolves. Winners never roll.
 6. After the final, the champion is recorded for the Hall of Champions and claimable.
+
+### Opening Bloodbath
+
+When round one includes byes, the first full round becomes eligible 15 minutes
+after the last batch of play-ins resolves. With 33 entrants this means one
+play-in followed by 16 fights. With 48 entrants it means 16 play-ins followed
+by 16 fights. A power-of-two field starts with a full round. Every full round
+uses the configured interval before the next round. The one-hour configuration
+minimum still applies to that interval.
+
+Each round requires a separate oracle response. The keeper follows `nextRoundAt`.
+Anyone can advance a move once it is overdue by `MOVE_GRACE`.
 
 Death and prison chances are indexed by rounds remaining: final, semifinals,
 quarterfinals, round of 16, and every earlier round; in each, death plus prison is at

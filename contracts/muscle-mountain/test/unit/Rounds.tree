@@ -1,4 +1,10 @@
 RoundsTest
+├── When a single qualifier settles in batches
+│   └── It should time the break from the last batch.
+├── When several qualifiers settle
+│   └── It should shorten only the first gap.
+├── When the opening field has no byes
+│   └── It should keep the full interval.
 ├── When a round starts before it is due
 │   └── It should revert.
 ├── When matches resolve before randomness arrives

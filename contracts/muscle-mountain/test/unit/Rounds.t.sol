@@ -11,6 +11,53 @@ import {VRFConsumerBaseV2} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBa
  */
 contract RoundsTest is MountainTestBase {
     /**
+     * @notice The 31 byes cannot start the clock before the single fight is settled.
+     */
+    function test_WhenASingleQualifierSettlesInBatches() external {
+        _startSeason(33, _flatOdds(0), 1);
+        mountain.startRound();
+        _fulfill(2);
+        mountain.resolveMatches(31);
+        assertEq(_season().round, 1);
+        vm.warp(block.timestamp + 3 minutes);
+        uint256 due = vm.getBlockTimestamp() + 15 minutes;
+        vm.expectEmit(true, true, false, true);
+        emit MuscleMountain.RoundCompleted(1, 1, due);
+        mountain.resolveMatches(1);
+        assertEq(_season().round, 2);
+        assertEq(_season().nextRoundAt, due);
+        vm.warp(due - 1);
+        vm.expectRevert(MuscleMountain.TooEarly.selector);
+        mountain.startRound();
+        vm.warp(due);
+        mountain.startRound();
+        _fulfill(3);
+        mountain.resolveMatches(16);
+        assertEq(_season().round, 3);
+        assertEq(_season().nextRoundAt, due + 2 days);
+    }
+
+    /**
+     * @notice All 16 play-ins share one break before the first full round.
+     */
+    function test_WhenSeveralQualifiersSettle() external {
+        _startSeason(48, _flatOdds(0), 1);
+        _playRound(2);
+        assertEq(_season().nextRoundAt, block.timestamp + 15 minutes);
+        _playRound(3);
+        assertEq(_season().nextRoundAt, block.timestamp + 2 days);
+    }
+
+    /**
+     * @notice A power-of-two field has no preliminary round.
+     */
+    function test_WhenTheOpeningFieldHasNoByes() external {
+        _startSeason(32, _flatOdds(0), 1);
+        _playRound(2);
+        assertEq(_season().nextRoundAt, block.timestamp + 2 days);
+    }
+
+    /**
      * @notice Verify: revert.
      * @dev Scenario: when a round starts before it is due.
      */
