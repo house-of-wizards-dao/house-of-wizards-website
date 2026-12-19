@@ -264,3 +264,23 @@
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .coronation {
+    animation: crown-rise 0.8s steps(8) both;
+  }
+  .coronation svg {
+    animation: crown-rise 0.6s steps(6) 0.6s both;
+  }
+}
+
+@keyframes crown-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

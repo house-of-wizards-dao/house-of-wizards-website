@@ -107,7 +107,12 @@ const download = async (
     1100,
     44,
   );
-  text(line, 1195, 37, gold);
+  ctx.font = `37px ${pixels}`;
+  if (ctx.measureText(line).width > 940) {
+    const split = line.lastIndexOf(" ", Math.ceil(line.length / 2));
+    text(line.slice(0, split), 1168, 34, gold);
+    text(line.slice(split + 1), 1210, 34, gold);
+  } else text(line, 1195, 37, gold);
   text("THE CHRONICLE OF MUSCLE MOUNTAIN", 1272, 25, "#dab49c");
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
@@ -126,7 +131,10 @@ const lines = [
   "Never skip leg day.",
   "Meet me on the mountain.",
 ];
-export const Poster = (record: RecordDetails) => {
+export const Poster = ({
+  label = "Download poster",
+  ...record
+}: RecordDetails & { label?: string }) => {
   const [line, setLine] = useState(lines[0]);
   const [state, setState] = useState<"ready" | "drawing" | "missing" | "error">(
     "ready",
@@ -167,7 +175,7 @@ export const Poster = (record: RecordDetails) => {
           }
         }}
       >
-        {state === "drawing" ? "Making your poster…" : "Download poster"}
+        {state === "drawing" ? "Making your poster…" : label}
       </button>
       {state === "missing" && (
         <p role="status" className="text-sm">

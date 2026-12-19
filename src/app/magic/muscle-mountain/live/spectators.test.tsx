@@ -128,3 +128,54 @@ it("shows the opening break only for play-ins and follows the chain for the full
   );
   expect(screen.queryByText("Opening Bloodbath")).toBeNull();
 });
+
+it("saves the farewell for the roll and links both records without revealing the final", () => {
+  const e = event({
+    ...finished,
+    odds: {
+      death: [10000, 10000, 10000, 10000, 10000],
+      prison: [0, 0, 0, 0, 0],
+    },
+    entrants: finished.entrants.map((w) => ({
+      ...w,
+      signature: { part: "weapon", name: "Sword of Babylon" },
+    })),
+  });
+  const match = liveBracket(e)?.rounds[0].matches[0];
+  if (match?.kind !== "fought") throw new Error("missing fight");
+  render(
+    <EventView
+      {...props}
+      event={e}
+      view={{ results: false, replay: "1-0", archived: true }}
+    />,
+  );
+  expect(screen.queryByText("View tribute")).toBeNull();
+  fireEvent.click(screen.getByText("Skip to end"));
+  expect(
+    screen.getByText(/The titan carved the Sword of Babylon/),
+  ).toBeVisible();
+  expect(screen.getByText("View tribute")).toHaveAttribute(
+    "href",
+    "?season=1&archive=1&warrior=" + match.loser.tokenId,
+  );
+  expect(screen.getByText("Download memorial poster")).toBeEnabled();
+  expect(screen.getByText(match.winner.name + " · Record")).toHaveAttribute(
+    "href",
+    "?season=1&archive=1&warrior=" + match.winner.tokenId,
+  );
+  expect(screen.queryByText(/champion/i)).toBeNull();
+});
+
+it("crowns the actual winner with the full victory list only after the last roll", () => {
+  if (final?.kind !== "fought") throw new Error("missing final");
+  render(<EventView {...props} view={{ results: false, replay: "3-0" }} />);
+  fireEvent.click(screen.getByText("Skip to end"));
+  const crown = screen.getByRole("region", { name: "Coronation" });
+  expect(crown).toHaveTextContent(final.winner.name);
+  expect(crown).toHaveTextContent("8 Warriors");
+  expect(within(crown).getAllByRole("listitem")).toHaveLength(3);
+  expect(within(crown).getByText("Download champion poster")).toBeEnabled();
+  fireEvent.click(screen.getByText("Watch again"));
+  expect(screen.queryByRole("region", { name: "Coronation" })).toBeNull();
+});

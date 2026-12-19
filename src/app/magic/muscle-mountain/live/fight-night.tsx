@@ -23,6 +23,7 @@ import {
 } from "./fight-script";
 import motion from "./fight.module.css";
 import { CopyLink, fightLink } from "./share";
+import { FightResult, type ReplayContext } from "./fight-result";
 import { ThemeSong } from "./theme-song";
 
 const SPEEDS = [1, 2, 4] as const;
@@ -349,6 +350,7 @@ const RoundReplay = ({
   startAt,
   base,
   single,
+  context,
   onSelect,
 }: {
   round: BracketRound<MountainWarrior>;
@@ -358,6 +360,7 @@ const RoundReplay = ({
   startAt: number | null;
   base?: string;
   single?: boolean;
+  context?: ReplayContext;
   onSelect?: (tokenId: string) => void;
 }) => {
   const fights = round.matches.filter(isFought);
@@ -383,10 +386,14 @@ const RoundReplay = ({
     [seed, lines, fates],
   );
   const current = beats.at(beat);
+  const hold =
+    single ||
+    (context &&
+      (match?.fate === "fell" || round.round === context.bracket.shape.rounds));
   const ready = usePortraits(match?.first.imageUrl, match?.second.imageUrl);
 
   useEffect(() => {
-    if (!playing || !current || !ready || (single && current.kind === "land"))
+    if (!playing || !current || !ready || (hold && current.kind === "land"))
       return;
     const timer = setTimeout(() => {
       if (beat + 1 < beats.length) setBeat(beat + 1);
@@ -396,7 +403,7 @@ const RoundReplay = ({
       }
     }, BEAT_MS[current.kind] / speed);
     return () => clearTimeout(timer);
-  }, [playing, current, beat, beats.length, at, speed, ready, single]);
+  }, [playing, current, beat, beats.length, at, speed, ready, hold]);
 
   const jump = (next: number) => {
     setAt(Math.max(0, Math.min(next, fights.length)));
@@ -433,13 +440,13 @@ const RoundReplay = ({
             className={pixel.button}
             disabled={!match}
             onClick={() => {
-              if (single && fate) {
-                jump(0);
+              if (hold && fate) {
+                jump(at);
                 setPlaying(true);
               } else setPlaying((p) => !p);
             }}
           >
-            {single && fate ? "Watch again" : playing ? "Pause" : "Play"}
+            {hold && fate ? "Watch again" : playing ? "Pause" : "Play"}
           </button>
           <button
             type="button"
@@ -466,7 +473,9 @@ const RoundReplay = ({
             className={pixel.button}
             disabled={!match}
             onClick={() =>
-              single ? setBeat(beats.length - 1) : jump(fights.length)
+              single || round.round === context?.bracket.shape.rounds
+                ? setBeat(beats.length - 1)
+                : jump(fights.length)
             }
           >
             Skip to end
@@ -505,6 +514,9 @@ const RoundReplay = ({
           </button>
         </div>
       )}
+      {match && fate && ready && hold && context && (
+        <FightResult context={context} match={match} round={round.round} />
+      )}
       <p role="status" className="sr-only">
         {match && fate ? current?.line : ""}
       </p>
@@ -526,6 +538,7 @@ export const FightNight = ({
   cue,
   base,
   single,
+  context,
   onSelect,
 }: {
   rounds: readonly BracketRound<MountainWarrior>[];
@@ -534,6 +547,7 @@ export const FightNight = ({
   cue?: FightCue | null;
   base?: string;
   single?: boolean;
+  context?: ReplayContext;
   onSelect?: (tokenId: string) => void;
 }) => {
   const watchable = rounds.filter((r) => r.matches.some(isFought));
@@ -596,6 +610,7 @@ export const FightNight = ({
         round={showing}
         base={base}
         single={single}
+        context={context}
         lines={lines}
         fates={fates}
         startAt={cued?.round === showing.round ? cued.matchIndex : null}

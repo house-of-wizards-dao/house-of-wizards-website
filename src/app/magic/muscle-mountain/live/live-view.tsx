@@ -348,6 +348,9 @@ export const EventView = ({
   const selectedPath =
     bracket && selected ? warriorPath(bracket, selected) : null;
 
+  const context = bracket
+    ? { bracket, season: event.seasonId, base, favorites }
+    : undefined;
   if (view.replay) {
     const [number, index] = view.replay.split("-").map(Number);
     const round = bracket?.rounds.find((r) => r.round === number);
@@ -363,6 +366,7 @@ export const EventView = ({
         </div>
         {round && match ? (
           <FightNight
+            context={context}
             single
             base={base}
             rounds={[{ ...round, matches: [match] }]}
@@ -559,6 +563,7 @@ export const EventView = ({
       {bracket ? (
         <>
           <FightNight
+            context={context}
             rounds={bracket.rounds}
             base={base}
             cue={cue}

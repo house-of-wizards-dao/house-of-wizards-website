@@ -87,3 +87,13 @@ Opening night includes every play-in and the first full round. The fixed 15-minu
 - [x] Ran the existing local keeper for each move. It closed sign-up, accepted the mock draw and settled the play-in in four batches of eight bracket slots. The mobile page showed the replay and the 15-minute countdown. Anvil time was advanced for the timing checks. One second before eligibility the keeper waited. At eligibility it requested the first full round.
 - [x] Settled all 16 first-full-round fights in two batches. Verified the two-day interval returned for round three. Claimed fixture Warrior #100 through the mobile wallet and verified the receipt, returned ownership and disappearance of the claim action. Checked the direct play-in link on desktop with the real local API.
 - [ ] Repeat with an actual wallet extension on the intended release setup. The local rehearsal used a simulated wallet provider and mock oracle responses, so it did not measure live confirmation latency or check production wallet behavior.
+
+## Community implementation
+
+The owner approved all [review recommendations](muscle-mountain-community-review.md). Keep the existing game rules and use local data and browser rendering.
+
+- [x] C1 · Farewells and coronation. A burn holds the embedded replay for the tribute and the next fight control. Both record links, follow and on-demand memorial art are available after the roll. The final names the champion, counts actual wins and lists opponents. 95 focused tests passed.
+- [ ] C2 · Registration, grouped wallet claims, spoiler protection and replay progress.
+- [ ] C3 · Spectator navigation, timing and opening play-in labels.
+- [ ] C4 · Varied trait commentary, earlier wins and rivalry lines.
+- [ ] C5 · Repeat the browser review and regression checks before returning to the operator checklist.

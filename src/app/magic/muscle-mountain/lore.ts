@@ -81,7 +81,7 @@ export const LORE: Lore = {
   ledgesIntro:
     "Only losers spin the wheel, so the champion always survives. The higher you climb, the meaner the mountain gets.",
   fates: {
-    fell: "{name} got absolutely cooked. Gone forever.",
+    fell: "{name} burned. The titan bows his head.",
     jailed: "{name} was hauled off to the Forgotten Prison. Bring snacks.",
     freed: "{name} walked away with a bruised ego.",
     bye: "{name} skipped the fight on a bye. Lucky.",
