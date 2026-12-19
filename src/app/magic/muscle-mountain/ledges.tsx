@@ -9,7 +9,7 @@ import {
   type MountainOdds,
   type RoundOdds,
 } from "@/lib/muscle-mountain/bracket";
-import { pixel, PixelBurned, PixelCrown, PixelLock } from "./pixel";
+import { pixel, PixelBurned, PixelCrown } from "./pixel";
 
 const LEDGES = [
   { name: "Final", tier: 0 },
@@ -213,11 +213,7 @@ export const Ledges = ({
           />
         ))}
       </ol>
-      <p className="mt-5 flex items-center justify-center gap-2 text-sm text-[#f2efe8]/80">
-        <PixelLock className="size-5 shrink-0" />
-        If the Forgotten Prison refuses a Warrior, they walk free.
-      </p>
-      <p className="mt-2 text-center text-xs text-[#f2efe8]/70">
+      <p className="mt-5 text-center text-xs text-[#f2efe8]/70">
         {scheduled
           ? "Tournament odds · Fixed at scheduling"
           : "Proposed odds, fixed before sign-up opens."}
