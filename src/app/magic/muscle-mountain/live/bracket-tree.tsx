@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   roundName,
   type BracketMatch,
@@ -88,6 +88,7 @@ const Fighter = ({
     <button
       type="button"
       onClick={() => onSelect(warrior.tokenId)}
+      data-warrior={warrior.tokenId}
       aria-label={`Open ${warrior.name}`}
       title={warrior.name}
       className={cn(
@@ -230,7 +231,7 @@ export const MountainStage = ({
   const champion = bracket.champion;
 
   return (
-    <div className="mt-6 overflow-x-auto">
+    <div data-ledges className="mt-6 overflow-x-auto">
       <div className="@container relative aspect-[1672/941] min-w-[64rem]">
         <Image
           src="/img/muscle-mountain/ledges.png"
@@ -343,15 +344,48 @@ export const BracketTree = ({
 }) => {
   const { rounds: totalRounds, size } = bracket.shape;
   const matchesIn = (round: number) => size >> round;
-  const [start, setStart] = useState(Math.max(1, totalRounds - BAND + 1));
+  const active = bracket.rounds.at(-1)?.round ?? 1;
+  const [manual, setStart] = useState<number | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const stage = useRef<HTMLElement>(null);
+  const start = manual ?? Math.min(active, Math.max(1, totalRounds - BAND + 1));
   const [section, setSection] = useState(0);
+  if (picking.selected !== focused) {
+    setFocused(picking.selected);
+    if (picking.selected) {
+      for (const round of [...bracket.rounds].reverse()) {
+        const match = round.matches.find((m) =>
+          m.kind === "bye"
+            ? m.warrior.tokenId === picking.selected
+            : m.first.tokenId === picking.selected ||
+              m.second.tokenId === picking.selected,
+        );
+        if (!match) continue;
+        setStart(round.round);
+        setSection(Math.floor(match.index / SECTION));
+        break;
+      }
+    }
+  }
+  useEffect(() => {
+    if (!focused) return;
+    const node = stage.current?.querySelector<HTMLElement>(
+      `[data-warrior="${focused}"]`,
+    );
+    const strip = stage.current?.querySelector<HTMLElement>("[data-ledges]");
+    if (node && strip)
+      strip.scrollLeft +=
+        node.getBoundingClientRect().left -
+        strip.getBoundingClientRect().left +
+        (node.offsetWidth - strip.clientWidth) / 2;
+  }, [focused]);
   const sections = Math.max(1, Math.ceil(matchesIn(start) / SECTION));
   const current = Math.min(section, sections - 1);
   const first = current * SECTION;
   const width = Math.min(SECTION, matchesIn(start) - first);
 
   return (
-    <section aria-labelledby="full-bracket" className="mt-16">
+    <section ref={stage} aria-labelledby="full-bracket" className="mt-16">
       <h2 id="full-bracket" className={`${metalChrome} text-4xl tracking-wide`}>
         The full bracket
       </h2>
@@ -363,6 +397,16 @@ export const BracketTree = ({
       >
         <span className="uppercase text-[#f2efe8]/60">Bottom ledge</span>
         <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setStart(null);
+              setSection(0);
+            }}
+            className={manual === null ? pixel.buttonOn : pixel.button}
+          >
+            Follow round
+          </button>
           {Array.from({ length: totalRounds }, (_, index) => index + 1).map(
             (round) => (
               <button

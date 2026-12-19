@@ -481,7 +481,9 @@ export const FightNight = ({
   const watchable = rounds.filter((r) => r.matches.some(isFought));
   // Start on the newest round the viewer can watch, then stay on it: a round
   // that settles mid-replay offers itself instead of yanking the stage away.
-  const [opening] = useState(() => watchable.at(-1)?.round ?? null);
+  const [opening, setOpening] = useState(() => watchable.at(-1)?.round ?? null);
+  if (opening === null && watchable.length)
+    setOpening(watchable[watchable.length - 1].round);
   const [picked, setPicked] = useState<number | null>(null);
   // A new cue picks its round, as derived state rather than an effect.
   const [cued, setCued] = useState<FightCue | null>(null);

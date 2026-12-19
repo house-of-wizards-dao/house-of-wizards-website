@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { gateMessage } from "@/lib/muscle-mountain/gate";
 import { liveBracket, warriorPath } from "@/lib/muscle-mountain/live-bracket";
-import type { LiveEvent, LiveSnapshot } from "@/lib/muscle-mountain/live-types";
+import type { LiveEvent } from "@/lib/muscle-mountain/live-types";
 import { roundName, type BracketRound } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
@@ -26,56 +26,9 @@ import { clock } from "./clock";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
-const POLL_MS = 8000;
+import { useLiveSnapshot } from "./use-live-snapshot";
 const PAGE = 60;
 const FEED = 30;
-
-// Poll the shared snapshot and keep a chain clock for countdowns. The local
-// demo chain jumps ahead in time, so countdowns follow chain time, not ours.
-const useLiveSnapshot = (season?: number) => {
-  const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [now, setNow] = useState(() => Date.now() / 1000);
-
-  const [version, setVersion] = useState(0);
-  const refresh = useCallback(() => setVersion((current) => current + 1), []);
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const response = await fetch(
-          season
-            ? `/api/muscle-mountain/live?season=${season}`
-            : "/api/muscle-mountain/live",
-          {
-            cache: "no-store",
-          },
-        );
-        if (!response.ok) throw new Error(String(response.status));
-        const next = (await response.json()) as LiveSnapshot;
-        if (!active) return;
-        setSnapshot(next);
-        setFailed(false);
-        if (next.status !== "unscheduled")
-          setOffset(next.chainTime - Date.now() / 1000);
-      } catch {
-        if (active) setFailed(true);
-      }
-    };
-    void load();
-    const poll = setInterval(load, POLL_MS);
-    const tick = setInterval(() => setNow(Date.now() / 1000), 1000);
-    return () => {
-      active = false;
-      clearInterval(poll);
-      clearInterval(tick);
-    };
-  }, [version, season]);
-
-  return { snapshot, failed, chainNow: now + offset, refresh };
-};
 
 const LivePill = () => (
   <span
@@ -410,7 +363,10 @@ const EventView = ({
       }
       case "running":
         return {
-          title: name,
+          title:
+            event.round === 1 && fought === 1 && event.byes > 0
+              ? "Opening play-in"
+              : name,
           detail: event.randomnessReady
             ? `Round ${event.round} of ${event.totalRounds}: ${settled} of ${fought} fights settled.`
             : event.nextRoundAt > chainNow

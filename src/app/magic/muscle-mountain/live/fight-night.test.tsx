@@ -6,6 +6,7 @@ import {
 } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { LORE } from "../lore";
+import { BracketTree } from "./bracket-tree";
 import { FightNight } from "./fight-night";
 import { BEAT_MS, fightScript, type FoughtMatch } from "./fight-script";
 
@@ -85,6 +86,51 @@ describe("FightNight", () => {
     for (const beat of fightScript(match, LORE.fight, LORE.fates))
       play(BEAT_MS[beat.kind]);
   };
+
+  it("opens when the first result arrives without interrupting a later replay", () => {
+    const night = (count: number) => (
+      <FightNight
+        rounds={bracket.rounds.slice(0, count)}
+        lines={LORE.fight}
+        fates={LORE.fates}
+      />
+    );
+    const { rerender } = render(night(0));
+    expect(screen.queryByRole("region")).toBeNull();
+    rerender(night(1));
+    expect(screen.getByRole("region")).toHaveTextContent(
+      "Fight Night: Quarterfinals",
+    );
+    rerender(night(2));
+    expect(screen.getByRole("region")).toHaveTextContent(
+      "Fight Night: Quarterfinals",
+    );
+  });
+
+  it("shows opening fighters and finds a selected entrant in a large draw", () => {
+    const field = buildBracket({
+      entrants: Array.from({ length: 128 }, (_, i) => ({
+        ...warriors[0],
+        tokenId: String(i),
+        name: "Name " + i,
+      })),
+      odds: PROPOSED_ODDS,
+      seedWord: 7n,
+      roundWords: [],
+    });
+    const ledges = (selected: string | null) => (
+      <BracketTree bracket={field} selected={selected} onSelect={jest.fn()} />
+    );
+    const { container, rerender } = render(ledges(null));
+    expect(container.querySelectorAll("[data-warrior]")).toHaveLength(8);
+    const last = field.rounds[0].matches.at(-1);
+    if (last?.kind !== "pending") throw new Error("expected a pending fight");
+    rerender(ledges(last.second.tokenId));
+    expect(
+      container.querySelector('[data-warrior="' + last.second.tokenId + '"]'),
+    ).toBeTruthy();
+    expect(screen.getByText("Section 16 of 16")).toBeInTheDocument();
+  });
 
   it("opens on the newest watchable round and plays it through", () => {
     render(

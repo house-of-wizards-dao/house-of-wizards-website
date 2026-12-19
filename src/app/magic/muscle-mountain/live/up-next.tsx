@@ -145,9 +145,10 @@ export const UpNext = ({
   lines: TapeLines;
   onSelect: (tokenId: string) => void;
 }) => {
+  const spotlight = Math.floor(chainNow / 3600);
   const next = useMemo(
-    () => upNext(event, bracket, lines),
-    [event, bracket, lines],
+    () => upNext(event, bracket, spotlight),
+    [event, bracket, spotlight],
   );
   const [featured, setFeatured] = useState<number | null>(null);
   const [shown, setShown] = useState(PAGE);

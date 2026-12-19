@@ -48,13 +48,12 @@ export type UpNext = {
   mainEvent: UpcomingFight;
 };
 
-// The next fights still to be settled, and the one to headline: a civil war
-// between two Warriors from the same wallet if there is one, otherwise the
-// heaviest combined bench press.
+// Spotlight different holders on a rotating schedule. The list order
+// is the shuffled bracket, so this never needs to hash the whole field.
 export const upNext = (
   event: LiveEvent,
   bracket: SeasonBracket<MountainWarrior>,
-  lines: TapeLines,
+  spotlight = 0,
 ): UpNext | null => {
   if (event.status !== "running") return null;
   const round = bracket.rounds.findLast((r) =>
@@ -74,13 +73,9 @@ export const upNext = (
         ]
       : [],
   );
-  const weight = (fight: UpcomingFight) =>
-    (fight.civilWar ? 1_000_000 : 0) +
-    tapeFor(fight.first.tokenId, lines).benchPress +
-    tapeFor(fight.second.tokenId, lines).benchPress;
-  const mainEvent = fights.reduce((best, fight) =>
-    weight(fight) > weight(best) ? fight : best,
-  );
+  const rivals = fights.filter((f) => !f.civilWar);
+  const pool = rivals.length ? rivals : fights;
+  const mainEvent = pool[spotlight % pool.length];
   const settling = event.randomnessReady && round.round === event.round;
   return {
     round: round.round,

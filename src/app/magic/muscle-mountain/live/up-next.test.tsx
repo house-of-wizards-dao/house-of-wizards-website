@@ -53,7 +53,7 @@ const event = (overrides: Partial<LiveEvent>): LiveEvent => ({
 const nextOf = (e: LiveEvent) => {
   const bracket = liveBracket(e);
   if (!bracket) throw new Error("no bracket");
-  return upNext(e, bracket, lines);
+  return upNext(e, bracket);
 };
 
 describe("tapeFor", () => {
@@ -94,7 +94,7 @@ describe("upNext", () => {
     expect(next?.fights.map((f) => f.index)).toEqual([3]);
   });
 
-  it("headlines a civil war over a bigger bench press", () => {
+  it("rotates rival holders ahead of same-wallet fights", () => {
     const plain = nextOf(event({}));
     if (!plain) throw new Error("no fights");
     // Hand one fight that isn't already the main event to a single wallet.
@@ -106,8 +106,8 @@ describe("upNext", () => {
         entrants: entrants((i) => (shared.has(String(i)) ? "0xsame" : solo(i))),
       }),
     );
-    expect(next?.mainEvent.index).toBe(target.index);
-    expect(next?.mainEvent.civilWar).toBe(true);
+    expect(next?.mainEvent.index).not.toBe(target.index);
+    expect(next?.mainEvent.civilWar).toBe(false);
   });
 });
 
