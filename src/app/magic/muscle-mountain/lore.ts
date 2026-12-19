@@ -1,3 +1,4 @@
+import { PLAY_IN_BREAK_MINUTES } from "@/lib/muscle-mountain/bracket";
 // The page's voice. Every rule stated here must match the contract; only the
 // telling is playful.
 
@@ -65,12 +66,12 @@ export const LORE: Lore = {
       text: "There’s no entry fee. You pay network fees. Bring one Warrior or your entire roster; the mountain does not judge (yet). Cold feet? Pull out any time before the gate closes. The gate shuts 24 hours after 32 Warriors enter. Drop below 32 and the countdown resets.",
     },
     {
-      name: "The draw",
-      text: "Chainlink’s oracle shuffles the Warriors. All byes happen in the first round. If 33 enter, two fight for the last spot and 31 skip straight to the round of 32. Then everyone still standing fights. Even the titan has to get off the bench.",
+      name: "The Opening Bloodbath",
+      text: `Chainlink’s oracle shuffles the Warriors. Everyone fights on opening night. If 33 enter, two fight for the last spot and 31 get byes. The winner has ${PLAY_IN_BREAK_MINUTES} minutes to catch their breath before the round of 32 can start. With a full bracket, everyone goes straight into battle.`,
     },
     {
       name: "The ascent",
-      text: "A new round every couple of days, so no need to stay up refreshing. Every fight is a pure coin flip; the muscles are just for show. Winners strut upward. Losers spin the wheel: burned, locked in the Forgotten Prison, or sent home with a participation flex.",
+      text: "After the first full round, the climb settles into its regular rhythm. Every fight is a coin flip. The muscles are just for show. Winners strut upward. Losers spin the wheel and face the fire, the Forgotten Prison, or a trip home with a participation flex.",
     },
     {
       name: "The summit",

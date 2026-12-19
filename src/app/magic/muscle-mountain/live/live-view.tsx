@@ -4,7 +4,11 @@ import { useCallback, useMemo, useState } from "react";
 import { gateMessage } from "@/lib/muscle-mountain/gate";
 import { liveBracket, warriorPath } from "@/lib/muscle-mountain/live-bracket";
 import type { LiveEvent } from "@/lib/muscle-mountain/live-types";
-import { roundName, type BracketRound } from "@/lib/muscle-mountain/bracket";
+import {
+  PLAY_IN_BREAK_MINUTES,
+  roundName,
+  type BracketRound,
+} from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
 import { FightFeed, MatchTile, OddsLabel, Portrait } from "../bracket-parts";
@@ -442,8 +446,10 @@ export const EventView = ({
       case "running":
         return {
           title:
-            event.round === 1 && fought === 1 && event.byes > 0
-              ? "Opening play-in"
+            event.round === 1 && event.byes > 0
+              ? fought === 1
+                ? "Opening play-in"
+                : "Opening play-ins"
               : name,
           detail: event.randomnessReady
             ? `Round ${event.round} of ${event.totalRounds}: ${settled} of ${fought} fights settled.`
@@ -475,12 +481,14 @@ export const EventView = ({
         </p>
       )}
       {event.status === "running" &&
-        event.round === 1 &&
-        fought === 1 &&
-        event.byes > 0 && (
-          <p className="mt-3 text-center text-[#ffd27a]">
-            The winner joins the {event.byes} Warriors with byes. All{" "}
-            {event.byes + 1} fight in round two.
+        (event.round === 1 || (event.round === 2 && event.byes > 0)) && (
+          <p className="mx-auto mt-3 max-w-xl text-center text-[#ffd27a]">
+            <strong>Opening Bloodbath</strong> ·{" "}
+            {event.round === 1 && event.byes > 0
+              ? `${event.byes} ${event.byes === 1 ? "Warrior has a bye" : "Warriors have byes"}. All ${fought + event.byes} survivors fight in the first full round, which can start ${PLAY_IN_BREAK_MINUTES} minutes after the last play-in settles.`
+              : event.byes > 0
+                ? "The play-ins are over. Everyone still standing fights in this round."
+                : "Full bracket. Every Warrior fights in this round."}
           </p>
         )}
       {event.status === "finished" && !view.archived && (

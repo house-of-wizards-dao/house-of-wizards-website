@@ -42,6 +42,9 @@ export const bracketShape = (entrants: number): BracketShape => {
   return { size, rounds, byes: size - entrants };
 };
 
+// Mirrors PLAY_IN_BREAK in MuscleMountain.sol. Live countdowns always use nextRoundAt.
+export const PLAY_IN_BREAK_MINUTES = 15;
+
 // All byes are drawn up front, leaving a full bracket for round two.
 export const openingDraw = (entrants: number) => {
   const { size, byes } = bracketShape(entrants);
@@ -56,7 +59,7 @@ export const openingDraw = (entrants: number) => {
     byes === 1
       ? "one Warrior gets a bye"
       : `${byes.toLocaleString("en-US")} Warriors get byes`;
-  return `${opening}, ${pass}. All ${(size / 2).toLocaleString("en-US")} survivors fight in round two.`;
+  return `${opening}, ${pass}. All ${(size / 2).toLocaleString("en-US")} survivors fight in round two. The first full round can start ${PLAY_IN_BREAK_MINUTES} minutes after the last play-in settles.`;
 };
 
 export const deathTier = (totalRounds: number, round: number) =>

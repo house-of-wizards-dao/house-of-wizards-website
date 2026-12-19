@@ -47,6 +47,19 @@ describe("nextKeeperStep", () => {
     expect(nextKeeperStep(running, 5000n)).toEqual({ kind: "startRound" });
   });
 
+  it("uses the opening break deadline published by settlement", () => {
+    const end = 4000n;
+    const due = end + 900n;
+    const next = season({ status: "running", nextRoundAt: due });
+
+    expect(nextKeeperStep(next, end)).toMatchObject({
+      kind: "wait",
+      until: due,
+    });
+    expect(nextKeeperStep(next, due)).toEqual({ kind: "startRound" });
+    expect(nextKeeperStep({ ...next, requestId: 7n }, due).kind).toBe("wait");
+  });
+
   it("never asks the oracle twice for one round", () => {
     expect(
       nextKeeperStep(

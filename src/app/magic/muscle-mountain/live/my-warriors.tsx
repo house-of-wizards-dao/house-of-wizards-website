@@ -187,7 +187,7 @@ const StandingText = ({
       return (
         <p>
           {s.bye
-            ? "First-round bye. Your first fight is in the "
+            ? "First-round bye. Stay for opening night. Your first fight is in the "
             : "Through to the "}
           {s.nextRoundName}. The opponent is still being decided.
         </p>

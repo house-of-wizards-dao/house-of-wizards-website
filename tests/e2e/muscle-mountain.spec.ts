@@ -111,7 +111,7 @@ const fits = async (page: Page) => {
   ).toBeLessThanOrEqual(1);
 };
 
-test("signup reset, one play-in and a full round without reloading", async ({
+test("signup reset, the Opening Bloodbath and regular rounds without reloading", async ({
   page,
 }) => {
   const signup = (count: number, end = 0, start = now - 30) =>
@@ -146,13 +146,25 @@ test("signup reset, one play-in and a full round without reloading", async ({
   ).toBeVisible();
   await control.update(draw(33));
   await expect(page.getByText("Opening play-in")).toBeVisible();
+  await expect(page.getByText(/All 32 survivors.*15 minutes/)).toBeVisible();
   await expect(page.locator("[data-warrior]").first()).toBeVisible();
   await expect(page.locator("#fight-night")).toHaveCount(0);
   await fits(page);
-  await control.update(draw(33, 1));
+  await control.update({ ...draw(33, 1), nextRoundAt: now + 15 * 60 });
+  await expect(
+    page.getByText(/Round 2 of 6 starts in 00:1[45]:/),
+  ).toBeVisible();
   await expect(page.locator("#fight-night")).toBeVisible();
   await expect(page.getByText("Fight 1 of 1", { exact: true })).toBeVisible();
   await expect(page.locator("#up-next")).toContainText("32");
+  await control.update({ ...draw(33, 2), nextRoundAt: now + 2 * 86400 });
+  await expect(page.getByText(/Round 3 of 6 starts in [12]d/)).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Round of 32" }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Opening Bloodbath", { exact: true }),
+  ).toHaveCount(0);
   await fits(page);
   expect(control.errors).toEqual([]);
 });

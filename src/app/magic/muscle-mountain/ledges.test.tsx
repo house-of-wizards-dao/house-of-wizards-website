@@ -28,6 +28,9 @@ describe("Ledges", () => {
         /One play-in fight, 31 Warriors get byes. All 32 survivors fight in round two/,
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/15 minutes after the last play-in settles/),
+    ).toBeVisible();
     fireEvent.change(slider, { target: { value: "2" } });
     expect(
       screen.getByText(/16 opening fights, 16 Warriors get byes/),
@@ -41,6 +44,8 @@ describe("Ledges", () => {
       target: { value: "0" },
     });
     expect(screen.getByText("32 Warriors enter")).toBeInTheDocument();
+    expect(screen.getByText(/No byes/)).toBeVisible();
+    expect(screen.queryByText(/15 minutes after/)).toBeNull();
     expect(screen.getByText("champion")).toBeInTheDocument();
   });
 });

@@ -111,3 +111,20 @@ it("preserves archive links and makes every name a record", () => {
     }),
   ).toHaveLength(3);
 });
+
+it("shows the opening break only for play-ins and follows the chain for the full round", () => {
+  const field = event({ entrants: finished.entrants.slice(0, 6), byes: 2 });
+  const show = (snapshot: typeof field) => (
+    <EventView {...props} event={snapshot} view={{ results: false }} />
+  );
+  const { rerender } = render(show(field));
+  expect(screen.getByText("Opening play-ins")).toBeVisible();
+  expect(screen.getByText(/All 4 survivors.*15 minutes/)).toBeVisible();
+  rerender(show({ ...field, round: 2, roundWords: ["11"], nextRoundAt: 301 }));
+  expect(screen.getByText(/The play-ins are over/)).toBeVisible();
+  expect(screen.getByText(/Round 2 of 3 starts in 00:05:00/)).toBeVisible();
+  rerender(
+    show({ ...field, round: 3, roundWords: ["11", "22"], nextRoundAt: 172801 }),
+  );
+  expect(screen.queryByText("Opening Bloodbath")).toBeNull();
+});

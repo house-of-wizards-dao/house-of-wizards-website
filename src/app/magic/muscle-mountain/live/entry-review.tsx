@@ -120,6 +120,10 @@ export const EntryReview = ({
         chance of a burn or Prison roll before the draw. The field can change.{" "}
         {openingDraw(size)}
       </p>
+      <p className="mt-2 text-[#ffd27a]">
+        Opening Bloodbath · If you win a play-in, you fight again on opening
+        night. Each loss carries the risks above.
+      </p>
       <p className="mt-2">
         Return here to claim a champion, a freed Warrior or one the Prison
         refuses. Network fees apply to each transaction.
