@@ -18,6 +18,24 @@ describe("Ledges", () => {
     expect(ledges[4]).toHaveTextContent("Earlier rounds");
   });
 
+  it("uses the scheduled odds for both the comparison and each labeled outcome", () => {
+    render(
+      <Ledges
+        scheduled
+        intro={LORE.ledgesIntro}
+        odds={{ ...PROPOSED_ODDS, death: [2925, 2000, 1500, 1000, 625] }}
+      />,
+    );
+    expect(screen.getByText(/Lose in the early rounds/)).toHaveTextContent(
+      "6.25% chance of burning. Lose the final and it’s 29.25%.",
+    );
+    const final = screen.getAllByRole("listitem")[0];
+    expect(final).toHaveTextContent("29.25% Burned");
+    expect(final).toHaveTextContent("20% Prison");
+    expect(final).toHaveTextContent("50.75% Walk free");
+    expect(screen.getByText(/Fixed at scheduling/)).toBeVisible();
+  });
+
   it("explains the one-fight play-in and the full round that follows it", () => {
     renderLedges();
     const slider = screen.getByLabelText(/Warriors enter/);

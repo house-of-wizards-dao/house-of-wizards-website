@@ -30,6 +30,8 @@ Use Node 26 and pnpm. On this workstation the binaries live in `~/.local/share/f
 
 ## Progress log
 
+- [x] Redesigned Higher is deadlier with equal-width segmented bars, labeled outcomes, a dynamic burn comparison and field averages to one decimal. Prison rolls count attempted transfers. Verified Chrome at 320, 390 and 1280 px, type-check, scoped lint and all 93 Muscle Mountain tests.
+
 - Planning `1a818f3` · Review incorporated above. No application changes yet. Begin M1.
 - M1 `5f03358` · Claims follow custody, abort preserves completed fights, and ?season= links reach earlier claims. TypeScript, scoped ESLint and 71 tests passed. Next M2.
 - M2 `e8ae64b` · Live gates, navigation, entry review, ID lookup, scheduling guard and keeper warnings complete. 73 app tests, type-check, scoped ESLint, 55 local Forge tests and both pinned launch tests passed. Next M3.

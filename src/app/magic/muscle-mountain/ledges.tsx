@@ -6,102 +6,92 @@ import {
   BPS,
   expectedFates,
   openingDraw,
-  type LoserFate,
   type MountainOdds,
   type RoundOdds,
 } from "@/lib/muscle-mountain/bracket";
-import { pixel, PixelCrown } from "./pixel";
+import { pixel, PixelBurned, PixelCrown, PixelLock } from "./pixel";
 
-// Highest ledge first, matching how the mountain is drawn. Each ledge is a
-// little wider than the one above, so the list reads as a peak.
 const LEDGES = [
-  { name: "Final", tier: 0, width: "lg:w-[52%]" },
-  { name: "Semifinals", tier: 1, width: "lg:w-[64%]" },
-  { name: "Quarterfinals", tier: 2, width: "lg:w-[76%]" },
-  { name: "Round of 16", tier: 3, width: "lg:w-[88%]" },
-  { name: "Earlier rounds", tier: 4, width: "lg:w-full" },
+  { name: "Final", tier: 0 },
+  { name: "Semifinals", tier: 1 },
+  { name: "Quarterfinals", tier: 2 },
+  { name: "Round of 16", tier: 3 },
+  { name: "Earlier rounds", tier: 4 },
 ] as const;
 
 type Ledge = (typeof LEDGES)[number];
 
-const FATES: Record<LoserFate, { cell: string; text: string; label: string }> =
-  {
-    fell: { cell: "bg-[#ff5a3c]", text: "text-[#ff5a3c]", label: "Burned" },
-    imprisoned: {
-      cell: "bg-[#7d6a8c]",
-      text: "text-[#b9a7c9]",
-      label: "Imprisoned",
-    },
-    freed: {
-      cell: "bg-[#5e4c55]",
-      text: "text-[#f2efe8]",
-      label: "Walks away",
-    },
-  };
+const FATES = {
+  fell: { cell: "bg-[#ff5a3c]", text: "text-[#ff8466]", label: "Burned" },
+  imprisoned: { cell: "bg-[#aa8acf]", text: "text-[#d1b5f4]", label: "Prison" },
+  freed: { cell: "bg-[#56897e]", text: "text-[#a0e3cc]", label: "Walk free" },
+};
 
 // Field sizes the "Lost to the mountain" slider steps through.
 const FIELDS = [32, 33, 48, 64, 100, 250, 500, 1000, 2500, 5000] as const;
 
-const percent = (bps: number) => `${(bps / BPS) * 100}%`;
-const count = (value: number) => Math.round(value).toLocaleString("en-US");
+const percent = (bps: number) => `${(bps * 100) / BPS}%`;
+const count = (value: number) =>
+  value.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
 const oddsFor = (odds: MountainOdds, ledge: Ledge): RoundOdds => ({
   deathBps: odds.death[ledge.tier],
   prisonBps: odds.prison[ledge.tier],
 });
 
-// One ledge of the mountain: its name, the three ways a loser leaves it as
-// a stacked bar, and the odds.
 const LedgeRow = ({ ledge, odds }: { ledge: Ledge; odds: RoundOdds }) => {
-  const walkBps = BPS - odds.deathBps - odds.prisonBps;
+  const outcomes = [
+    { ...FATES.fell, chance: percent(odds.deathBps) },
+    { ...FATES.imprisoned, chance: percent(odds.prisonBps) },
+    { ...FATES.freed, chance: percent(BPS - odds.deathBps - odds.prisonBps) },
+  ];
   return (
     <li
       className={cn(
-        "mx-auto w-full px-4 py-3",
         ledge.tier === 0 ? pixel.frameHot : pixel.frame,
         pixel.stone,
-        ledge.width,
       )}
     >
-      <span className="flex items-baseline justify-between gap-3">
-        <span
-          className={cn(
-            pixel.pixelText,
-            "text-sm font-bold uppercase tracking-wide",
-            ledge.tier === 0 ? "text-[#ffd27a]" : "text-[#f2efe8]/85",
-          )}
-        >
-          {ledge.name}
-        </span>
-        <span className="text-xs font-bold tabular-nums">
-          <span className="text-[#ff5a3c]">{percent(odds.deathBps)}</span>
-          <span className="sr-only"> of losers burn, </span>
-          <span aria-hidden className="text-[#f2efe8]/30">
-            {" · "}
+      <div className="bg-[#10080c]/65 px-3 py-3 sm:px-5">
+        <div className="grid gap-2 sm:grid-cols-[10rem_1fr] sm:items-center">
+          <span
+            className={cn(
+              pixel.pixelText,
+              "text-base uppercase tracking-wide",
+              ledge.tier === 0 ? "text-[#ffd27a]" : "text-[#f2efe8]",
+            )}
+          >
+            {ledge.name}
           </span>
-          <span className="text-[#b9a7c9]">{percent(odds.prisonBps)}</span>
-          <span className="sr-only"> go to the Forgotten Prison, </span>
-          <span aria-hidden className="text-[#f2efe8]/30">
-            {" · "}
-          </span>
-          <span className="text-[#f2efe8]/60">{percent(walkBps)}</span>
-          <span className="sr-only"> walk away</span>
-        </span>
-      </span>
-      <span aria-hidden className="mt-2 flex h-2.5 bg-[#0b0507]">
-        <span
-          className={FATES.fell.cell}
-          style={{ width: percent(odds.deathBps) }}
-        />
-        <span
-          className={FATES.imprisoned.cell}
-          style={{ width: percent(odds.prisonBps) }}
-        />
-        <span
-          className={FATES.freed.cell}
-          style={{ width: percent(walkBps) }}
-        />
-      </span>
+          <div>
+            <div
+              aria-hidden
+              className="relative flex h-4 ring-2 ring-[#0b0507]"
+            >
+              {outcomes.map(({ label, cell, chance }) => (
+                <span key={label} className={cell} style={{ width: chance }} />
+              ))}
+              <span className="absolute inset-0 bg-[linear-gradient(to_right,transparent_calc(100%-2px),#10080c99_0)] bg-size-[5%_100%] shadow-[inset_0_3px_#ffffff30,inset_0_-3px_#0003]" />
+            </div>
+            <div className="mt-2 flex justify-between gap-1">
+              {outcomes.map(({ label, text, chance }) => (
+                <span
+                  key={label}
+                  className={cn(
+                    text,
+                    "flex flex-col text-xs font-medium min-[380px]:flex-row min-[380px]:items-baseline min-[380px]:gap-1 sm:text-sm",
+                  )}
+                >
+                  <strong className="text-base leading-5 tabular-nums sm:text-lg">
+                    {chance}
+                  </strong>{" "}
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </li>
   );
 };
@@ -115,18 +105,18 @@ const Losses = ({ odds }: { odds: MountainOdds }) => {
   const stats = [
     { label: "burned", value: fates.fallen, text: FATES.fell.text },
     {
-      label: "imprisoned",
+      label: "Prison rolls",
       value: fates.imprisoned,
       text: FATES.imprisoned.text,
     },
-    { label: "walk home", value: walked, text: "text-[#f2efe8]" },
+    { label: "walk home", value: walked, text: FATES.freed.text },
     { label: "champion", value: 1, text: "text-[#ffd27a]" },
   ];
   return (
     <div className="mt-12">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/50">
-          Lost to the mountain, on average
+        <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#f2efe8]/75">
+          Average outcomes by field size
         </h3>
         <label
           htmlFor="ledges-field"
@@ -144,27 +134,34 @@ const Losses = ({ odds }: { odds: MountainOdds }) => {
         value={step}
         onChange={(event) => setStep(Number(event.target.value))}
         aria-valuetext={`${field.toLocaleString("en-US")} Warriors`}
-        className="mt-3 w-full accent-[#ff5a3c]"
+        className="mt-3 h-6 w-full cursor-pointer accent-[#ff5a3c]"
       />
+      <div
+        aria-hidden
+        className="flex justify-between text-xs text-[#f2efe8]/70"
+      >
+        <span>{count(FIELDS[0])}</span>
+        <span>{count(FIELDS[FIELDS.length - 1])}</span>
+      </div>
       <p aria-live="polite" className="mt-3 text-sm text-[#fff3c4]">
         {openingDraw(field)}
       </p>
-      <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((stat) => (
           <div
             key={stat.label}
             className={cn(
               pixel.frame,
               pixel.stone,
-              "flex flex-col-reverse px-4 py-3 text-center",
+              "flex flex-col-reverse px-1 py-3 text-center",
             )}
           >
-            <dt className="mt-1 text-[11px] uppercase tracking-wide text-[#f2efe8]/50">
+            <dt className="mt-1 text-[11px] uppercase tracking-wide text-[#f2efe8]/75">
               {stat.label}
             </dt>
             <dd
               className={cn(
-                "text-4xl font-extrabold tabular-nums font-stretch-condensed",
+                "text-3xl sm:text-4xl font-extrabold tabular-nums font-stretch-condensed",
                 stat.text,
               )}
             >
@@ -187,8 +184,17 @@ export const Ledges = ({
   intro: string;
 }) => (
   <div className="mt-10">
-    <p className="max-w-xl leading-7 text-[#f2efe8]/65">{intro}</p>
-    <div className="mx-auto mt-8 max-w-3xl">
+    <p className="max-w-3xl leading-7 text-[#f2efe8]/65">{intro}</p>
+    <div className="mt-5">
+      <div className="mb-6 flex items-center gap-3 text-base text-[#f2efe8] sm:text-lg">
+        <PixelBurned className="size-8 shrink-0" />
+        <p>
+          Lose in the early rounds and you have a{" "}
+          <strong className={FATES.fell.text}>{percent(odds.death[4])}</strong>{" "}
+          chance of burning. Lose the final and it’s{" "}
+          <strong className={FATES.fell.text}>{percent(odds.death[0])}</strong>.
+        </p>
+      </div>
       <p
         className={cn(
           pixel.pixelText,
@@ -198,7 +204,7 @@ export const Ledges = ({
         <PixelCrown className="h-4 w-7" />
         The champion never rolls
       </p>
-      <ol className="mt-3 space-y-2">
+      <ol className="mt-3 space-y-3">
         {LEDGES.map((ledge) => (
           <LedgeRow
             key={ledge.name}
@@ -207,19 +213,11 @@ export const Ledges = ({
           />
         ))}
       </ol>
-      <div className="mt-4 flex flex-wrap justify-center gap-5 text-xs font-semibold uppercase tracking-wide">
-        <span className="flex items-center gap-2 text-[#ff5a3c]">
-          <span aria-hidden className="size-2.5 bg-[#ff5a3c]" /> Burned
-        </span>
-        <span className="flex items-center gap-2 text-[#b9a7c9]">
-          <span aria-hidden className="size-2.5 bg-[#7d6a8c]" /> Forgotten
-          Prison
-        </span>
-        <span className="flex items-center gap-2 text-[#f2efe8]/60">
-          <span aria-hidden className="size-2.5 bg-[#5e4c55]" /> Walks away
-        </span>
-      </div>
-      <p className="mt-4 text-center text-xs text-[#f2efe8]/45">
+      <p className="mt-5 flex items-center justify-center gap-2 text-sm text-[#f2efe8]/80">
+        <PixelLock className="size-5 shrink-0" />
+        If the Forgotten Prison refuses a Warrior, they walk free.
+      </p>
+      <p className="mt-2 text-center text-xs text-[#f2efe8]/70">
         {scheduled
           ? "Tournament odds · Fixed at scheduling"
           : "Proposed odds, fixed before sign-up opens."}
