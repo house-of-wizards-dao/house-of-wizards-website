@@ -66,25 +66,26 @@ export const EntryReview = ({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Check backpack before entry ↗
+              Check this Warrior’s backpack ↗
             </a>
           )}
         </div>
       </div>
       <p className="mt-4">
-        You transfer this Warrior to the tournament contract.{" "}
+        Entering transfers this Warrior to the tournament contract.{" "}
         {event.signupEnd
-          ? `Withdraw before ${dateLabel(event.signupEnd)}.`
-          : `Withdraw until the gate closes, 24 hours after ${event.minEntrants} Warriors enter.`}{" "}
-        Dropping below {event.minEntrants} resets the clock.
+          ? `You can withdraw before ${dateLabel(event.signupEnd)}.`
+          : `You can withdraw until the gate closes, 24 hours after ${event.minEntrants} Warriors enter.`}{" "}
+        If the field drops below {event.minEntrants}, the countdown resets.
       </p>
       <p className="my-3 font-semibold text-[#ff927d]">
-        After the gate closes, a loss can permanently burn this Warrior or put
-        them in the Forgotten Prison auction pool for someone else to win.
+        Once the gate closes, you can’t withdraw. A loss can permanently burn
+        this Warrior or send them to the Forgotten Prison, where someone else
+        can win them at auction.
       </p>
       <table className="w-full text-right tabular-nums">
         <caption className="mb-1 text-left font-bold">
-          Each fight is 50/50. Only the loser rolls.
+          Each fight is 50/50. Only the loser rolls for their fate.
         </caption>
         <thead className="text-[#ffd27a]">
           <tr>
@@ -114,19 +115,18 @@ export const EntryReview = ({
         </tbody>
       </table>
       <p className="mt-3">
-        Across the whole climb, a field of {size.toLocaleString("en-US")} gives
-        each entrant a{" "}
+        If {size.toLocaleString("en-US")} Warriors enter, each has a{" "}
         <strong>{(((fallen + imprisoned) * 100) / size).toFixed(2)}%</strong>{" "}
-        chance of a burn or Prison roll before the draw. The field can change.{" "}
-        {openingDraw(size)}
+        chance of a burn or a Prison roll over the whole climb. This estimate
+        can change until the gate closes.
       </p>
       <p className="mt-2 text-[#ffd27a]">
-        Opening Bloodbath · If you win a play-in, you fight again on opening
-        night. Each loss carries the risks above.
+        Opening Bloodbath · {openingDraw(size)}
       </p>
       <p className="mt-2">
-        Return here to claim a champion, a freed Warrior or one the Prison
-        refuses. Network fees apply to each transaction.
+        If your Warrior wins the crown, walks free, or is refused by the Prison,
+        return here with this wallet to claim them. Network fees apply to each
+        transaction.
       </p>
       <label className="my-4 flex items-center gap-3 font-bold">
         <input

@@ -39,7 +39,7 @@ export const gateMessage = (event: Schedule, now: number) => {
     case "recruiting":
       return {
         title: "Sign-ups are open",
-        detail: `${count} of ${event.minEntrants} Warriors entered. The 24-hour countdown starts at ${event.minEntrants} and resets if the field drops below it.`,
+        detail: `${count} ${event.count === 1 ? "Warrior" : "Warriors"} at base camp. The 24-hour countdown starts at ${event.minEntrants} Warriors and resets if the field drops below ${event.minEntrants}.`,
         live: true,
       };
     case "countdown":
@@ -75,7 +75,7 @@ export const gateMessage = (event: Schedule, now: number) => {
     case "aborted":
       return {
         title: "The climb was stopped",
-        detail: "Check your Warrior and claim eligible returns.",
+        detail: "Check your Warriors and claim anyone still on the mountain.",
         live: false,
       };
   }

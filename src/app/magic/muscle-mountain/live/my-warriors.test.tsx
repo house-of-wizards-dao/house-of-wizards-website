@@ -186,6 +186,8 @@ it("offers the wallet's free Warriors for entry during sign-up", () => {
   expect(run).not.toHaveBeenCalled();
   const dialog = screen.getByRole("dialog");
   expect(dialog).toHaveTextContent("permanently burn");
+  expect(dialog).toHaveTextContent("someone else can win them");
+  expect(dialog).toHaveTextContent("return here with this wallet");
   const confirm = within(dialog).getByRole("button", {
     name: "Confirm entry in wallet",
   });
@@ -197,7 +199,7 @@ it("offers the wallet's free Warriors for entry during sign-up", () => {
 
 it("lets an entered Warrior pull out before the gate closes, not after", () => {
   const run = withActions(signup);
-  fireEvent.click(screen.getAllByRole("button", { name: "Pull out" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Withdraw" })[0]);
   expect(run).toHaveBeenCalledWith({ kind: "withdraw", tokenId: "0" });
 });
 
@@ -205,7 +207,7 @@ it("hides entry and pulling out once the gate has closed", () => {
   withActions(signup, {}, 200);
   expect(screen.queryByText("Send a Warrior up")).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Pull out" }),
+    screen.queryByRole("button", { name: "Withdraw" }),
   ).not.toBeInTheDocument();
 });
 
@@ -260,7 +262,7 @@ it("keeps a refused prisoner claimable with the original season ID", () => {
   );
   const run = withActions(e);
   fireEvent.click(screen.getByText("Show results and claims"));
-  expect(screen.getByText(/Can be claimed back/)).toBeInTheDocument();
+  expect(screen.getByText(/Ready to claim/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Claim back" }));
   expect(run).toHaveBeenCalledWith({
     kind: "claim",
@@ -307,7 +309,7 @@ it("keeps a claimed champion's title without a second claim", () => {
 it("offers no entry or withdrawal before the scheduled start", () => {
   withActions({ ...signup, signupStart: 20, signupEnd: 0 });
   expect(screen.queryByText("Send a Warrior up")).toBeNull();
-  expect(screen.queryByText("Pull out")).toBeNull();
+  expect(screen.queryByText("Withdraw")).toBeNull();
 });
 
 it("offers a single replay for two wallet mates, hides the outcome on a new device and keeps earlier claims available", () => {

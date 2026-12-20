@@ -53,13 +53,14 @@ export const openingDraw = (entrants: number) => {
     return `All ${entrants.toLocaleString("en-US")} Warriors fight in round one. No byes.`;
   const opening =
     fights === 1
-      ? "One play-in fight"
-      : `${fights.toLocaleString("en-US")} opening fights`;
+      ? "Two Warriors face off in a play-in."
+      : `${(fights * 2).toLocaleString("en-US")} Warriors compete in ${fights.toLocaleString("en-US")} play-ins.`;
   const pass =
     byes === 1
-      ? "one Warrior gets a bye"
-      : `${byes.toLocaleString("en-US")} Warriors get byes`;
-  return `${opening}, ${pass}. All ${(size / 2).toLocaleString("en-US")} survivors fight in round two. The first full round can start ${PLAY_IN_BREAK_MINUTES} minutes after the last play-in settles.`;
+      ? "One Warrior gets a bye."
+      : `${byes.toLocaleString("en-US")} Warriors get byes.`;
+  const winners = fights === 1 ? "The winner fights" : "The winners fight";
+  return `${opening} ${pass} ${winners} again on opening night. The round of ${(size / 2).toLocaleString("en-US")} can start ${PLAY_IN_BREAK_MINUTES} minutes after the last play-in settles.`;
 };
 
 export const deathTier = (totalRounds: number, round: number) =>

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { CameraIcon, Menu, X, ChevronDown, Settings } from "lucide-react";
 import { TwitterIcon, DiscordIcon } from "@/components/icons";
 import { useCMSUser } from "@/hooks/useCMSUser";
+import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
 
 export type NavLink = {
   label: string;
@@ -45,7 +46,7 @@ const magicDropdown = (showMountain: boolean): NavDropdown => ({
       ? [{ label: "Prison Test", href: "/magic/prison-test" }]
       : []),
     ...(showMountain
-      ? [{ label: "Muscle Mountain", href: "/magic/muscle-mountain" }]
+      ? [{ label: MOUNTAIN_EVENT_NAME, href: "/magic/muscle-mountain" }]
       : []),
     {
       label: "The Guard",

@@ -12,11 +12,11 @@ const ART = [
   },
   {
     src: "/img/muscle-mountain/climb/the-draw.jpg",
-    alt: "Lightning lights up a bracket carved into the mountain while a few Warriors lounge on the bye bench.",
+    alt: "Lightning reveals a bracket carved into the mountain as Warriors with byes lounge on a bench.",
   },
   {
     src: "/img/muscle-mountain/climb/the-ascent.jpg",
-    alt: "Warriors flip coins on the ledges of a mountain staircase: winners climb, losers are burned, jailed or limp home.",
+    alt: "Warriors flip coins on the mountain ledges. Winners climb while losers burn, go to prison, or limp home.",
   },
   {
     src: "/img/muscle-mountain/climb/the-summit.jpg",
@@ -96,7 +96,9 @@ export const Trail = ({ waypoints }: { waypoints: Lore["waypoints"] }) => (
             <h3 className={`${metalChrome} mt-1 text-4xl tracking-wide`}>
               {waypoint.name}
             </h3>
-            <p className="mt-3 leading-7 text-[#f2efe8]/70">{waypoint.text}</p>
+            <p className="mt-3 text-pretty leading-7 text-[#f2efe8]/70">
+              {waypoint.text}
+            </p>
           </div>
         </li>
       );

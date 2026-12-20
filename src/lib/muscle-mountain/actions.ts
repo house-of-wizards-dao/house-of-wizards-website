@@ -98,15 +98,16 @@ export const claimRequest = (
 
 export const actionVerb: Record<WarriorAction["kind"], string> = {
   enter: "Sending your Warrior up the mountain",
-  withdraw: "Pulling your Warrior out",
+  withdraw: "Withdrawing your Warrior",
   claim: "Bringing your Warrior home",
 };
 
 const contractErrors: Record<string, string> = {
-  SignupNotOpen: "Sign-up is closed, so this can't be done any more.",
+  SignupNotOpen:
+    "The gate is closed. You can only enter or withdraw during sign-up.",
   NotEntrantOwner: "Only the wallet that entered this Warrior can do that.",
   NotEntrant: "This Warrior isn't on the mountain.",
-  NotClaimable: "This Warrior can't be claimed back yet.",
+  NotClaimable: "This Warrior isn’t available to claim.",
   InvalidRecipient: "That wallet can't receive the Warrior.",
 };
 

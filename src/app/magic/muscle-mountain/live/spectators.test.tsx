@@ -116,6 +116,13 @@ it("preserves archive links and makes every name a record", () => {
   ).toHaveLength(3);
 });
 
+it("counts a lone play-in separately from byes on the opening ledge", () => {
+  const field = event({ entrants: finished.entrants.slice(0, 5), byes: 3 });
+  render(<EventView {...props} event={field} view={{ results: false }} />);
+  const ledges = screen.getByRole("region", { name: "The ledges" });
+  expect(ledges).toHaveTextContent("1 fight · 3 byes");
+});
+
 it("shows the opening break only for play-ins and follows the chain for the full round", () => {
   const field = event({ entrants: finished.entrants.slice(0, 6), byes: 2 });
   const show = (snapshot: typeof field) => (

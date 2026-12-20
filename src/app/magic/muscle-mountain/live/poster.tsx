@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
 import { pixel } from "../pixel";
@@ -91,7 +92,7 @@ const download = async (
   for (const x of [20, 1032])
     for (const y of [20, 1302]) box(x, y, 28, 28, fire);
   text("H O U S E   O F   W I Z A R D S", 100, 30, gold);
-  text("King of the Mountain", 214, 99, ivory, metal);
+  text(MOUNTAIN_EVENT_NAME, 214, 84, ivory, metal);
   box(302, 268, 476, 476, night);
   box(310, 276, 460, 460, gold);
   box(318, 284, 444, 444, night);

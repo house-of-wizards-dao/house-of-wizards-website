@@ -144,7 +144,7 @@ test("signup reset, the Opening Bloodbath and regular rounds without reloading",
   }
   await control.update(signup(33, now - 1));
   await expect(
-    page.getByText(/One play-in fight, 31 Warriors get byes/),
+    page.getByText(/Two Warriors face off in a play-in\. 31 Warriors get byes/),
   ).toBeVisible();
   await control.update(draw(33));
   await expect(
@@ -271,6 +271,9 @@ test("the Magic menu and signup link lead to the live event", async ({
   );
   await page.goto("/magic/muscle-mountain", { waitUntil: "domcontentloaded" });
   const enter = page.getByRole("link", { name: "Enter a Warrior" });
+  await expect(
+    page.getByRole("heading", { name: "Muscle Mountain Mayhem", level: 1 }),
+  ).toBeVisible();
   await expect(enter).toHaveAttribute("href", live);
   if (isMobile) {
     await expect(enter).toBeInViewport();
@@ -278,7 +281,7 @@ test("the Magic menu and signup link lead to the live event", async ({
     await page.getByRole("button", { name: "MAGIC", exact: true }).click();
   } else await page.getByRole("button", { name: "MAGIC", exact: true }).hover();
   await expect(
-    page.getByRole("link", { name: "Muscle Mountain", exact: true }),
+    page.getByRole("link", { name: "Muscle Mountain Mayhem", exact: true }),
   ).toHaveAttribute("href", "/magic/muscle-mountain");
   await fits(page);
   expect(control.errors).toEqual([]);
@@ -315,5 +318,68 @@ test("first-fight burn leads directly to a memorial poster and a follow", async 
   const card = page.getByRole("complementary", { name: /Gligamesh/ });
   await expect(card).toContainText("Sword of Babylon");
   await expect(card.getByText("Unfollow opponent")).toBeVisible();
+  expect(control.errors).toEqual([]);
+});
+
+test("the preview follows a custom Warrior, centers the action and crowns the winner", async ({
+  page,
+}) => {
+  const control = await simulate(page, event({ status: "signup" }));
+  await page.goto("/magic/muscle-mountain#preview-climb", {
+    waitUntil: "domcontentloaded",
+  });
+  const preview = page.getByRole("region", { name: "Preview the Climb" });
+  const badge = preview.getByText("Simulation", { exact: true });
+  await expect(preview).toContainText(
+    "No real Warriors will be burned or imprisoned.",
+  );
+  const press = (name: string) =>
+    preview.getByRole("button", { name, exact: true }).click();
+  await preview.getByLabel("Warrior ID").fill("10");
+  await press("Preview my Warrior");
+  const pick = preview.getByRole("button", {
+    name: /Root for Bellicina .* #10/,
+    pressed: true,
+  });
+  // The first lookup compiles the local catalog route on the dev server.
+  await expect(pick).toBeInViewport({ timeout: 45000 });
+  await expect(preview.locator("[data-warrior]")).toHaveCount(16);
+  await press("Auto-play");
+  await expect(preview.getByRole("status")).toContainText("Fight 4 of 8", {
+    timeout: 30000,
+  });
+  await press("Pause");
+  await expect(badge).toBeInViewport({ ratio: 1 });
+  const active = preview.locator("[data-active]");
+  await expect(active).toBeInViewport({ ratio: 0.95 });
+  await expect(preview.getByRole("status")).toContainText("Fight 4 of 8");
+  await press("Skip round");
+  for (const name of [
+    "Onward to the Quarterfinals",
+    "Into the Semifinals",
+    "Crown the King",
+  ]) {
+    await press(name);
+    await press("Skip round");
+  }
+  const champion = preview.getByRole("button", { name: /, champion$/ });
+  await expect(champion).toBeInViewport({ ratio: 0.95 });
+  await expect(badge).toBeInViewport({ ratio: 1 });
+  const box = await champion.boundingBox();
+  if (!box) throw new Error("No champion at the summit");
+  expect(
+    Math.abs(
+      box.x +
+        box.width / 2 -
+        (await page.evaluate(() => document.documentElement.clientWidth / 2)),
+    ),
+  ).toBeLessThan(4);
+  await fits(page);
+  await press("Summon New Challengers");
+  await expect(
+    preview.getByRole("button", { name: "Let Them Fight!" }),
+  ).toBeEnabled();
+  await expect(preview.locator("[data-warrior]")).toHaveCount(16);
+  await expect(champion).toHaveCount(0);
   expect(control.errors).toEqual([]);
 });

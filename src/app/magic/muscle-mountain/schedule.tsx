@@ -25,11 +25,11 @@ export const ScheduleLink = () => {
     <>
       <p className="mt-4 text-sm text-[#ffd27a]">
         {isError
-          ? "Checking the gate…"
+          ? "Couldn’t check the schedule. Try again shortly."
           : message
             ? message.detail
             : data === null
-              ? "One time only · Not yet scheduled"
+              ? "The climb hasn’t been scheduled yet."
               : "Checking the gate…"}
       </p>
       <Link
@@ -44,7 +44,9 @@ export const ScheduleLink = () => {
             ? "Visit the Chronicle"
             : data?.status === "aborted"
               ? "Claim a Warrior"
-              : "Watch the climb live"}
+              : message?.live
+                ? "Watch the climb live"
+                : "Visit base camp"}
       </Link>
     </>
   );

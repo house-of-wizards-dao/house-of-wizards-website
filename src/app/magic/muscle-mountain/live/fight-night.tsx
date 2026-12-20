@@ -587,8 +587,8 @@ const RoundReplay = ({
           <div className="py-16 text-center">
             <p className={cn(pixel.pixelText, "text-lg text-[#f2efe8]/80")}>
               {settling
-                ? "That's every fight settled so far. The next ones start as soon as the chain catches up."
-                : `That's the whole ${round.name}.`}
+                ? "You’re caught up. More replays will appear as the fights finish."
+                : `${round.name} complete. The bell falls silent.`}
             </p>
             <button
               type="button"
@@ -691,8 +691,8 @@ export const FightNight = ({
         ) : null}
       </div>
       <p className="mt-2 text-sm text-[#f2efe8]/55">
-        A replay of fights already settled on chain. The moves are made up; the
-        results are not.
+        These replays use the results recorded onchain. The announcer takes
+        liberties with the moves.
       </p>
       <RoundReplay
         key={`${showing.round}-${cued?.id ?? 0}`}

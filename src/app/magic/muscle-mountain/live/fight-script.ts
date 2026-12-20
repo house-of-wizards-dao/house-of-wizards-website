@@ -127,7 +127,7 @@ const entrance = (
     options.push(
       motion(
         "strike",
-        `${short} pounds the ${shield ?? item}. The bleachers stomp in time.`,
+        `${short} pounds the ${shield ?? item}. The crowd stomps in time.`,
       ),
     );
   }

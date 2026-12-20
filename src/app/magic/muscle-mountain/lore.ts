@@ -63,51 +63,52 @@ export const LORE: Lore = {
   waypoints: [
     {
       name: "Base camp",
-      text: "There’s no entry fee. You pay network fees. Bring one Warrior or your entire roster; the mountain does not judge (yet). Cold feet? Pull out any time before the gate closes. The gate shuts 24 hours after 32 Warriors enter. Drop below 32 and the countdown resets.",
+      text: "Enter one Warrior or your whole roster. There’s no entry fee, just network fees. The 32nd Warrior starts a 24-hour countdown. You can withdraw until the gate closes. If the field drops below 32, the countdown resets.",
     },
     {
       name: "The Opening Bloodbath",
-      text: `Chainlink’s oracle shuffles the Warriors. Everyone fights on opening night. If 33 enter, two fight for the last spot and 31 get byes. The winner has ${PLAY_IN_BREAK_MINUTES} minutes to catch their breath before the round of 32 can start. With a full bracket, everyone goes straight into battle.`,
+      text: `Chainlink’s oracle shuffles the field. Everyone fights on opening night. With 32 Warriors, the first round starts with 16 fights. With 33, two face off in a play-in while the other 31 get byes. The winner gets at least ${PLAY_IN_BREAK_MINUTES} minutes to catch their breath before the round of 32.`,
     },
     {
       name: "The ascent",
-      text: "After the first full round, the climb settles into its regular rhythm. Every fight is a coin flip. The muscles are just for show. Winners strut upward. Losers spin the wheel and face the fire, the Forgotten Prison, or a trip home with a participation flex.",
+      text: "Every fight is a coin flip. The muscles are just for show. Win and climb one ledge higher. Lose once and you’re out. The mountain rolls for your Warrior’s fate. They could walk free, get dragged off to the Forgotten Prison, or burn forever.",
     },
     {
       name: "The summit",
-      text: "The last Warrior standing becomes King of Muscle Mountain, with a permanent spot in the Hall of Champions. Everyone who walked away goes home sore. The imprisoned get auctioned in the Forgotten Prison. The fallen? Extremely burned. Permanently.",
+      text: "The last Warrior standing is crowned King of Muscle Mountain. A dwarf carves their likeness in the Hall of Champions. Even the first to fall has a place in the titan’s Chronicle.",
     },
   ],
   ledgesIntro:
-    "Only losers spin the wheel, so the champion always survives. The higher you climb, the meaner the mountain gets.",
+    "Only the loser rolls for their fate. The higher the ledge, the meaner the mountain gets.",
   fates: {
     fell: "{name} burned. The titan bows his head.",
-    jailed: "{name} was hauled off to the Forgotten Prison. Bring snacks.",
+    jailed:
+      "{name} was hauled off to the Forgotten Prison. Stank Death locks the gate.",
     freed: "{name} walked away with a bruised ego.",
-    bye: "{name} skipped the fight on a bye. Lucky.",
+    bye: "{name} drew a bye and climbed a ledge without breaking a sweat.",
   },
   fight: {
     moves: [
-      "{a} opens with a double-biceps pose. {b} is visibly shaken.",
+      "{a} strikes a double-biceps pose. {b} is visibly shaken.",
       "{a} throws a dumbbell. {b} catches it and does three curls out of spite.",
       "{a} attempts a suplex and mostly suplexes the floor.",
       "{b} dodges a haymaker from {a} with a flawless lunge. Great form.",
       "{a} drinks a protein shake mid-fight. {b} files a complaint.",
       "{a} unleashes a flying elbow. The crowd gasps. {b} gasps louder.",
-      "{b} tries to reason with {a}. {a} does not do reasoning.",
+      "{b} tries to reason with {a}. {a} counters with a headbutt.",
       "{a} flexes so hard a nearby torch goes out.",
-      "{a} and {b} lock arms. Nobody blinks. Somebody's shoulder pops.",
+      "{a} and {b} lock arms. Nobody blinks. Somebody’s shoulder pops.",
       "{a} counts reps out loud while punching {b}. Nine. Ten. Eleven.",
-      "{b} hides behind the titan's thumb. {a} finds them immediately.",
-      "{a} shouts a battle cry that was mostly just the word 'gains'.",
+      "{b} hides behind the titan’s thumb. {a} finds them immediately.",
+      "{a} bellows “GAINS!” The echo gets a bigger cheer.",
     ],
     finishers: [
       "{w} hoists {l} overhead for a clean press. Fight over.",
       "{w} lands the Titan Slam. {l} sees several stars, some of them new.",
       "{w} flexes. {l} simply gives up. Honestly, fair.",
-      "{w} bodyslams {l} into next week. The mountain approves.",
+      "{w} body-slams {l} into next week. The mountain approves.",
       "{w} hits {l} with a perfectly timed shoulder check. Down they go.",
-      "{l} slips on spilled protein. {w} takes the win and pretends it was skill.",
+      "{l} slips on a spilled protein shake. {w} takes the win and pretends it was skill.",
     ],
     rollIntro: "The mountain decides what to do with {l}…",
     tape: {
@@ -117,15 +118,15 @@ export const LORE: Lore = {
         "For the titan!",
         "Is this leg day?",
         "Spot me, mountain!",
-        "Mom, I'm on chain!",
+        "Mom, I’m onchain!",
         "Hold my shake.",
         "One more rep!",
         "I came here to flex.",
         "No pain, no gold.",
       ],
       proteins: [
-        "Raw eggs, shell on",
-        "Whey, berry flavour",
+        "Raw eggs, shells and all",
+        "Berry-flavored whey",
         "Mammoth jerky",
         "Seven chickens",
         "Rune-infused oats",
@@ -136,18 +137,18 @@ export const LORE: Lore = {
         "Whatever the frogs are having",
       ],
       disclaimer:
-        "Stats are made up from token numbers and change nothing. Every fight is a coin flip.",
-      civilWar: "Civil war: both Warriors answer to the same wallet.",
+        "The titan made up these stats. Every fight is still a coin flip.",
+      civilWar: "Same wallet. Opposite corners.",
     },
   },
   memorial: {
     fallenTitle: "The memorial ledge",
     fallenIntro:
-      "Carved into the titan's elbow, where the brave are remembered and the protein shakes are left as offerings.",
+      "Here on the titan’s elbow, the names of the fallen are carved in stone. Leave a protein shake in their honor.",
     prisonTitle: "The Forgotten Prison",
     prisonIntro:
-      "Dragged off the mountain and into a cell. They joined the shared auction pool. The Prison keeps its own record of who got out.",
-    prisonLink: "Visit the prisoners",
+      "Stank Death locked these Warriors behind the gates of the Forgotten Prison. Check the Prison’s records to see who made it out.",
+    prisonLink: "Visit the Forgotten Prison",
   },
 };
 

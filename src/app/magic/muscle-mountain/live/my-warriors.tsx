@@ -58,7 +58,7 @@ const nextAction = (
   if (s.kind === "entered" && signupOpen(event, chainNow))
     return {
       action: { kind: "withdraw", tokenId: entrant.tokenId },
-      label: "Pull out",
+      label: "Withdraw",
     };
   const claimable =
     entrant.status === "freed" ||
@@ -193,7 +193,7 @@ const StandingText = ({
       return (
         <p>
           {s.bye
-            ? "First-round bye. Stay for opening night. Your first fight is in the "
+            ? "You drew a bye. Your Warrior fights on opening night in the "
             : "Through to the "}
           {s.nextRoundName}. The opponent is still being decided.
         </p>
@@ -201,7 +201,7 @@ const StandingText = ({
     case "champion":
       return (
         <p className="text-[#ffd27a]">
-          King of Muscle Mountain. Insufferable forever.
+          King of Muscle Mountain. Bragging rights for eternity.
         </p>
       );
     case "out":
@@ -216,15 +216,13 @@ const StandingText = ({
           {s.fate === "freed"
             ? entrant.status === "returned"
               ? " Back home."
-              : " Can be claimed back."
+              : " Ready to claim."
             : null}
         </p>
       );
     case "refunded":
       return (
-        <p>
-          {s.claimed ? "Back home." : "The climb is off. Can be claimed back."}
-        </p>
+        <p>{s.claimed ? "Back home." : "The climb stopped. Ready to claim."}</p>
       );
   }
 };
@@ -542,10 +540,11 @@ const EnterPanel = ({
         Send a Warrior up
       </p>
       <p className="mt-1 text-sm text-[#f2efe8]/60">
-        No entry fee. Network fees apply. Withdraw before the gate closes.
+        No entry fee. Network fees apply. You can withdraw until the gate
+        closes.
         <strong className="block text-[#ff927d]">
-          A defeated Warrior can burn forever or enter the Forgotten Prison
-          auction.
+          A loss can permanently burn your Warrior or send them to the
+          Forgotten Prison.
         </strong>
       </p>
       {actions.lookup && (
@@ -686,8 +685,9 @@ export const MyWarriors = ({
       {owner === null ? (
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <p className="text-sm text-[#f2efe8]/60">
-            Connect your wallet to enter Warriors or follow the ones you
-            entered.
+            {signupOpen(event, chainNow)
+              ? "Connect your wallet to enter or withdraw a Warrior."
+              : "Connect your wallet to check your Warriors and claim anyone ready to come home."}
           </p>
           <button type="button" className={pixel.button} onClick={onConnect}>
             Connect wallet

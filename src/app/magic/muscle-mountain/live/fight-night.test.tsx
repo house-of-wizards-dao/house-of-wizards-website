@@ -199,7 +199,7 @@ describe("FightNight", () => {
     expect(stage).toHaveTextContent("Fight 2 of 2");
 
     playFight(second);
-    expect(stage).toHaveTextContent("That's the whole Semifinals.");
+    expect(stage).toHaveTextContent("Semifinals complete.");
   });
 
   it("can pause, skip and replay an older round", () => {
@@ -220,7 +220,7 @@ describe("FightNight", () => {
     fireEvent.click(within(stage).getByRole("button", { name: "Next fight" }));
     expect(stage).toHaveTextContent("Fight 2 of 4");
     fireEvent.click(within(stage).getByRole("button", { name: "Skip to end" }));
-    expect(stage).toHaveTextContent("That's the whole Quarterfinals.");
+    expect(stage).toHaveTextContent("Quarterfinals complete.");
   });
 });
 

@@ -2,15 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
+import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
 import { metal, pixelFont } from "../fonts";
 import { ambient } from "../ambient";
 import { LORE } from "../lore";
 import { LiveView } from "./live-view";
 
 export const metadata = {
-  title: "Live: King of the Mountain | House of Wizards",
+  title: `Live: ${MOUNTAIN_EVENT_NAME} | House of Wizards`,
   description:
-    "Watch King of the Mountain unfold: every fight, every fall, every Warrior dragged to the Forgotten Prison.",
+    "Follow your favorite Warriors up Muscle Mountain. Watch the fights, honor the fallen, and see who takes the crown.",
   robots: { index: false, follow: false },
 };
 
@@ -71,7 +72,7 @@ const LivePage = async ({
             : "relative isolate h-44 overflow-hidden sm:h-48 lg:h-56"
         }
       >
-        <h1 className="sr-only">King of the Mountain: live</h1>
+        <h1 className="sr-only">{MOUNTAIN_EVENT_NAME} live</h1>
         <Image
           src="/img/muscle-mountain/hero.png"
           alt=""

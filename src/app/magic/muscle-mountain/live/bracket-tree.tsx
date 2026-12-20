@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { LEDGES, SUMMIT, MountainArt, type Shelf } from "../mountain-art";
 import { useEffect, useRef, useState } from "react";
 import {
   roundName,
@@ -10,7 +10,7 @@ import {
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
 import { Portrait, fateOf, type Fate } from "../bracket-parts";
-import { MountainAmbience, ambient } from "../ambient";
+import { ambient } from "../ambient";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 
@@ -20,24 +20,13 @@ import { metalChrome } from "../styles";
 // a time.
 const SECTION = 4;
 
-// Where each ledge's walking surface sits in the art, in percent of the
-// image: its top edge and its left and right ends.
-type Shelf = { top: number; left: number; right: number };
-const SUMMIT: Shelf = { top: 15.6, left: 40, right: 60 };
-// Top ledge first.
-const LEDGES: readonly Shelf[] = [
-  { top: 29.9, left: 27, right: 73 },
-  { top: 45.8, left: 20.5, right: 79.5 },
-  { top: 62.2, left: 13.5, right: 86.5 },
-  { top: 81.2, left: 5, right: 95 },
-];
 const BAND = LEDGES.length;
 
 // Portrait sizes as a share of the art's width, so a Warrior standing on a
 // ledge never reaches the name plate hanging under the ledge above. The
 // tightest gap between ledges is about 8% of the width.
 const LEDGE_SIZE = "size-[5cqw]";
-// Eight fights abreast (the overview's preview) leave less room each.
+// Eight fights abreast leave less room each.
 const CROWDED_SIZE = "size-[4.3cqw]";
 const SUMMIT_SIZE = "size-[5.5cqw]";
 
@@ -199,7 +188,7 @@ const LedgeName = ({ shelf, name }: { shelf: Shelf; name: string }) => (
 
 // The bracket standing on the ledges art: up to four rounds, starting from
 // round `start` at the bottom, `width` matches wide from match `first`, with
-// the summit above. Shared by the live page and the overview's preview.
+// the summit above.
 export const MountainStage = ({
   bracket,
   start,
@@ -233,14 +222,7 @@ export const MountainStage = ({
   return (
     <div data-ledges className="mt-6 overflow-x-auto">
       <div className="@container relative aspect-[1672/941] min-w-[64rem]">
-        <Image
-          src="/img/muscle-mountain/ledges.png"
-          alt=""
-          fill
-          sizes="(min-width: 72rem) 72rem, 64rem"
-          className="object-cover [image-rendering:pixelated]"
-        />
-        <MountainAmbience />
+        <MountainArt />
 
         {/* The summit: the champion, or who climbs on above this view. */}
         <div
@@ -459,7 +441,7 @@ export const BracketTree = ({
         {...picking}
       />
       <p className={cn(pixel.pixelText, "mt-3 text-xs text-[#f2efe8]/50")}>
-        Winners climb a ledge. Click any Warrior to see its whole climb.
+        Winners move up one ledge. Select a Warrior to see their whole climb.
       </p>
     </section>
   );

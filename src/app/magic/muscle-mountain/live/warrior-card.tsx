@@ -204,11 +204,11 @@ export const WarriorCard = ({
       )}
       {last?.result === "imprisoned" && (
         <p className="mt-4 text-sm text-[#d7c4e7]">
-          This records the handoff to the shared auction pool. Check the{" "}
+          Visit the{" "}
           <a className="underline" href="/magic/forgotten-prison">
             Forgotten Prison
           </a>{" "}
-          for later releases.
+          to see who made it out.
         </p>
       )}
       <Poster
@@ -276,7 +276,7 @@ export const WarriorCard = ({
                 </button>
               ) : (
                 <p className="mt-2 text-sm text-[#f2efe8]/50">
-                  No opponent. Free climb.
+                  Up one ledge without a fight.
                 </p>
               )}
               {step.opponent && step.result !== "pending" && (

@@ -27,8 +27,8 @@ export const fateLabel: Record<Fate, string> = {
 
 export const OddsLabel = ({ deathBps, prisonBps }: RoundOdds) => (
   <>
-    <span className="ml-2 text-[#ff5a3c]">{percent(deathBps)} death</span>
-    <span className="ml-2 text-[#b9a7c9]">{percent(prisonBps)} prison</span>
+    <span className="ml-2 text-[#ff5a3c]">{percent(deathBps)} burn</span>
+    <span className="ml-2 text-[#b9a7c9]">{percent(prisonBps)} Prison</span>
   </>
 );
 

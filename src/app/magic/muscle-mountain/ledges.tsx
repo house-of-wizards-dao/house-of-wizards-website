@@ -102,7 +102,7 @@ const TournamentPreview = ({ odds }: { odds: MountainOdds }) => {
   const stats = [
     { label: "burned", value: fates.fallen, text: FATES.fell.text },
     {
-      label: "sent to Prison",
+      label: "Prison rolls",
       value: fates.imprisoned,
       text: FATES.imprisoned.text,
     },
@@ -120,8 +120,9 @@ const TournamentPreview = ({ odds }: { odds: MountainOdds }) => {
         How many make it home?
       </h3>
       <p className="mt-2 text-[#f2efe8]/80">
-        Pick the number of Warriors to see how the tournament might end. The
-        numbers show averages across many tournaments.
+        Choose how many Warriors enter to see the average results. Prison rolls
+        include Warriors turned away at the gate. If the Forgotten Prison
+        refuses a Warrior, they walk free.
       </p>
       <fieldset className="mt-5">
         <legend className="text-sm font-bold uppercase tracking-wide text-[#f2efe8]">

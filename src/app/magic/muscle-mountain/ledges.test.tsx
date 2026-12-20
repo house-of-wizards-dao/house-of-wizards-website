@@ -44,7 +44,7 @@ describe("Ledges", () => {
     expect(screen.getByText("2.15")).toBeVisible();
     expect(
       screen.getByText(
-        /One play-in fight, 31 Warriors get byes. All 32 survivors fight in round two/,
+        /Two Warriors face off in a play-in\. 31 Warriors get byes\. The winner fights again on opening night\. The round of 32/,
       ),
     ).toBeInTheDocument();
     expect(
@@ -52,7 +52,9 @@ describe("Ledges", () => {
     ).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: "48" }));
     expect(
-      screen.getByText(/16 opening fights, 16 Warriors get byes/),
+      screen.getByText(
+        /32 Warriors compete in 16 play-ins\. 16 Warriors get byes/,
+      ),
     ).toBeInTheDocument();
   });
 

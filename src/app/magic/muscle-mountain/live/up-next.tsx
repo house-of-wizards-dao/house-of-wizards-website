@@ -160,10 +160,12 @@ export const UpNext = ({
     next.fights.find((fight) => fight.index === featured) ?? next.mainEvent;
   const when =
     next.startsAt === null
-      ? `Fighting now: ${next.fights.length.toLocaleString("en-US")} fights to go.`
+      ? next.fights.length === 1
+        ? "One fight left in this round."
+        : `${next.fights.length.toLocaleString("en-US")} fights left in this round.`
       : next.startsAt > chainNow
         ? `Starts in ${clock(next.startsAt - chainNow)}.`
-        : "Waiting for the oracle to flip the coins.";
+        : "Waiting for the oracle’s call.";
   return (
     <section aria-labelledby="up-next" className="mt-16">
       <h2 id="up-next" className={`${metalChrome} text-4xl tracking-wide`}>
@@ -178,7 +180,7 @@ export const UpNext = ({
           "mt-1 text-xs uppercase text-[#f2efe8]/65",
         )}
       >
-        Losers face
+        Loser’s odds
         <OddsLabel {...next.odds} />
       </p>
       <TapeCard
@@ -239,7 +241,7 @@ export const UpNext = ({
                     {fight === next.mainEvent
                       ? "Main event"
                       : fight.civilWar
-                        ? "Civil war"
+                        ? "Same wallet"
                         : "See the tape"}
                   </span>
                 </button>

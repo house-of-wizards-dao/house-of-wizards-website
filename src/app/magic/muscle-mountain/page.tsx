@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
+import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
 import { warriorsWithTraitsMap } from "@/data/warriorsWithTraitsMap";
 import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
@@ -14,9 +15,9 @@ import { Trail } from "./trail";
 import { ThemeSong } from "./live/theme-song";
 
 export const metadata = {
-  title: "King of the Mountain | House of Wizards",
+  title: `${MOUNTAIN_EVENT_NAME} | House of Wizards`,
   description:
-    "A one-time tournament for Forgotten Runes Warriors. Enter as many Warriors as you dare; only one is crowned King of Muscle Mountain.",
+    "Enter your Forgotten Runes Warriors in a one-time tournament or watch from the stands. Only one will be crowned King of Muscle Mountain.",
   robots: { index: false, follow: false },
 };
 
@@ -40,11 +41,10 @@ const MuscleMountainPage = () => {
       className={`${metal.variable} ${pixelFont.variable} -mt-12 min-h-screen bg-[#120a0d] font-sans text-[#f2efe8]`}
     >
       <header className="relative isolate overflow-hidden">
-        <h1 className="sr-only">Muscle Mountain: King of the Mountain</h1>
         <div className="relative h-[42svh] min-h-[15rem] w-full sm:h-auto sm:aspect-[1672/941]">
           <Image
             src="/img/muscle-mountain/hero.png"
-            alt="A colossal stone titan flexing both arms, with a fortress arena on its shoulders, under a blood-red sky with lightning and the words Muscle Mountain"
+            alt="Muscle Mountain. A stone titan flexes beneath a blood-red sky, an arena perched on his shoulders."
             fill
             priority
             sizes="100vw"
@@ -53,9 +53,9 @@ const MuscleMountainPage = () => {
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-[#120a0d]" />
         </div>
         <div className="mx-auto max-w-6xl px-5 pb-6 text-center sm:px-8">
-          <p className="font-(family-name:--font-metal) text-2xl uppercase tracking-[0.2em] text-[#ff5a3c] drop-shadow-[0_0_12px_#ff2a1a80]">
-            King of the Mountain
-          </p>
+          <h1 className="font-(family-name:--font-metal) text-[clamp(1.25rem,6vw,2.5rem)] uppercase tracking-[0.08em] text-[#ff5a3c] drop-shadow-[0_0_12px_#ff2a1a80]">
+            {MOUNTAIN_EVENT_NAME}
+          </h1>
           <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#f2efe8]/75 sm:text-lg">
             {lore.tagline}
           </p>
@@ -106,17 +106,17 @@ const MuscleMountainPage = () => {
             id="preview-climb"
             className={`${metalChrome} text-5xl tracking-wide sm:text-6xl`}
           >
-            Watch a climb
+            Preview the Climb
           </h2>
-          <p className="mt-3 max-w-2xl leading-7 text-[#f2efe8]/65">
-            A simulated climb: sixteen Warriors, the proposed odds, and fresh
-            randomness each time. Send them up one ledge at a time.
+          <p className="mt-3 text-lg font-semibold text-[#ffd27a]">
+            The titan dreams of battles yet to come.
           </p>
-          <BracketPreview
-            warriors={previewWarriors()}
-            odds={PROPOSED_ODDS}
-            fates={lore.fates}
-          />
+          <p className="mt-2 max-w-2xl text-pretty leading-7 text-[#f2efe8]/80">
+            Witness a simulated tournament with 16 Warriors. Bring your own
+            Warrior along for the ride. No wallet required. No real Warriors
+            will be burned or imprisoned.
+          </p>
+          <BracketPreview warriors={previewWarriors()} odds={PROPOSED_ODDS} />
         </section>
       </main>
     </div>

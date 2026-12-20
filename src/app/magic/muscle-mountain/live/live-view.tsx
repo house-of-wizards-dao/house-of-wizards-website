@@ -198,7 +198,7 @@ const FindWarrior = ({
       ) : null}
       {term.length > 0 && matches.length === 0 ? (
         <p className="mt-3 text-sm text-[#f2efe8]/55">
-          No entered Warrior matches that.
+          No Warrior matches that name or number.
         </p>
       ) : null}
     </section>
@@ -220,6 +220,9 @@ const RoundBoard = ({
   const [shown, setShown] = useState(PAGE);
   const selected = picked ?? current;
   const round = rounds.find((r) => r.round === selected);
+  const fights =
+    round?.matches.filter((match) => match.kind !== "bye").length ?? 0;
+  const byes = (round?.matches.length ?? 0) - fights;
   return (
     <section aria-labelledby="the-ledges" className="mt-16">
       <h2 id="the-ledges" className={`${metalChrome} text-4xl tracking-wide`}>
@@ -260,7 +263,10 @@ const RoundBoard = ({
               "text-xs uppercase text-[#f2efe8]/65",
             )}
           >
-            {round.matches.length.toLocaleString("en-US")} matches
+            {fights.toLocaleString("en-US")} {fights === 1 ? "fight" : "fights"}
+            {byes > 0 &&
+              ` · ${byes.toLocaleString("en-US")} ${byes === 1 ? "bye" : "byes"}`}
+            {" · Loser’s odds"}
             <OddsLabel {...round} />
           </p>
           <ol className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
@@ -405,7 +411,7 @@ export const EventView = ({
           />
         ) : (
           <p role="status" className="mt-8 text-center">
-            No settled fight at this ledge yet.
+            This fight isn’t available to replay yet.
           </p>
         )}
       </>
@@ -448,7 +454,7 @@ export const EventView = ({
         <div className="text-center">
           <Headline
             title="The summit awaits"
-            detail="The final has been fought. Watch it before we name the champion."
+            detail="The final is over. Watch the fight to see who took the crown."
           />
           <div className="mt-6 flex flex-wrap justify-center gap-4">
             <a
@@ -513,22 +519,22 @@ export const EventView = ({
         return {
           title: name,
           detail: event.randomnessReady
-            ? `Round ${event.round} of ${event.totalRounds}: ${settled} of ${fought} fights settled.`
+            ? `Round ${event.round} of ${event.totalRounds} · ${settled} of ${fought} ${fought === 1 ? "fight" : "fights"} settled.`
             : event.nextRoundAt > chainNow
               ? `Round ${event.round} of ${event.totalRounds} starts in ${clock(event.nextRoundAt - chainNow)}.`
-              : `Round ${event.round} of ${event.totalRounds}: waiting for the oracle to flip the coins.`,
+              : `Round ${event.round} of ${event.totalRounds} · Waiting for the oracle’s call.`,
           live: true,
         };
       case "finished":
         return {
           title: "We have a champion",
-          detail: `${event.fallen} burned, ${event.imprisoned} imprisoned, one insufferable winner.`,
+          detail: `${event.fallen} burned · ${event.imprisoned} imprisoned · One crown`,
         };
       case "aborted":
         return {
-          title: "Event aborted",
+          title: "The climb has stopped",
           detail:
-            "The climb was stopped. Every Warrior still on the mountain can be claimed back.",
+            "You can claim your Warriors still on the mountain. Burns and transfers to the Prison are final.",
         };
     }
   })();
@@ -548,7 +554,7 @@ export const EventView = ({
             {event.round === 1 && event.byes > 0
               ? `${event.byes} ${event.byes === 1 ? "Warrior has a bye" : "Warriors have byes"}. All ${fought + event.byes} survivors fight in the first full round, which can start ${PLAY_IN_BREAK_MINUTES} minutes after the last play-in settles.`
               : event.byes > 0
-                ? "The play-ins are over. Everyone still standing fights in this round."
+                ? `${lonePlayIn ? "The play-in is over." : "The play-ins are over."} Everyone still standing fights in this round.`
                 : "Full bracket. Every Warrior fights in this round."}
           </p>
         )}
@@ -761,7 +767,7 @@ export const LiveView = ({
       )}
       {failed ? (
         <p className="mb-6 text-center text-sm text-[#ff5a3c]">
-          Lost contact with the mountain; showing the last update.
+          Lost contact with the mountain. Showing the last update.
         </p>
       ) : null}
       {snapshot.status === "unscheduled" ? (
