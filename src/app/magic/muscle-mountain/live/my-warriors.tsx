@@ -9,6 +9,7 @@ import { fightLink, seasonLink } from "./share";
 import { signupOpen } from "@/lib/muscle-mountain/gate";
 
 import { useEffect, useMemo, useState } from "react";
+import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
 import type { WarriorAction } from "@/lib/muscle-mountain/actions";
 import type { SeasonBracket } from "@/lib/muscle-mountain/bracket";
 import type { LiveEntrant, LiveEvent } from "@/lib/muscle-mountain/live-types";
@@ -24,6 +25,7 @@ import { OddsLabel, Portrait, type Fate } from "../bracket-parts";
 import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 import { EntryReview } from "./entry-review";
+import { EntryShare } from "./entry-share";
 import { clock } from "./clock";
 import type { FightCue } from "./fight-night";
 
@@ -41,7 +43,7 @@ export type ActionState =
 // only read, as in tests or before the wallet stack loads.
 export type Actions = {
   state: ActionState;
-  run: (action: WarriorAction) => void;
+  run: (action: WarriorAction, onConfirmed?: () => void) => void;
   // The wallet's own Warriors not yet entered: null while they load.
   holdings: MountainWarrior[] | null;
   holdingsFailed: boolean;
@@ -461,8 +463,27 @@ const WarriorRow = ({
   onSelect: (tokenId: string) => void;
 }) => {
   const { entrant, standing: s, results: done } = mine;
+  // A successful withdrawal can precede the next uncached roster by a few
+  // seconds. Keep sharing and the Withdraw button off until this row unmounts.
+  const [withdrawn, setWithdrawn] = useState(false);
+  if (withdrawn) {
+    return (
+      <li className={cn(pixel.frame, pixel.stone, "p-4 text-sm")}>
+        <p role="status">{entrant.name} has withdrawn. Updating the roster…</p>
+      </li>
+    );
+  }
   const last = done.at(-1);
   const next = actions ? nextAction(event, mine, chainNow) : null;
+  const confirmedEntry =
+    event.source === "mainnet" &&
+    event.contract.chainId === 1 &&
+    (event.status === "signup" || event.status === "seeding") &&
+    entrant.status === "entered" &&
+    !(
+      actions?.state.kind === "busy" &&
+      actions.state.tokenId === entrant.tokenId
+    );
   return (
     <li
       className={cn(
@@ -484,9 +505,16 @@ const WarriorRow = ({
           {entrant.name}{" "}
           <span className="text-[#ffd27a]">#{entrant.tokenId}</span>
         </p>
-        <div className="mt-1">
-          <StandingText entrant={entrant} standing={s} chainNow={chainNow} />
-        </div>
+        {confirmedEntry ? (
+          <p className="mt-1 text-pretty">
+            <strong className="text-[#ffd27a]">You’re in!</strong> Officially
+            entered in {MOUNTAIN_EVENT_NAME}. Waiting for the draw.
+          </p>
+        ) : (
+          <div className="mt-1">
+            <StandingText entrant={entrant} standing={s} chainNow={chainNow} />
+          </div>
+        )}
         {s.kind === "out" && s.fate === "fell" && (
           <button
             type="button"
@@ -507,14 +535,30 @@ const WarriorRow = ({
             Watch {last.outcome === "won" ? "the last win" : "the last fight"}
           </button>
         ) : null}
-        {next && actions ? (
-          <ActionButton
-            tokenId={entrant.tokenId}
-            label={next.label}
-            action={next.action}
-            actions={actions}
-          />
-        ) : null}
+        <div className="flex flex-wrap items-start gap-x-3">
+          {confirmedEntry && (
+            <EntryShare
+              warrior={entrant}
+              signupOpen={signupOpen(event, chainNow)}
+            />
+          )}
+          {next && actions ? (
+            <ActionButton
+              tokenId={entrant.tokenId}
+              label={next.label}
+              action={next.action}
+              actions={
+                next.action.kind === "withdraw"
+                  ? {
+                      ...actions,
+                      run: (action) =>
+                        actions.run(action, () => setWithdrawn(true)),
+                    }
+                  : actions
+              }
+            />
+          ) : null}
+        </div>
       </div>
     </li>
   );
@@ -543,8 +587,8 @@ const EnterPanel = ({
         No entry fee. Network fees apply. You can withdraw until the gate
         closes.
         <strong className="block text-[#ff927d]">
-          A loss can permanently burn your Warrior or send them to the
-          Forgotten Prison.
+          A loss can permanently burn your Warrior or send them to the Forgotten
+          Prison.
         </strong>
       </p>
       {actions.lookup && (

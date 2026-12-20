@@ -14,10 +14,16 @@ import { LORE as lore } from "./lore";
 import { Trail } from "./trail";
 import { ThemeSong } from "./live/theme-song";
 
-export const metadata = {
-  title: `${MOUNTAIN_EVENT_NAME} | House of Wizards`,
+const eventInfo = {
+  title: MOUNTAIN_EVENT_NAME,
   description:
     "Enter your Forgotten Runes Warriors in a one-time tournament or watch from the stands. Only one will be crowned King of Muscle Mountain.",
+};
+
+export const metadata = {
+  ...eventInfo,
+  openGraph: eventInfo,
+  twitter: eventInfo,
   robots: { index: false, follow: false },
 };
 

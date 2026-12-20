@@ -67,7 +67,7 @@ export const LORE: Lore = {
     },
     {
       name: "The Opening Bloodbath",
-      text: `Chainlink’s oracle shuffles the field. Everyone fights on opening night. With 32 Warriors, the first round starts with 16 fights. With 33, two face off in a play-in while the other 31 get byes. The winner gets at least ${PLAY_IN_BREAK_MINUTES} minutes to catch their breath before the round of 32.`,
+      text: `Everyone fights on opening night. Some fight twice. If the bracket doesn’t fill evenly, Chainlink’s oracle picks who fights in the play-ins and who gets a bye into the first full round. Play-in winners get at least ${PLAY_IN_BREAK_MINUTES} minutes to catch their breath before they’re back in the ring.`,
     },
     {
       name: "The ascent",

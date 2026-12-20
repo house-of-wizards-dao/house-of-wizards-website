@@ -78,7 +78,6 @@ const stepTone: Record<Step["result"], string> = {
 export const WarriorCard = ({
   path,
   registration,
-  season,
   championId,
   aborted,
   base,
@@ -89,7 +88,6 @@ export const WarriorCard = ({
 }: {
   path: WarriorPath;
   registration?: string;
-  season: number;
   championId?: string;
   aborted: boolean;
   base: string;
@@ -212,7 +210,6 @@ export const WarriorCard = ({
         </p>
       )}
       <Poster
-        season={season}
         warrior={path.warrior}
         highest={highest}
         wins={wins}

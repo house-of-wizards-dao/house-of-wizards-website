@@ -371,8 +371,10 @@ export const EventView = ({
     registered && event.status !== "aborted"
       ? signupOpen(event, chainNow)
         ? event.signupEnd
-          ? "Withdraw before " + dateLabel(event.signupEnd) + "."
-          : "You can withdraw until the gate closes. The 24-hour countdown starts at " +
+          ? "The owner can withdraw this Warrior before " +
+            dateLabel(event.signupEnd) +
+            "."
+          : "The owner can withdraw this Warrior until the gate closes. The 24-hour countdown starts at " +
             event.minEntrants +
             " Warriors."
         : "The gate has closed. Waiting for the draw."
@@ -381,7 +383,6 @@ export const EventView = ({
   const context = bracket
     ? {
         bracket,
-        season: event.seasonId,
         base,
         favorites,
         scope: view.archived ? undefined : replayScope(event),
@@ -610,7 +611,7 @@ export const EventView = ({
             className="underline text-[#ffd27a]"
             href={`?season=${event.seasonId - 1}`}
           >
-            Earlier claims · Season {event.seasonId - 1}
+            Earlier claims
           </a>
         </p>
       )}
@@ -709,7 +710,6 @@ export const EventView = ({
           favorites={favorites}
           path={selectedPath}
           registration={registration}
-          season={event.seasonId}
           aborted={event.status === "aborted"}
           championId={bracket?.champion?.tokenId}
           totalRounds={event.totalRounds}
@@ -757,11 +757,10 @@ export const LiveView = ({
     );
   return (
     <>
-      {season && !view.archived && (
+      {season && !view.archived && !view.mine && (
         <p className="mb-4 text-center">
-          Season {season} ·{" "}
           <a href="/magic/muscle-mountain/live?archive=0" className="underline">
-            Return to current event
+            Back to the mountain
           </a>
         </p>
       )}

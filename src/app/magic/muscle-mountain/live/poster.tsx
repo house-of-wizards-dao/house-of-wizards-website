@@ -11,8 +11,11 @@ type RecordDetails = {
   highest: string;
   wins: number;
   inscription?: string;
-  season: number;
 };
+
+type PosterRequest =
+  | { kind: "entry"; warrior: MountainWarrior }
+  | (RecordDetails & { kind: "record"; line: string });
 
 const loadArt = (src: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
@@ -30,12 +33,12 @@ const loadArt = (src: string) =>
 
 // Render only on demand. Missing CORS permission or missing art still leaves
 // a printable nameplate with the real result and Warrior number.
-const download = async (
-  button: HTMLButtonElement,
-  { warrior, outcome, wins, highest, season }: RecordDetails,
-  line: string,
+export const renderPoster = async (
+  element: HTMLElement,
+  request: PosterRequest,
 ) => {
-  const style = getComputedStyle(button);
+  const { warrior } = request;
+  const style = getComputedStyle(element);
   const metal = style.getPropertyValue("--font-metal") || "serif";
   const pixels = style.getPropertyValue("--font-pixel") || "monospace";
   const [back, portrait] = await Promise.all([
@@ -91,40 +94,70 @@ const download = async (
   ctx.strokeRect(28, 28, 1024, 1294);
   for (const x of [20, 1032])
     for (const y of [20, 1302]) box(x, y, 28, 28, fire);
-  text("H O U S E   O F   W I Z A R D S", 100, 30, gold);
-  text(MOUNTAIN_EVENT_NAME, 214, 84, ivory, metal);
-  box(302, 268, 476, 476, night);
-  box(310, 276, 460, 460, gold);
-  box(318, 284, 444, 444, night);
+  const entry = request.kind === "entry";
+  if (entry) {
+    text(MOUNTAIN_EVENT_NAME.toUpperCase(), 192, 112, "#7a0f1c", metal);
+    text(MOUNTAIN_EVENT_NAME.toUpperCase(), 185, 112, ivory, metal);
+  } else text(MOUNTAIN_EVENT_NAME, 180, 92, ivory, metal);
+  const size = entry ? 600 : 444;
+  const left = (1080 - size) / 2;
+  box(left - 16, 268, size + 32, size + 32, night);
+  box(left - 8, 276, size + 16, size + 16, gold);
+  box(left, 284, size, size, night);
   ctx.imageSmoothingEnabled = false;
-  if (portrait) ctx.drawImage(portrait, 318, 284, 444, 444);
-  else text("#" + warrior.tokenId, 550, 118, gold);
-  text(`SEASON ${season}    ◆    WARRIOR #${warrior.tokenId}`, 811, 34, gold);
-  text(warrior.name, 906, 79, ivory, metal);
-  text(outcome.toUpperCase(), 984, 46, fire);
-  box(164, 1027, 752, 3, gold);
-  text(
-    `${highest}    ·    ${wins} ${wins === 1 ? "victory" : "victories"}`,
-    1100,
-    44,
-  );
-  ctx.font = `37px ${pixels}`;
-  if (ctx.measureText(line).width > 940) {
-    const split = line.lastIndexOf(" ", Math.ceil(line.length / 2));
-    text(line.slice(0, split), 1168, 34, gold);
-    text(line.slice(split + 1), 1210, 34, gold);
-  } else text(line, 1195, 37, gold);
-  text("THE CHRONICLE OF MUSCLE MOUNTAIN", 1272, 25, "#dab49c");
+  if (portrait) ctx.drawImage(portrait, left, 284, size, size);
+  else text("#" + warrior.tokenId, 328 + size / 2, 118, gold);
+  const number = `◆    WARRIOR #${warrior.tokenId}    ◆`;
+  if (entry) {
+    ctx.save();
+    ctx.translate(540, 890);
+    ctx.rotate(-0.065);
+    ctx.translate(-540, 0);
+    box(132, -66, 816, 132, night);
+    box(140, -58, 800, 116, gold);
+    box(146, -52, 788, 104, "#a01422");
+    text("OFFICIALLY ENTERED", 23, 68, ivory);
+    ctx.restore();
+    text(number, 1034, 36, gold);
+    text(warrior.name, 1124, 82, ivory, metal);
+    box(164, 1166, 752, 3, fire);
+    text("Try not to get flexed on by the mountain.", 1250, 46, gold);
+  } else {
+    const { outcome, wins, highest, line } = request;
+    text(number, 811, 34, gold);
+    text(warrior.name, 906, 79, ivory, metal);
+    text(outcome.toUpperCase(), 984, 46, fire);
+    box(164, 1027, 752, 3, gold);
+    text(
+      `${highest}    ·    ${wins} ${wins === 1 ? "victory" : "victories"}`,
+      1100,
+      44,
+    );
+    ctx.font = `37px ${pixels}`;
+    if (ctx.measureText(line).width > 940) {
+      const split = line.lastIndexOf(" ", Math.ceil(line.length / 2));
+      text(line.slice(0, split), 1168, 34, gold);
+      text(line.slice(split + 1), 1210, 34, gold);
+    } else text(line, 1195, 37, gold);
+    text("THE CHRONICLE OF MUSCLE MOUNTAIN", 1272, 25, "#dab49c");
+  }
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
   );
   if (!blob) throw new Error("PNG export unavailable");
+  const filename = `muscle-mountain-mayhem-warrior-${warrior.tokenId}${entry ? "-entry" : ""}.png`;
+  return {
+    file: new File([blob], filename, { type: "image/png" }),
+    hasPortrait: !!portrait,
+  };
+};
+
+const download = (file: File) => {
   const anchor = document.createElement("a");
-  anchor.download = `muscle-mountain-${season}-warrior-${warrior.tokenId}.png`;
-  anchor.href = URL.createObjectURL(blob);
+  anchor.download = file.name;
+  anchor.href = URL.createObjectURL(file);
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
-  return !!portrait;
 };
 
 const lines = [
@@ -165,12 +198,13 @@ export const Poster = ({
         onClick={async (e) => {
           setState("drawing");
           try {
-            const portrait = await download(
-              e.currentTarget,
-              record,
-              record.inscription ?? line,
-            );
-            setState(portrait ? "ready" : "missing");
+            const { file, hasPortrait } = await renderPoster(e.currentTarget, {
+              ...record,
+              kind: "record",
+              line: record.inscription ?? line,
+            });
+            download(file);
+            setState(hasPortrait ? "ready" : "missing");
           } catch {
             setState("error");
           }
@@ -180,7 +214,7 @@ export const Poster = ({
       </button>
       {state === "missing" && (
         <p role="status" className="text-sm">
-          The portrait was unavailable. This edition uses the Warrior number.
+          The portrait was unavailable. This poster uses the Warrior number.
         </p>
       )}
       {state === "error" && (

@@ -113,6 +113,158 @@ const fits = async (page: Page) => {
   ).toBeLessThanOrEqual(1);
 };
 
+const expectEventPreview = async (page: Page, title: string) => {
+  await expect(page).toHaveTitle(title);
+  const description = await page
+    .locator('meta[name="description"]')
+    .getAttribute("content");
+  expect(description).toBeTruthy();
+  expect(description).not.toMatch(/House of Wizards|\bDAO\b/i);
+  for (const [key, prefix] of [
+    ["property", "og"],
+    ["name", "twitter"],
+  ]) {
+    await expect(
+      page.locator(`meta[${key}="${prefix}:title"]`),
+    ).toHaveAttribute("content", title);
+    await expect(
+      page.locator(`meta[${key}="${prefix}:description"]`),
+    ).toHaveAttribute("content", description ?? "");
+  }
+};
+
+test("only a confirmed Warrior can share an entry poster and public record", async ({
+  page,
+}, info) => {
+  const entrant = roster(11)[10];
+  const signup = event({
+    source: "mainnet",
+    status: "signup",
+    chainTime: now,
+    signupStart: now - 30,
+    seedWord: null,
+    round: 0,
+    entrants: [],
+  });
+  signup.contract.chainId = 1;
+  const control = await simulate(page, signup);
+  await page.route("**/api/muscle-mountain/wallet**", (route) =>
+    route.fulfill({ json: { warriors: [entrant] } }),
+  );
+  // A read-only provider. No real wallet, social network or share sheet.
+  await page.addInitScript((owner) => {
+    localStorage.setItem(
+      "wagmi.store",
+      JSON.stringify({
+        state: { current: "test.mountain.wallet", chainId: 1 },
+      }),
+    );
+    localStorage.setItem(
+      "wagmi.recentConnectorId",
+      JSON.stringify("test.mountain.wallet"),
+    );
+    const provider = {
+      on: () => {},
+      removeListener: () => {},
+      request: async ({ method }: { method: string }) => {
+        if (method === "eth_chainId") return "0x1";
+        if (method === "eth_accounts") return [owner];
+        if (method === "wallet_getCapabilities") return {};
+        throw new Error(`Unsupported wallet request ${method}`);
+      },
+    };
+    window.addEventListener("eip6963:requestProvider", () =>
+      window.dispatchEvent(
+        new CustomEvent("eip6963:announceProvider", {
+          detail: {
+            provider,
+            info: {
+              uuid: "ff6b4100-b1f7-4ef6-9f8b-fb9dbdd01864",
+              name: "Mountain test wallet",
+              icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>",
+              rdns: "test.mountain.wallet",
+            },
+          },
+        }),
+      ),
+    );
+    Object.defineProperties(navigator, {
+      canShare: {
+        value: (data: ShareData) => data.files?.[0]?.type === "image/png",
+      },
+      share: {
+        value: async (data: ShareData) => {
+          sessionStorage.setItem(
+            "shared",
+            data.files?.[0]?.name + " " + data.url,
+          );
+        },
+      },
+      clipboard: {
+        value: {
+          writeText: async (value: string) =>
+            sessionStorage.setItem("copied", value),
+        },
+      },
+    });
+  }, entrant.owner);
+  await page.goto(live + "?mine=1", { waitUntil: "domcontentloaded" });
+  await expectEventPreview(page, "Live: Muscle Mountain Mayhem");
+  const mine = page.getByRole("region", { name: "My Warriors" });
+  await expect(
+    mine.getByRole("button", { name: "Enter", exact: true }),
+  ).toBeVisible();
+  const share = mine.getByRole("button", { name: "Share entry" });
+  await expect(share).toHaveCount(0);
+  const entered = { ...signup, entrants: [entrant] };
+  await control.update(entered);
+  await share.click();
+  const dialog = page.getByRole("dialog", {
+    name: /Share entry for Bellicina/,
+  });
+  await expect(
+    dialog.getByRole("img", {
+      name: `${entrant.name} #10 officially entered in Muscle Mountain Mayhem`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  const url = new URL(live + "?warrior=10", page.url()).href;
+  const intent = new URL(
+    await dialog
+      .getByRole("link", { name: "Share on X" })
+      .evaluate((link: HTMLAnchorElement) => link.href),
+  );
+  expect(intent.origin).toBe("https://x.com");
+  expect(intent.searchParams.get("url")).toBe(url);
+  expect(intent.searchParams.get("text")).toContain(
+    entrant.name + " #10 into MUSCLE MOUNTAIN MAYHEM",
+  );
+  await dialog.getByText("Copy link").click();
+  expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBe(url);
+  const download = page.waitForEvent("download");
+  await dialog.getByText("Download poster").click();
+  const poster = await download;
+  expect(poster.suggestedFilename()).toBe(
+    "muscle-mountain-mayhem-warrior-10-entry.png",
+  );
+  const path = info.outputPath("entry.png");
+  await poster.saveAs(path);
+  const png = await readFile(path);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
+  await fits(page);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("shared")),
+  ).toBeNull();
+  await dialog.getByText("Share poster").click();
+  expect(await page.evaluate(() => sessionStorage.getItem("shared"))).toBe(
+    poster.suggestedFilename() + " " + url,
+  );
+  await control.update(signup);
+  await expect(dialog).toHaveCount(0);
+  await expect(share).toHaveCount(0);
+  expect(control.errors).toEqual([]);
+});
+
 test("signup reset, the Opening Bloodbath and regular rounds without reloading", async ({
   page,
 }) => {
@@ -245,7 +397,7 @@ test("archived final, public record and PNG work with no live calls", async ({
   await card.getByRole("button", { name: "Download poster" }).click();
   const poster = await download;
   expect(poster.suggestedFilename()).toMatch(
-    /^muscle-mountain-1-warrior-\d+\.png$/,
+    /^muscle-mountain-mayhem-warrior-\d+\.png$/,
   );
   const path = info.outputPath("poster.png");
   await poster.saveAs(path);
@@ -270,6 +422,7 @@ test("the Magic menu and signup link lead to the live event", async ({
     }),
   );
   await page.goto("/magic/muscle-mountain", { waitUntil: "domcontentloaded" });
+  await expectEventPreview(page, "Muscle Mountain Mayhem");
   const enter = page.getByRole("link", { name: "Enter a Warrior" });
   await expect(
     page.getByRole("heading", { name: "Muscle Mountain Mayhem", level: 1 }),
@@ -303,12 +456,13 @@ test("first-fight burn leads directly to a memorial poster and a follow", async 
   });
   await expect(page.getByText("View tribute")).toHaveCount(0);
   await page.getByRole("button", { name: "Skip to end" }).click();
+  await expect(page.getByText(/Season \d+/i)).toHaveCount(0);
   const tribute = page.getByRole("region", { name: "The titan remembers" });
   await expect(tribute).toContainText("Sword of Babylon");
   const download = page.waitForEvent("download");
   await tribute.getByText("Download memorial poster").click();
   expect((await download).suggestedFilename()).toBe(
-    "muscle-mountain-1-warrior-1.png",
+    "muscle-mountain-mayhem-warrior-1.png",
   );
   await page
     .getByRole("button", { name: "Follow " + match.winner.name, exact: true })

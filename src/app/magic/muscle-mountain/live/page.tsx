@@ -8,10 +8,16 @@ import { ambient } from "../ambient";
 import { LORE } from "../lore";
 import { LiveView } from "./live-view";
 
-export const metadata = {
-  title: `Live: ${MOUNTAIN_EVENT_NAME} | House of Wizards`,
+const eventInfo = {
+  title: `Live: ${MOUNTAIN_EVENT_NAME}`,
   description:
     "Follow your favorite Warriors up Muscle Mountain. Watch the fights, honor the fallen, and see who takes the crown.",
+};
+
+export const metadata = {
+  ...eventInfo,
+  openGraph: eventInfo,
+  twitter: eventInfo,
   robots: { index: false, follow: false },
 };
 

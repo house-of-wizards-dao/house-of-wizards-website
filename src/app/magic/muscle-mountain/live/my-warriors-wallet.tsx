@@ -102,7 +102,7 @@ const Connected = ({ onChanged, ...props }: Props) => {
     lookup,
   );
   const run = useCallback(
-    async (action: WarriorAction) => {
+    async (action: WarriorAction, onConfirmed?: () => void) => {
       if (!address || lock.current) return;
       lock.current = true;
       setState({
@@ -160,6 +160,7 @@ const Connected = ({ onChanged, ...props }: Props) => {
           );
         setState({ kind: "idle" });
         setVersion((current) => current + 1);
+        onConfirmed?.();
         onChanged();
       } catch (error) {
         setState({
@@ -189,7 +190,7 @@ const Connected = ({ onChanged, ...props }: Props) => {
       onConnect={() => openConnectModal?.()}
       actions={{
         state,
-        run: (action) => void run(action),
+        run: (action, onConfirmed) => void run(action, onConfirmed),
         lookup: setLookup,
         tokenId: lookup,
         holdings: holdings?.warriors ?? null,

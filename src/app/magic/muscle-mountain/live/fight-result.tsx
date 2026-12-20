@@ -18,13 +18,12 @@ import { Poster } from "./poster";
 
 export type ReplayContext = {
   bracket: SeasonBracket<MountainWarrior>;
-  season: number;
   scope?: string;
   base: string;
   favorites: ReturnType<typeof useFavorites>;
 };
 
-const Coronation = ({ bracket, season, base }: ReplayContext) => {
+const Coronation = ({ bracket, base }: ReplayContext) => {
   const champion = bracket.champion;
   if (!champion) return null;
   const victories =
@@ -75,7 +74,6 @@ const Coronation = ({ bracket, season, base }: ReplayContext) => {
         outcome="King of Muscle Mountain"
         highest="Final"
         wins={victories.length}
-        season={season}
         inscription="The titan forgot his own name. He will never forget yours."
         label="Download champion poster"
       />
@@ -99,7 +97,7 @@ export const FightResult = ({
   match: FoughtMatch;
   round: number;
 }) => {
-  const { bracket, base, season, favorites, scope } = context;
+  const { bracket, base, favorites, scope } = context;
   useEffect(() => {
     if (scope) finishReplay(scope, fightLink(base, round, match.index));
   }, [scope, base, round, match.index]);
@@ -144,7 +142,6 @@ export const FightResult = ({
             outcome="Burned"
             highest={ledge}
             wins={wins}
-            season={season}
             inscription={tributeFor(loser)}
             label="Download memorial poster"
           />

@@ -161,6 +161,43 @@ const signup = event({
   totalRounds: 0,
 });
 
+const liveSignup: LiveEvent = {
+  ...signup,
+  source: "mainnet",
+  contract: { ...signup.contract, chainId: 1 },
+};
+
+it("offers one share action per confirmed entry, never for holdings or a pending transaction", () => {
+  const run = withActions(liveSignup, {
+    holdings: [{ tokenId: "42", name: "Sir Lift-a-lot", imageUrl: "" }],
+    state: { kind: "busy", tokenId: "0", label: "Entering" },
+  });
+  const share = screen.getByRole("button", { name: "Share entry" });
+  expect(share.closest("li")).toHaveTextContent("Warrior 1 #1");
+  expect(share.closest("li")).toHaveTextContent("You’re in!");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(run).not.toHaveBeenCalled();
+  cleanup();
+  withActions(liveSignup);
+  expect(screen.getAllByText("Share entry")).toHaveLength(2);
+});
+
+it("keeps official sharing out of local, aborted and withdrawn entries", () => {
+  for (const e of [
+    signup,
+    { ...liveSignup, status: "aborted" as const },
+    { ...liveSignup, entrants: entrants.slice(2) },
+    {
+      ...liveSignup,
+      entrants: entrants.map((w) => ({ ...w, status: "returned" as const })),
+    },
+  ]) {
+    withActions(e);
+    expect(screen.queryByText("Share entry")).toBeNull();
+    cleanup();
+  }
+});
+
 it("offers the wallet's free Warriors for entry during sign-up", () => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute("open", "");
@@ -197,10 +234,22 @@ it("offers the wallet's free Warriors for entry during sign-up", () => {
   expect(run).toHaveBeenCalledWith({ kind: "enter", tokenId: "42" });
 });
 
-it("lets an entered Warrior pull out before the gate closes, not after", () => {
-  const run = withActions(signup);
+it("removes sharing as soon as a withdrawal confirms, even with a cached roster", () => {
+  const run = jest.fn<ReturnType<Actions["run"]>, Parameters<Actions["run"]>>(
+    (_, onConfirmed) => onConfirmed?.(),
+  );
+  withActions(liveSignup, { run });
   fireEvent.click(screen.getAllByRole("button", { name: "Withdraw" })[0]);
-  expect(run).toHaveBeenCalledWith({ kind: "withdraw", tokenId: "0" });
+  expect(run).toHaveBeenCalledWith(
+    { kind: "withdraw", tokenId: "0" },
+    expect.any(Function),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Warrior 0 has withdrawn",
+  );
+  expect(screen.getByText("Share entry").closest("li")).toHaveTextContent(
+    "Warrior 1 #1",
+  );
 });
 
 it("hides entry and pulling out once the gate has closed", () => {
