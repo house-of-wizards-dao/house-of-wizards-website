@@ -41,7 +41,7 @@ test("an unchanged head skips logs/state reads; a replaced same-height head repl
     10n,
     2000n,
   );
-  assert.equal(scan?.from, 10n);
+  assert.equal(scan?.from, 36n);
   assert.equal(scan?.anchor, null);
 });
 
@@ -60,17 +60,31 @@ test("a stale RPC head cannot rewind or overwrite the index", async () => {
   );
 });
 
-test("a changed checkpoint rebuilds from deployment in bounded batches", async () => {
+test("a changed checkpoint near deployment never rewinds before deployment", async () => {
   const read = async (number: bigint) => ({
     ...block(number),
     hash: hash(number + 1n),
   });
-  const scan = await planScan(checkpoint, block(5000n), read, 10n, 2000n);
+  const scan = await planScan(checkpoint, block(5000n), read, 50n, 2000n);
   assert.ok(scan);
-  assert.equal(scan.from, 10n);
-  assert.equal(scan.end.number, 2009n);
+  assert.equal(scan.from, 50n);
+  assert.equal(scan.end.number, 2049n);
   assert.equal(scan.anchor, null);
   await verifyScan(scan, read);
+});
+
+test("a tip reorg far from deployment rewinds 64 blocks, not the full history", async () => {
+  const cursor = { cursor_block: 250_000, cursor_hash: hash(1n) };
+  const scan = await planScan(
+    cursor,
+    block(250_005n),
+    async (n) => block(n),
+    10n,
+    2000n,
+  );
+  assert.equal(scan?.from, 249_936n);
+  assert.equal(scan?.end.number, 250_005n);
+  assert.equal(scan?.anchor, null);
 });
 
 test("a reorg during the scan discards the batch even when the end block stays stable", async () => {
