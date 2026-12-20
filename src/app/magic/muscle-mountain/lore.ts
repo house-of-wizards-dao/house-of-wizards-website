@@ -75,7 +75,7 @@ export const LORE: Lore = {
     },
     {
       name: "The summit",
-      text: "The last Warrior standing becomes Champion of Muscle Mountain, with a permanent spot in the Hall of Champions. Everyone who walked away goes home sore. The imprisoned get auctioned in the Forgotten Prison. The fallen? Extremely burned. Permanently.",
+      text: "The last Warrior standing becomes King of Muscle Mountain, with a permanent spot in the Hall of Champions. Everyone who walked away goes home sore. The imprisoned get auctioned in the Forgotten Prison. The fallen? Extremely burned. Permanently.",
     },
   ],
   ledgesIntro:

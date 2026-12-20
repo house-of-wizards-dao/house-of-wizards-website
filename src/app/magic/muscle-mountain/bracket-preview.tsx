@@ -92,7 +92,7 @@ export const BracketPreview = ({
 
       <p role="status" className="mt-4 min-h-6 text-sm text-[#f2efe8]/85">
         {bracket.champion
-          ? `${bracket.champion.name} is crowned Champion of Muscle Mountain. ${bracket.fallen.length} fell and ${bracket.imprisoned.length} were imprisoned on the way up.`
+          ? `${bracket.champion.name} is crowned King of Muscle Mountain. ${bracket.fallen.length} fell and ${bracket.imprisoned.length} were imprisoned on the way up.`
           : lastFought
             ? `${lastFought.name} decided. ${lastFallen + lastJailed === 0 ? "Every loser walked away." : `${lastFallen} fell, ${lastJailed} imprisoned.`}`
             : "The bracket is drawn. No fights yet."}

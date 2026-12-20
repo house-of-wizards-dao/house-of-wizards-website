@@ -40,7 +40,7 @@ it("climbs a preview season ledge by ledge until a champion is crowned", () => {
   fireEvent.click(screen.getByRole("button", { name: "Fight the Final" }));
 
   expect(screen.getByRole("status")).toHaveTextContent(
-    /is crowned Champion of Muscle Mountain/,
+    /is crowned King of Muscle Mountain/,
   );
   expect(
     screen.getByRole("button", { name: /, champion$/ }),

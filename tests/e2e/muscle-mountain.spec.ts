@@ -211,7 +211,7 @@ test("archived final, public record and PNG work with no live calls", async ({
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Watch the final" }).click();
   await expect(page.locator("#fight-night")).toHaveText("Fight Night: Final");
-  await expect(page.getByText(/Champion of Muscle Mountain/i)).toHaveCount(0);
+  await expect(page.getByText(/King of Muscle Mountain/i)).toHaveCount(0);
   await expect(page.getByText(/ versus .*!/).first()).toBeVisible();
   await fits(page);
   await page.getByRole("button", { name: "Skip to end" }).click();

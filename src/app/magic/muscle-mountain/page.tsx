@@ -16,7 +16,7 @@ import { ThemeSong } from "./live/theme-song";
 export const metadata = {
   title: "King of the Mountain | House of Wizards",
   description:
-    "A one-time tournament for Forgotten Runes Warriors. Enter as many Warriors as you dare; only one is crowned Champion of Muscle Mountain.",
+    "A one-time tournament for Forgotten Runes Warriors. Enter as many Warriors as you dare; only one is crowned King of Muscle Mountain.",
   robots: { index: false, follow: false },
 };
 

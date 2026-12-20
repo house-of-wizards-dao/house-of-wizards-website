@@ -178,7 +178,7 @@ export const Summit = ({ champion }: { champion: MountainWarrior | null }) => (
           size="size-48 sm:size-60 lg:size-64"
         />
         <p className="mt-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#ffd27a]">
-          Champion of Muscle Mountain
+          King of Muscle Mountain
         </p>
         <p className={`${metalChrome} text-3xl tracking-wide`}>
           {champion.name}

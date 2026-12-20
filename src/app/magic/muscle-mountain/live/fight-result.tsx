@@ -72,7 +72,7 @@ const Coronation = ({ bracket, season, base }: ReplayContext) => {
       </ol>
       <Poster
         warrior={champion}
-        outcome="Champion of Muscle Mountain"
+        outcome="King of Muscle Mountain"
         highest="Final"
         wins={victories.length}
         season={season}

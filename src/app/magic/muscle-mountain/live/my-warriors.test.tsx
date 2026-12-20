@@ -300,7 +300,7 @@ it("keeps a claimed champion's title without a second claim", () => {
   }));
   withActions(e);
   fireEvent.click(screen.getByText("Show results and claims"));
-  expect(screen.getByText(/Champion of Muscle Mountain/)).toBeInTheDocument();
+  expect(screen.getByText(/King of Muscle Mountain/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Claim back" })).toBeNull();
 });
 

@@ -49,7 +49,7 @@ const standingOf = (path: WarriorPath, totalRounds: number): Standing => {
     case "bye":
       return last.round === totalRounds
         ? {
-            label: "Champion of Muscle Mountain",
+            label: "King of Muscle Mountain",
             fate: "climbing",
             tone: "text-[#ffd27a]",
           }

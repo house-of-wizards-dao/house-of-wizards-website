@@ -201,7 +201,7 @@ const StandingText = ({
     case "champion":
       return (
         <p className="text-[#ffd27a]">
-          Champion of Muscle Mountain. Insufferable forever.
+          King of Muscle Mountain. Insufferable forever.
         </p>
       );
     case "out":
