@@ -63,7 +63,7 @@ tables have read-only RLS policies.
 
 Each scan covers at most 2,000 **new** blocks and checks the cursor's hash instead
 of downloading an overlapping range on every tick. A changed cursor hash triggers
-a bounded replay from deployment. An unchanged head needs no log or snapshot read.
+a replay of the preceding 64 blocks (never earlier than deployment). An unchanged head needs no log or snapshot read.
 The end-block hash and the original matching checkpoint hash are checked again
 before committing, including a reorg that occurs between initial boundary reads.
 The seven snapshot fields use one Multicall, with one additional read only when

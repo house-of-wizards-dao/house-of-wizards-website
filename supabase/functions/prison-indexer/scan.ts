@@ -6,6 +6,10 @@ export type Scan = {
   end: ScanBlock;
   anchor: { number: bigint; hash: Hash } | null;
 };
+// Two epochs: normally enough for Ethereum finality, far beyond ordinary reorgs.
+// The cursor was the chain head when saved, so this rewind covers a tip reorg
+// without paying to rescan the contract's entire history.
+export const reorgRewindBlocks = 64n;
 type ReadBlock = (number: bigint) => Promise<ScanBlock>;
 
 export const planScan = async (
@@ -28,8 +32,9 @@ export const planScan = async (
     if (cursor.hash === checkpoint.cursor_hash) {
       anchor = { number: cursorNumber, hash: cursor.hash };
     } else {
-      // A changed checkpoint requires replay; ordinary ticks scan only new blocks.
-      from = deploymentBlock;
+      // Replay only recent blocks; the commit replaces every event from here on.
+      const rewind = cursorNumber - reorgRewindBlocks;
+      from = rewind > deploymentBlock ? rewind : deploymentBlock;
     }
   } else if (cursorNumber >= deploymentBlock) {
     throw new Error("Missing index checkpoint hash");
