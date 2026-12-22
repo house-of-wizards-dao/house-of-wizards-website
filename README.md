@@ -51,6 +51,8 @@ Generated files live in ignored `public/images/generated/`. The small, versioned
 
 The custom Next.js image loader selects these static files for responsive `srcset` URLs. They are served with immutable cache headers; there is no request-time image transformation or Vercel Image Optimization endpoint. External tweet and NFT images are served directly from their providers. CMS artwork uploads already create stored thumbnail and web versions when uploaded.
 
+News and document uploads keep the original in the Supabase `images` bucket. For still JPEG, PNG and WebP files, the CMS also saves a WebP copy up to 1600 pixels on the longest side when it saves bytes. The upload response keeps `url` and `path` for the original. The editor uses `displayUrl` in Markdown, falling back to the original if conversion or storage fails. Existing Markdown stays unchanged.
+
 Run `pnpm images:test` to check generation, animation preservation, sizing, and cache reuse.
 
 ### Forgotten Prison local mainnet fork
