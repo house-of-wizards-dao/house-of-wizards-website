@@ -34,7 +34,9 @@ contract SeasonTest is MountainTestBase {
         rules.roundInterval = type(uint64).max;
         _expectInvalid(rules);
 
-        _expectInvalid(_rules(1, _risingOdds()));
+        // No season may run with fewer than 32 Warriors.
+        assertEq(mountain.MIN_ENTRANTS(), 32);
+        _expectInvalid(_rules(31, _risingOdds()));
 
         uint16[5] memory odds = _risingOdds();
         odds[4] = 10_001;
@@ -54,7 +56,7 @@ contract SeasonTest is MountainTestBase {
     function test_WhenTheRoundIntervalIsTheLongestAllowed() external {
         MuscleMountain.SeasonConfig memory rules = _rules(2, _risingOdds());
         rules.roundInterval = 30 days;
-        mountain.createSeason(rules);
+        SmallField.create(mountain, rules);
         _enterMany(4);
         _close();
         _seed(7);
@@ -70,7 +72,7 @@ contract SeasonTest is MountainTestBase {
      */
     function test_RevertWhen_ThePreviousSeasonIsStillActive() external {
         _create(2, _risingOdds());
-        MuscleMountain.SeasonConfig memory rules = _rules(2, _risingOdds());
+        MuscleMountain.SeasonConfig memory rules = _rules(32, _risingOdds());
         vm.expectRevert(MuscleMountain.SeasonActive.selector);
         mountain.createSeason(rules);
     }
@@ -100,7 +102,7 @@ contract SeasonTest is MountainTestBase {
         _playToEnd(11);
         assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Finished));
 
-        MuscleMountain.SeasonConfig memory rules = _rules(2, _risingOdds());
+        MuscleMountain.SeasonConfig memory rules = _rules(32, _risingOdds());
         vm.expectRevert(MuscleMountain.EventHeld.selector);
         mountain.createSeason(rules);
     }

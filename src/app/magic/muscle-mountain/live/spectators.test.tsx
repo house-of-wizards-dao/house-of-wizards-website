@@ -202,9 +202,7 @@ it("recognizes a registered Warrior before the draw and restores a spoiler-free 
     <EventView {...props} event={e} view={{ results: false, warrior: "0" }} />,
   );
   expect(screen.getByText("Entered · Waiting for the draw")).toBeVisible();
-  expect(
-    screen.getByText(/The owner can withdraw this Warrior before/),
-  ).toBeVisible();
+  expect(screen.getByText(/Locked in: every entry is final/)).toBeVisible();
   expect(screen.queryByText("Share entry")).not.toBeInTheDocument();
   expect(screen.queryByText(/No climb/)).toBeNull();
   fireEvent.click(screen.getByLabelText("Close"));

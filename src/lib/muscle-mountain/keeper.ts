@@ -26,8 +26,8 @@ export type KeeperSeason = {
 };
 
 export type KeeperStep =
-  // Sign-up has ended: close it, which cancels below the minimum or asks the
-  // oracle for the bracket's seed.
+  // Sign-up has ended: close it, which asks the oracle for the
+  // bracket's seed.
   | { kind: "closeSignup" }
   // The seed has arrived: shuffle the bracket, in batches.
   | { kind: "seedBracket" }

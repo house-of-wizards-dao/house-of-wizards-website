@@ -371,12 +371,12 @@ export const EventView = ({
     registered && event.status !== "aborted"
       ? signupOpen(event, chainNow)
         ? event.signupEnd
-          ? "The owner can withdraw this Warrior before " +
+          ? "Locked in: every entry is final. The gate closes " +
             dateLabel(event.signupEnd) +
             "."
-          : "The owner can withdraw this Warrior until the gate closes. The 24-hour countdown starts at " +
+          : "The owner can withdraw this Warrior until " +
             event.minEntrants +
-            " Warriors."
+            " Warriors have entered. Then every entry is final."
         : "The gate has closed. Waiting for the draw."
       : undefined;
 

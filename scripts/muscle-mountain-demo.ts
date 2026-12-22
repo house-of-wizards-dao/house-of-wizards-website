@@ -26,6 +26,8 @@ import {
 } from "../src/lib/muscle-mountain/local";
 
 const FIELD = Number(process.env.MM_FIELD ?? 48);
+// The contract runs with no fewer than 32 Warriors.
+if (!(FIELD >= 32)) throw new Error("MM_FIELD must be at least 32.");
 const STEP_MS = Number(process.env.MM_STEP_MS ?? 4000);
 const BATCH = Number(process.env.MM_BATCH ?? 6);
 const ROUND_INTERVAL = 3600n;
@@ -202,7 +204,7 @@ const main = async () => {
     {
       signupStart: now,
       roundInterval: ROUND_INTERVAL,
-      minEntrants: Math.min(32, FIELD),
+      minEntrants: 32,
       deathBps: [3000, 2000, 1500, 1000, 500],
       prisonBps: [2000, 1500, 1000, 500, 500],
     },

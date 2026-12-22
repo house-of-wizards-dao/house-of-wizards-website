@@ -5,6 +5,7 @@ pragma solidity 0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {MuscleMountain} from "../../src/MuscleMountain.sol";
+import {SmallField} from "../SmallField.sol";
 import {MockVRFCoordinator} from "../mocks/MockVRFCoordinator.sol";
 
 /**
@@ -32,7 +33,8 @@ contract MainnetPrisonGasTest is Test {
             PRISON,
             MuscleMountain.VRFConfig(address(vrf), 1, bytes32(uint256(1)), 200_000, 3, true)
         );
-        uint256 seasonId = mountain.createSeason(
+        uint256 seasonId = SmallField.create(
+            mountain,
             MuscleMountain.SeasonConfig({
                 signupStart: uint64(block.timestamp),
                 roundInterval: 1 days,

@@ -27,7 +27,7 @@ interface IPrisonReadiness {
  */
 contract CreateSeason is Script {
     /**
-     * @notice The minimum field, at which the day-long sign-up countdown starts.
+     * @notice The minimum field, at which entries become final and the day-long sign-up countdown starts.
      */
     uint16 internal constant MIN_ENTRANTS = 32;
 

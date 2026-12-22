@@ -63,7 +63,7 @@ export const LORE: Lore = {
   waypoints: [
     {
       name: "Base camp",
-      text: "Enter one Warrior or your whole roster. There’s no entry fee, just network fees. The 32nd Warrior starts a 24-hour countdown. You can withdraw until the gate closes. If the field drops below 32, the countdown resets.",
+      text: "Enter one Warrior or your whole roster. There’s no entry fee, just network fees. You can withdraw until the 32nd Warrior arrives. Then the mountain seals the trail behind everyone: no one leaves, and anyone who follows is in for good. Latecomers get 24 hours before the gate closes.",
     },
     {
       name: "The Opening Bloodbath",

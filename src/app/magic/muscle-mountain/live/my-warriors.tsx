@@ -6,7 +6,7 @@ import {
   startReplay,
 } from "./replay-progress";
 import { fightLink, seasonLink } from "./share";
-import { signupOpen } from "@/lib/muscle-mountain/gate";
+import { signupOpen, withdrawalOpen } from "@/lib/muscle-mountain/gate";
 
 import { useEffect, useMemo, useState } from "react";
 import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
@@ -57,7 +57,7 @@ const nextAction = (
   { entrant, standing: s }: Mine,
   chainNow: number,
 ): { action: WarriorAction; label: string } | null => {
-  if (s.kind === "entered" && signupOpen(event, chainNow))
+  if (s.kind === "entered" && withdrawalOpen(event, chainNow))
     return {
       action: { kind: "withdraw", tokenId: entrant.tokenId },
       label: "Withdraw",
@@ -78,6 +78,31 @@ const nextAction = (
     : null;
 };
 
+// Progress or failure of the last transaction for one Warrior.
+const ActionStatus = ({
+  tokenId,
+  state,
+}: {
+  tokenId: string;
+  state: ActionState;
+}) => {
+  const mineBusy = state.kind === "busy" && state.tokenId === tokenId;
+  return (
+    <>
+      {mineBusy ? (
+        <p role="status" className="mt-2 text-xs text-[#ffd27a]">
+          {state.label}…
+        </p>
+      ) : null}
+      {state.kind === "failed" && state.tokenId === tokenId ? (
+        <p role="alert" className="mt-2 text-xs text-[#ff5a3c]">
+          {state.message}
+        </p>
+      ) : null}
+    </>
+  );
+};
+
 // A button that sends one transaction, with its progress and any failure
 // shown beside it.
 const ActionButton = ({
@@ -92,7 +117,6 @@ const ActionButton = ({
   actions: Actions;
 }) => {
   const { state } = actions;
-  const mineBusy = state.kind === "busy" && state.tokenId === tokenId;
   return (
     <div className="mt-3">
       <button
@@ -103,16 +127,7 @@ const ActionButton = ({
       >
         {label}
       </button>
-      {mineBusy ? (
-        <p role="status" className="mt-2 text-xs text-[#ffd27a]">
-          {state.label}…
-        </p>
-      ) : null}
-      {state.kind === "failed" && state.tokenId === tokenId ? (
-        <p role="alert" className="mt-2 text-xs text-[#ff5a3c]">
-          {state.message}
-        </p>
-      ) : null}
+      <ActionStatus tokenId={tokenId} state={state} />
     </div>
   );
 };
@@ -557,6 +572,10 @@ const WarriorRow = ({
                   : actions
               }
             />
+          ) : actions ? (
+            // The trail can seal while a withdrawal is on its way, which takes
+            // the button away; its outcome must still show.
+            <ActionStatus tokenId={entrant.tokenId} state={actions.state} />
           ) : null}
         </div>
       </div>
@@ -567,9 +586,11 @@ const WarriorRow = ({
 // While sign-up is open: the wallet's Warriors that could still go up.
 const EnterPanel = ({
   event,
+  chainNow,
   actions,
 }: {
   event: LiveEvent;
+  chainNow: number;
   actions: Actions;
 }) => {
   const [review, setReview] = useState<string | null>(null);
@@ -584,8 +605,10 @@ const EnterPanel = ({
         Send a Warrior up
       </p>
       <p className="mt-1 text-sm text-[#f2efe8]/60">
-        No entry fee. Network fees apply. You can withdraw until the gate
-        closes.
+        No entry fee. Network fees apply.{" "}
+        {withdrawalOpen(event, chainNow)
+          ? `You can withdraw until ${event.minEntrants} Warriors have entered. Then every entry is final.`
+          : "The trail is sealed, so every entry is final."}
         <strong className="block text-[#ff927d]">
           A loss can permanently burn your Warrior or send them to the Forgotten
           Prison.
@@ -729,9 +752,11 @@ export const MyWarriors = ({
       {owner === null ? (
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <p className="text-sm text-[#f2efe8]/60">
-            {signupOpen(event, chainNow)
+            {withdrawalOpen(event, chainNow)
               ? "Connect your wallet to enter or withdraw a Warrior."
-              : "Connect your wallet to check your Warriors and claim anyone ready to come home."}
+              : signupOpen(event, chainNow)
+                ? "Connect your wallet to enter a Warrior."
+                : "Connect your wallet to check your Warriors and claim anyone ready to come home."}
           </p>
           <button type="button" className={pixel.button} onClick={onConnect}>
             Connect wallet
@@ -739,7 +764,7 @@ export const MyWarriors = ({
         </div>
       ) : null}
       {owner !== null && actions && signupOpen(event, chainNow) ? (
-        <EnterPanel event={event} actions={actions} />
+        <EnterPanel event={event} chainNow={chainNow} actions={actions} />
       ) : null}
       {owner === null ? null : mine.length === 0 ? (
         <p className="mt-3 text-sm text-[#f2efe8]/60">

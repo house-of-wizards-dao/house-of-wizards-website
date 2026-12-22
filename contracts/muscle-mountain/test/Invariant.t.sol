@@ -5,6 +5,7 @@ pragma solidity 0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {MuscleMountain} from "../src/MuscleMountain.sol";
+import {SmallField} from "./SmallField.sol";
 import {MockERC721} from "./mocks/MockERC721.sol";
 import {MockVRFCoordinator} from "./mocks/MockVRFCoordinator.sol";
 import {MockPrison} from "./mocks/MockPrison.sol";
@@ -75,7 +76,7 @@ contract MountainHandler is Test {
     }
 
     /**
-     * @notice A stranger tries to pull out someone's Warrior, then its owner pulls it out if sign-up runs.
+     * @notice A stranger tries to pull out someone's Warrior, then its owner pulls it out if entries are not final yet.
      */
     function withdraw(uint256 indexSeed) external {
         uint256 seasonId = mountain.currentSeason();
@@ -86,10 +87,11 @@ contract MountainHandler is Test {
         try mountain.withdraw(entrant.tokenId, STRANGER) {
             violation = "a stranger pulled out a Warrior";
         } catch {}
-        if (!_signupRunning()) {
+        MuscleMountain.Season memory season = mountain.getSeason(seasonId);
+        if (season.status != MuscleMountain.SeasonStatus.Signup || season.signupEnd != 0) {
             vm.prank(entrant.owner);
             try mountain.withdraw(entrant.tokenId, entrant.owner) {
-                violation = "a Warrior was pulled out after sign-up";
+                violation = "a Warrior was pulled out after entries were final";
             } catch {}
             return;
         }
@@ -227,7 +229,8 @@ contract MountainHandler is Test {
         // Higher than the event's odds, so small fields often reach every fate.
         uint16[5] memory death = [uint16(2500), 2500, 2500, 2500, 2500];
         uint16[5] memory jail = [uint16(3500), 3500, 3500, 3500, 3500];
-        mountain.createSeason(
+        SmallField.create(
+            mountain,
             MuscleMountain.SeasonConfig({
                 signupStart: uint64(block.timestamp),
                 roundInterval: 1 days,

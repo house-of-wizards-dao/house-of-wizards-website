@@ -4,6 +4,7 @@
 pragma solidity 0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {MuscleMountain} from "../../src/MuscleMountain.sol";
+import {SmallField} from "../SmallField.sol";
 import {MockPrison} from "../mocks/MockPrison.sol";
 import {MockERC721} from "../mocks/MockERC721.sol";
 import {
@@ -46,7 +47,8 @@ contract MainnetVRFTest is Test {
             MuscleMountain.VRFConfig(COORDINATOR, subId, KEY_HASH, 200_000, 10, true)
         );
         coordinator.addConsumer(subId, address(mountain));
-        uint256 seasonId = mountain.createSeason(
+        uint256 seasonId = SmallField.create(
+            mountain,
             MuscleMountain.SeasonConfig({
                 signupStart: uint64(block.timestamp),
                 roundInterval: 1 days,

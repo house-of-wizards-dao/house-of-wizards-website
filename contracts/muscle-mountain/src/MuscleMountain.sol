@@ -16,9 +16,21 @@ import {
 import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
 
 /**
+ * @title Forgotten Prison Status
+ * @notice The part of the Forgotten Prison auction read when it refuses a Warrior.
+ */
+interface IPrisonStatus {
+    /**
+     * @notice Whether the auction has shut down for good and refuses all stock.
+     */
+    function closed() external view returns (bool);
+}
+
+/**
  * @title King of the Mountain (Muscle Mountain)
  * @notice One-time single-elimination tournament for Forgotten Runes Warriors. Holders enter any number of
- *   Warriors, with no cap on the field, by transferring them here during sign-up. Every match is a fair coin flip, and the loser rolls
+ *   Warriors, with no cap on the field, by transferring them here during sign-up. Entries are final once the field
+ *   reaches the minimum. Every match is a fair coin flip, and the loser rolls
  *   against a death chance that rises toward the final: a fallen Warrior is sent to the burn address, a
  *   surviving loser is returned. The last Warrior standing is crowned champion and returned to its owner.
  * @dev Chainlink VRF supplies one random word to seed each bracket and one per round. The owner or keeper
@@ -49,7 +61,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     uint256 public constant STALL_TIMEOUT = 7 days;
     /**
-     * @notice Seconds sign-up stays open after the field first reaches the minimum, so latecomers can join.
+     * @notice Smallest field any season may be configured to run with.
+     */
+    uint256 public constant MIN_ENTRANTS = 32;
+    /**
+     * @notice Seconds sign-up stays open after the field reaches the minimum, so latecomers can join.
      */
     uint256 public constant SIGNUP_GRACE = 24 hours;
     /**
@@ -131,7 +147,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     /**
      * @notice Rules of one season, fixed when the season is created.
      * @dev Timestamps are Unix seconds and roundInterval applies after full rounds. Sign-up has no fixed end: it closes
-     *   SIGNUP_GRACE after minEntrants Warriors are entered, and stays open until then. deathBps and prisonBps are indexed by
+     *   SIGNUP_GRACE after minEntrants Warriors are entered, and stays open until then. minEntrants is at least
+     *   MIN_ENTRANTS. deathBps and prisonBps are indexed by
      *   rounds remaining: 0 is the final, 1 the semifinals, 2 the quarterfinals, 3 the round of 16, and 4
      *   every earlier round. In each tier death plus prison is at most BPS; the rest is freedom.
      */
@@ -145,8 +162,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Progress and results of one season.
-     * @dev signupEnd is zero until the field reaches minEntrants, then the end of sign-up; it returns to zero
-     *   if withdrawals drop the field below the minimum again. round is zero while seeding and one-based while
+     * @dev signupEnd is zero until the field reaches minEntrants, then the end of sign-up. Once it is set no
+     *   Warrior can be withdrawn, so it never changes again. round is zero while seeding and one-based while
      *   running. cursor counts remaining shuffle steps
      *   while seeding and the next match index while running. requestId is zero when no randomness is
      *   requested for the current step. champion is an entrant index plus one, zero until crowned.
@@ -211,6 +228,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     error SignupNotOpen();
     /**
+     * @notice The field has reached the minimum, so entries are final.
+     */
+    error EntriesLocked();
+    /**
      * @notice Sign-up has not ended yet.
      */
     error SignupOpen();
@@ -265,6 +286,12 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     error InsufficientGas();
 
     /**
+     * @notice The prison refused a Warrior although its auction is open, as it does during its own calls;
+     *   settle the match in a separate transaction.
+     */
+    error PrisonBusy();
+
+    /**
      * @notice Only the owner or keeper may make this move until it has been due for MOVE_GRACE.
      */
     error NotKeeper();
@@ -284,13 +311,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint256 indexed seasonId, uint256 indexed tokenId, address indexed owner, address recipient
     );
     /**
-     * @notice The field reached the minimum, so sign-up now closes at signupEnd.
+     * @notice The field reached the minimum: every entry is now final and sign-up closes at signupEnd.
      */
     event SignupCountdownStarted(uint256 indexed seasonId, uint256 signupEnd);
-    /**
-     * @notice Withdrawals dropped the field below the minimum, so sign-up is open-ended again.
-     */
-    event SignupCountdownStopped(uint256 indexed seasonId);
     /**
      * @notice Sign-up ended with enough entrants and the bracket shape was fixed.
      */
@@ -340,7 +363,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         uint256 indexed seasonId, uint256 indexed round, uint256 indexed tokenId, address owner
     );
     /**
-     * @notice The prison refused a Warrior, so it was freed instead and is claimable by its owner.
+     * @notice The closed prison refused a Warrior, so it was freed instead and is claimable by its owner.
      */
     event PrisonRefused(uint256 indexed seasonId, uint256 indexed tokenId);
     /**
@@ -488,7 +511,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         }
         require(
             config.roundInterval >= MIN_ROUND_INTERVAL && config.roundInterval <= MAX_ROUND_INTERVAL
-                && config.minEntrants >= 2,
+                && config.minEntrants >= MIN_ENTRANTS,
             InvalidSeasonConfig()
         );
         uint256 riskiest = 0;
@@ -509,7 +532,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice Enter a Warrior by safe-transferring it to this contract during sign-up.
      * @dev Called by the Warriors collection. The previous owner (from) becomes the entrant. Reverts, which
      *   returns the Warrior to its sender, outside sign-up or for other collections. A wallet may enter
-     *   any number of Warriors, and the field has no cap. Operator and data are unused.
+     *   any number of Warriors, and the field has no cap. The entry that reaches the minimum starts the
+     *   countdown and makes every entry final, including its own and those that follow. Operator and data are unused.
      * @param from Wallet entering the Warrior.
      * @param tokenId Warrior being entered.
      * @return ERC721 receiver acceptance selector.
@@ -542,8 +566,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
-     * @notice Leave the current season during sign-up and take the Warrior back.
-     * @dev Only the wallet that entered the Warrior.
+     * @notice Leave the current season and take the Warrior back, before the field reaches the minimum.
+     * @dev Only the wallet that entered the Warrior. Reverts with EntriesLocked from the moment the field
+     *   reaches the minimum, so nobody can shrink the field or restart the countdown.
      * @param tokenId Entered Warrior.
      * @param recipient Address receiving the Warrior.
      */
@@ -551,7 +576,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         _checkRecipient(recipient);
         uint256 seasonId = currentSeason;
         Season storage season = _seasons[seasonId];
-        require(season.status == SeasonStatus.Signup && _signupRunning(season), SignupNotOpen());
+        require(season.status == SeasonStatus.Signup, SignupNotOpen());
+        require(season.signupEnd == 0, EntriesLocked());
         uint256 position = _entrantIndex[seasonId][tokenId];
         require(position != 0, NotEntrant(tokenId));
         Entrant[] storage entrants = _entrants[seasonId];
@@ -564,10 +590,6 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         delete _entrantIndex[seasonId][tokenId];
         delete custodySeason[tokenId];
         emit Withdrawn(seasonId, tokenId, entrantOwner, recipient);
-        if (season.signupEnd != 0 && entrants.length < season.config.minEntrants) {
-            season.signupEnd = 0;
-            emit SignupCountdownStopped(seasonId);
-        }
         warriors.safeTransferFrom(address(this), recipient, tokenId);
     }
 
@@ -575,7 +597,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice End sign-up: fix the bracket and request its seed.
      * @dev The owner or keeper may call once the countdown started by the field reaching the minimum has run
      *   out, and anyone MOVE_GRACE after that. The
-     *   field is then at least minEntrants, since a withdrawal below it stops the countdown. The bracket is
+     *   field is then at least minEntrants, since entries are final once the countdown starts. The bracket is
      *   the next power of two at or above the entrant count, with the difference filled by first-round byes.
      */
     function closeSignup() external nonReentrant {
@@ -656,8 +678,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @dev The owner or keeper, or anyone once the round's randomness has been in for MOVE_GRACE. Each match's seed is derived from the round word and the match index. The loser
      *   of a fought match rolls once: under the death chance it dies and is sent to BURN_ADDRESS; under death
      *   plus prison it is sent to the Forgotten Prison; otherwise it is freed and becomes claimable. If the
-     *   prison refuses a Warrior (for example once its auction closes), that Warrior is freed instead, so a
-     *   round can always resolve. Reverts with InsufficientGas when less than PRISON_TRANSFER_GAS remains
+     *   prison's auction has closed, that Warrior is freed instead, so a shutdown cannot block a round. A
+     *   refusal while the auction is open reverts with PrisonBusy: the prison refuses everything during its
+     *   own calls, so settling from inside one would otherwise free Warriors the dice imprisoned. Reverts with InsufficientGas when less than PRISON_TRANSFER_GAS remains
      *   before a prison hand-off. A bye advances without a roll. Completing the final crowns the champion.
      * @param maxMatches Most matches to decide in this call.
      */
@@ -709,12 +732,14 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             warriors.transferFrom(address(this), BURN_ADDRESS, burns[i]);
         }
         for (uint256 i = 0; i < jailCount; i++) {
-            // Bounded by maxMatches; the prison is immutable. A refusal frees the Warrior rather than
+            // Bounded by maxMatches; the prison is immutable. A closed prison frees the Warrior rather than
             // blocking the round, so the call must not be able to fail for lack of gas.
             require(gasleft() >= PRISON_TRANSFER_GAS, InsufficientGas());
             // forge-lint: disable-next-line(calls-loop, reentrancy-no-eth)
             try warriors.safeTransferFrom(address(this), prison, jailed[i]) {}
             catch {
+                // forge-lint: disable-next-line(calls-loop)
+                require(IPrisonStatus(prison).closed(), PrisonBusy());
                 _release(seasonId, season, jailed[i]);
             }
         }
@@ -985,7 +1010,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
-     * @dev Free a Warrior the prison refused: it stays in custody and becomes claimable by its owner.
+     * @dev Free a Warrior the closed prison refused: it stays in custody and becomes claimable by its owner.
      */
     function _release(uint256 seasonId, Season storage season, uint256 tokenId) private {
         _entrants[seasonId][_entrantIndex[seasonId][tokenId] - 1].status = EntrantStatus.Eliminated;
@@ -1071,7 +1096,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
-     * @dev Whether sign-up still takes entries and withdrawals: always until the field first reaches the
+     * @dev Whether sign-up still takes entries: always until the field reaches the
      *   minimum, then until the countdown ends.
      */
     function _signupRunning(Season storage season) private view returns (bool) {

@@ -74,14 +74,15 @@ export const EntryReview = ({
       <p className="mt-4">
         Entering transfers this Warrior to the tournament contract.{" "}
         {event.signupEnd
-          ? `You can withdraw before ${dateLabel(event.signupEnd)}.`
-          : `You can withdraw until the gate closes, 24 hours after ${event.minEntrants} Warriors enter.`}{" "}
-        If the field drops below {event.minEntrants}, the countdown resets.
+          ? `The trail is sealed, so this entry is final: you can’t withdraw. The gate closes ${dateLabel(event.signupEnd)}.`
+          : event.entrants.length + 1 >= event.minEntrants
+            ? `Your Warrior would be number ${event.entrants.length + 1}, which seals the trail. This entry is final for you and locks in everyone already entered.`
+            : `You can withdraw only until ${event.minEntrants} Warriors have entered. That can happen at any moment, and then every entry is final.`}
       </p>
       <p className="my-3 font-semibold text-[#ff927d]">
-        Once the gate closes, you can’t withdraw. A loss can permanently burn
-        this Warrior or send them to the Forgotten Prison, where someone else
-        can win them at auction.
+        Once the trail is sealed, there’s no turning back. A loss can
+        permanently burn this Warrior or send them to the Forgotten Prison,
+        where someone else can win them at auction.
       </p>
       <table className="w-full text-right tabular-nums">
         <caption className="mb-1 text-left font-bold">

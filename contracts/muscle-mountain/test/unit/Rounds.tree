@@ -15,8 +15,10 @@ RoundsTest
 │   └── It should make every loser claimable.
 ├── When every loser rolls into prison
 │   └── It should send every loser to the prison.
-├── When the prison refuses a Warrior
+├── When the prison has closed
 │   └── It should free that Warrior instead.
+├── When a round is settled from inside a call to the open prison
+│   └── It should revert.
 ├── When the caller leaves too little gas for the prison handoff
 │   └── It should revert.
 ├── When losers roll across every fate

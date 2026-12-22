@@ -4,6 +4,7 @@
 pragma solidity 0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {MuscleMountain} from "../src/MuscleMountain.sol";
+import {SmallField} from "./SmallField.sol";
 import {MockERC721} from "./mocks/MockERC721.sol";
 import {MockVRFCoordinator} from "./mocks/MockVRFCoordinator.sol";
 import {MockPrison} from "./mocks/MockPrison.sol";
@@ -95,7 +96,7 @@ abstract contract MountainTestBase is Test {
      * @return seasonId New season.
      */
     function _create(uint16 minEntrants, uint16[5] memory odds) internal returns (uint256 seasonId) {
-        return mountain.createSeason(_rules(minEntrants, odds));
+        return SmallField.create(mountain, _rules(minEntrants, odds));
     }
 
     /**
@@ -106,7 +107,7 @@ abstract contract MountainTestBase is Test {
         internal
         returns (uint256 seasonId)
     {
-        return mountain.createSeason(_rules(minEntrants, odds, jail));
+        return SmallField.create(mountain, _rules(minEntrants, odds, jail));
     }
 
     /**

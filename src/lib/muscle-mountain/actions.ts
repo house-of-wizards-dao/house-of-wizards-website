@@ -13,7 +13,7 @@ import type { MountainContract } from "./live-types";
 export type WarriorAction =
   // Send a Warrior up the mountain while sign-up is open.
   | { kind: "enter"; tokenId: string }
-  // Take an entered Warrior back before sign-up closes.
+  // Take an entered Warrior back before the field reaches the minimum.
   | { kind: "withdraw"; tokenId: string }
   // Take back a Warrior that walked away, was crowned, or was refunded.
   | { kind: "claim"; tokenId: string; seasonId: number };
@@ -105,6 +105,8 @@ export const actionVerb: Record<WarriorAction["kind"], string> = {
 const contractErrors: Record<string, string> = {
   SignupNotOpen:
     "The gate is closed. You can only enter or withdraw during sign-up.",
+  EntriesLocked:
+    "The trail is sealed. Enough Warriors have entered, so every entry is final.",
   NotEntrantOwner: "Only the wallet that entered this Warrior can do that.",
   NotEntrant: "This Warrior isn't on the mountain.",
   NotClaimable: "This Warrior isn’t available to claim.",

@@ -265,7 +265,7 @@ test("only a confirmed Warrior can share an entry poster and public record", asy
   expect(control.errors).toEqual([]);
 });
 
-test("signup reset, the Opening Bloodbath and regular rounds without reloading", async ({
+test("the signup countdown, the Opening Bloodbath and regular rounds without reloading", async ({
   page,
 }) => {
   const signup = (count: number, end = 0, start = now - 30) =>
@@ -285,9 +285,8 @@ test("signup reset, the Opening Bloodbath and regular rounds without reloading",
   await expect(page.getByText("Sign-ups open soon")).toBeVisible();
   for (const [count, end] of [
     [31, 0],
-    [32, now + 86330],
-    [31, 0],
     [32, now + 86400],
+    [33, now + 86400],
   ]) {
     await control.update(signup(count, end));
     await expect(

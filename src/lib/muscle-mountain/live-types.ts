@@ -34,7 +34,7 @@ export type LiveSnapshot =
       seasonId: number;
       signupStart: number;
       // When sign-up closes: zero until the field reaches minEntrants, then a
-      // day after that. Back to zero if withdrawals drop it below again.
+      // day after that. Once set, every entry is final and it never moves.
       signupEnd: number;
       nextRoundAt: number;
       minEntrants: number;

@@ -112,6 +112,19 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "MIN_ENTRANTS",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "MIN_ROUND_INTERVAL",
     inputs: [],
     outputs: [
@@ -1387,19 +1400,6 @@ export const muscleMountainAbi = [
   },
   {
     type: "event",
-    name: "SignupCountdownStopped",
-    inputs: [
-      {
-        name: "seasonId",
-        type: "uint256",
-        indexed: true,
-        internalType: "uint256",
-      },
-    ],
-    anonymous: false,
-  },
-  {
-    type: "event",
     name: "StrayRescued",
     inputs: [
       {
@@ -1548,6 +1548,11 @@ export const muscleMountainAbi = [
   },
   {
     type: "error",
+    name: "EntriesLocked",
+    inputs: [],
+  },
+  {
+    type: "error",
     name: "EventHeld",
     inputs: [],
   },
@@ -1667,6 +1672,11 @@ export const muscleMountainAbi = [
         internalType: "address",
       },
     ],
+  },
+  {
+    type: "error",
+    name: "PrisonBusy",
+    inputs: [],
   },
   {
     type: "error",

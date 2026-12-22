@@ -3,6 +3,7 @@
  */
 pragma solidity 0.8.30;
 import "../Base.t.sol";
+import {Jailbreaker} from "../mocks/Jailbreaker.sol";
 import {VRFConsumerBaseV2} from "@chainlink/contracts/src/v0.8/vrf/VRFConsumerBaseV2.sol";
 
 /**
@@ -155,9 +156,9 @@ contract RoundsTest is MountainTestBase {
 
     /**
      * @notice Verify: free that Warrior instead.
-     * @dev Scenario: when the prison refuses a Warrior.
+     * @dev Scenario: when the prison has closed.
      */
-    function test_WhenThePrisonRefusesAWarrior() external {
+    function test_WhenThePrisonHasClosed() external {
         _create(2, _flatOdds(0), _flatOdds(10_000));
         _enterMany(8);
         _close();
@@ -176,6 +177,36 @@ contract RoundsTest is MountainTestBase {
             mountain.claim(1, i, _player(i));
             assertEq(warriors.ownerOf(i), _player(i));
         }
+    }
+
+    /**
+     * @notice Verify: revert.
+     * @dev Scenario: when a round is settled from inside a call to the open prison. Its reentrancy guard
+     *   refuses every Warrior then, which must not free the ones the dice imprisoned.
+     */
+    function test_RevertWhen_ARoundIsSettledFromInsideACallToTheOpenPrison() external {
+        _create(2, _flatOdds(0), _flatOdds(10_000));
+        _enterMany(8);
+        _close();
+        _seed(5);
+        mountain.startRound();
+        _fulfill(9);
+        Jailbreaker jailbreaker = new Jailbreaker(address(prison), mountain);
+
+        // Neither the keeper nor, once the move is a day overdue, a stranger can do it.
+        mountain.setKeeper(address(jailbreaker));
+        vm.expectRevert(bytes("transfer failed"));
+        jailbreaker.attack();
+        mountain.setKeeper(address(0));
+        vm.warp(block.timestamp + mountain.MOVE_GRACE());
+        vm.expectRevert(bytes("transfer failed"));
+        jailbreaker.attack();
+        assertEq(_season().cursor, 0);
+
+        // The round still settles normally, and every loser goes to prison.
+        mountain.resolveMatches(type(uint256).max);
+        assertEq(_season().imprisoned, 4);
+        assertEq(prison.received(), 4);
     }
 
     /**

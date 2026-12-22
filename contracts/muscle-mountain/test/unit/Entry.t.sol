@@ -39,7 +39,7 @@ contract EntryTest is MountainTestBase {
 
         MuscleMountain.SeasonConfig memory rules = _rules(2, _risingOdds());
         rules.signupStart = uint64(block.timestamp + 1 days);
-        mountain.createSeason(rules);
+        SmallField.create(mountain, rules);
         _expectEntryRevert(alice, 2, MuscleMountain.SignupNotOpen.selector);
 
         vm.warp(rules.signupStart);
@@ -47,6 +47,7 @@ contract EntryTest is MountainTestBase {
         _enter(bob, 4);
         vm.warp(_season().signupEnd);
         _expectEntryRevert(carol, 5, MuscleMountain.SignupNotOpen.selector);
+        mountain.closeSignup();
         vm.prank(alice);
         vm.expectRevert(MuscleMountain.SignupNotOpen.selector);
         mountain.withdraw(3, alice);
@@ -70,7 +71,7 @@ contract EntryTest is MountainTestBase {
      * @dev Scenario: when a wallet enters several Warriors.
      */
     function test_WhenAWalletEntersSeveralWarriors() external {
-        uint256 seasonId = _create(2, _risingOdds());
+        uint256 seasonId = _create(4, _risingOdds());
         _enter(alice, 1);
         _enter(alice, 2);
         _enter(alice, 3);
@@ -102,10 +103,10 @@ contract EntryTest is MountainTestBase {
 
     /**
      * @notice Verify: return the Warrior and allow re-entry.
-     * @dev Scenario: when an entrant withdraws during sign-up.
+     * @dev Scenario: when an entrant withdraws before the field reaches the minimum.
      */
-    function test_WhenAnEntrantWithdrawsDuringSign_up() external {
-        uint256 seasonId = _create(2, _risingOdds());
+    function test_WhenAnEntrantWithdrawsBeforeTheFieldReachesTheMinimum() external {
+        uint256 seasonId = _create(4, _risingOdds());
         _enter(alice, 7);
         _enter(bob, 8);
         _enter(carol, 9);
@@ -159,38 +160,32 @@ contract EntryTest is MountainTestBase {
     }
 
     /**
-     * @notice Verify: stop the countdown until the minimum is reached again.
-     * @dev Scenario: when withdrawals drop the field below the minimum during the countdown.
+     * @notice Verify: revert.
+     * @dev Scenario: when an entrant withdraws after the field reaches the minimum.
      */
-    function test_WhenWithdrawalsDropTheFieldBelowTheMinimumDuringTheCountdown() external {
+    function test_RevertWhen_AnEntrantWithdrawsAfterTheFieldReachesTheMinimum() external {
         uint256 seasonId = _create(2, _risingOdds());
         _enter(alice, 1);
         _enter(bob, 2);
-        uint256 first = _season().signupEnd;
-        assertGt(first, 0);
-
-        vm.warp(block.timestamp + 12 hours);
-        vm.expectEmit(true, false, false, false, address(mountain));
-        emit MuscleMountain.SignupCountdownStopped(seasonId);
-        vm.prank(bob);
-        mountain.withdraw(2, bob);
-        assertEq(_season().signupEnd, 0);
-
-        // Past the old deadline, sign-up is still open and cannot be closed.
-        vm.warp(first + 1 days);
-        vm.expectRevert(MuscleMountain.SignupOpen.selector);
-        mountain.closeSignup();
-
-        // Back at the minimum, a fresh day starts.
-        _enter(carol, 3);
-        assertEq(_season().signupEnd, block.timestamp + 24 hours);
-
-        // A withdrawal that keeps the field at the minimum leaves the clock alone.
-        _enter(_player(4), 4);
         uint256 end = _season().signupEnd;
-        vm.prank(_player(4));
-        mountain.withdraw(4, _player(4));
+
+        // The early entrant, the one who reached the minimum and a latecomer are all locked in.
+        _enter(carol, 3);
+        _expectLocked(alice, 1);
+        _expectLocked(bob, 2);
+        _expectLocked(carol, 3);
+        vm.warp(end - 1);
+        _expectLocked(alice, 1);
+        vm.warp(end);
+        _expectLocked(alice, 1);
+        assertEq(mountain.entrantCount(seasonId), 3);
         assertEq(_season().signupEnd, end);
+
+        // The owner's emergency stop still lets them all go home.
+        mountain.abortSeason();
+        vm.prank(alice);
+        mountain.claim(seasonId, 1, alice);
+        assertEq(warriors.ownerOf(1), alice);
     }
 
     /**
@@ -252,6 +247,17 @@ contract EntryTest is MountainTestBase {
         _enter(bob, 6);
         vm.expectRevert(abi.encodeWithSelector(MuscleMountain.InCustody.selector, 6));
         mountain.rescueStray(6, address(this));
+    }
+
+    /**
+     * @dev Expect an entrant's withdrawal to revert because entries are final.
+     * @param wallet Wallet that entered the Warrior.
+     * @param tokenId Entered Warrior.
+     */
+    function _expectLocked(address wallet, uint256 tokenId) private {
+        vm.prank(wallet);
+        vm.expectRevert(MuscleMountain.EntriesLocked.selector);
+        mountain.withdraw(tokenId, wallet);
     }
 
     /**

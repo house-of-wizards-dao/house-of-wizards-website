@@ -6,6 +6,7 @@ import {Test} from "forge-std/Test.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC721Metadata} from "@openzeppelin/contracts/token/ERC721/extensions/IERC721Metadata.sol";
 import {MuscleMountain} from "../../src/MuscleMountain.sol";
+import {SmallField} from "../SmallField.sol";
 import {MockPrison} from "../mocks/MockPrison.sol";
 import {MockVRFCoordinator} from "../mocks/MockVRFCoordinator.sol";
 
@@ -34,7 +35,7 @@ contract MainnetWarriorsTest is Test {
     function testFork_RealWarriorsCanEnterFallAndBeReturned() external {
         _setUp();
         uint256 burnedBefore = warriors.balanceOf(BURN);
-        uint256 seasonId = mountain.createSeason(_rules(10_000));
+        uint256 seasonId = SmallField.create(mountain, _rules(10_000));
         for (uint256 i = 0; i < FIELD; i++) {
             vm.prank(holders[i]);
             warriors.safeTransferFrom(holders[i], address(mountain), tokens[i]);
@@ -72,7 +73,7 @@ contract MainnetWarriorsTest is Test {
      */
     function testFork_RealWarriorsCanWithdrawAndBeRescued() external {
         _setUp();
-        uint256 seasonId = mountain.createSeason(_rules(2500));
+        uint256 seasonId = SmallField.create(mountain, _rules(2500));
         vm.prank(holders[0]);
         warriors.safeTransferFrom(holders[0], address(mountain), tokens[0]);
         vm.prank(holders[0]);

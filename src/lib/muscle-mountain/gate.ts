@@ -21,6 +21,10 @@ export const signupOpen = (event: LiveEvent, now: number) => {
   return stage === "recruiting" || stage === "countdown";
 };
 
+// Withdrawals end when the field reaches the minimum and the countdown starts.
+export const withdrawalOpen = (event: LiveEvent, now: number) =>
+  gate(event, now) === "recruiting";
+
 export const dateLabel = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, {
     dateStyle: "medium",
@@ -39,13 +43,13 @@ export const gateMessage = (event: Schedule, now: number) => {
     case "recruiting":
       return {
         title: "Sign-ups are open",
-        detail: `${count} ${event.count === 1 ? "Warrior" : "Warriors"} at base camp. The 24-hour countdown starts at ${event.minEntrants} Warriors and resets if the field drops below ${event.minEntrants}.`,
+        detail: `${count} ${event.count === 1 ? "Warrior" : "Warriors"} at base camp. Warrior ${event.minEntrants} seals the trail behind everyone and starts the 24-hour countdown.`,
         live: true,
       };
     case "countdown":
       return {
         title: "Last call",
-        detail: `${count} Warriors entered. The gate closes ${dateLabel(event.signupEnd)} unless the field drops below ${event.minEntrants}.`,
+        detail: `${count} Warriors entered. The gate closes ${dateLabel(event.signupEnd)}. Every entry is final.`,
         live: true,
       };
     case "closed":

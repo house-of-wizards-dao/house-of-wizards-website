@@ -238,7 +238,7 @@ it("removes sharing as soon as a withdrawal confirms, even with a cached roster"
   const run = jest.fn<ReturnType<Actions["run"]>, Parameters<Actions["run"]>>(
     (_, onConfirmed) => onConfirmed?.(),
   );
-  withActions(liveSignup, { run });
+  withActions({ ...liveSignup, signupEnd: 0 }, { run });
   fireEvent.click(screen.getAllByRole("button", { name: "Withdraw" })[0]);
   expect(run).toHaveBeenCalledWith(
     { kind: "withdraw", tokenId: "0" },
@@ -250,6 +250,41 @@ it("removes sharing as soon as a withdrawal confirms, even with a cached roster"
   expect(screen.getByText("Share entry").closest("li")).toHaveTextContent(
     "Warrior 1 #1",
   );
+});
+
+it("locks entries in once the countdown starts but keeps taking new ones", () => {
+  withActions({ ...signup, signupEnd: 0 });
+  expect(screen.getAllByRole("button", { name: "Withdraw" })).toHaveLength(2);
+  cleanup();
+  withActions(signup);
+  expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+  expect(screen.getByText("Send a Warrior up").parentElement).toHaveTextContent(
+    "every entry is final",
+  );
+});
+
+it("warns in the entry review when the entry can’t be undone", () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+  };
+  const holdings = [{ tokenId: "42", name: "Sir Lift-a-lot", imageUrl: "" }];
+  const review = (overrides: Partial<LiveEvent>) => {
+    withActions({ ...signup, ...overrides }, { holdings });
+    fireEvent.click(screen.getByRole("button", { name: "Enter" }));
+    const text = screen.getByRole("dialog").textContent;
+    cleanup();
+    return text;
+  };
+  expect(review({ signupEnd: 0, minEntrants: 32 })).toContain(
+    "only until 32 Warriors have entered",
+  );
+  expect(review({ signupEnd: 0, minEntrants: entrants.length + 1 })).toContain(
+    "locks in everyone already entered",
+  );
+  expect(review({ signupEnd: 100 })).toContain("this entry is final");
 });
 
 it("hides entry and pulling out once the gate has closed", () => {
