@@ -29,6 +29,10 @@ contract SeasonTest is MountainTestBase {
         MuscleMountain.SeasonConfig memory rules = _rules(32, _risingOdds());
         rules.roundInterval = 1 hours - 1;
         _expectInvalid(rules);
+        rules.roundInterval = 30 days + 1;
+        _expectInvalid(rules);
+        rules.roundInterval = type(uint64).max;
+        _expectInvalid(rules);
 
         _expectInvalid(_rules(1, _risingOdds()));
 
@@ -41,6 +45,23 @@ contract SeasonTest is MountainTestBase {
         _expectInvalid(_rules(32, _risingOdds(), jail));
         jail[0] = 5000;
         mountain.createSeason(_rules(32, _risingOdds(), jail));
+    }
+
+    /**
+     * @notice Verify: play to a champion.
+     * @dev Scenario: when the round interval is the longest allowed.
+     */
+    function test_WhenTheRoundIntervalIsTheLongestAllowed() external {
+        MuscleMountain.SeasonConfig memory rules = _rules(2, _risingOdds());
+        rules.roundInterval = 30 days;
+        mountain.createSeason(rules);
+        _enterMany(4);
+        _close();
+        _seed(7);
+        _playRound(11);
+        assertEq(uint256(_season().nextRoundAt), block.timestamp + 30 days);
+        _playToEnd(13);
+        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Finished));
     }
 
     /**

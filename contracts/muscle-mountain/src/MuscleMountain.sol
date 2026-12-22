@@ -36,6 +36,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     uint256 public constant MIN_ROUND_INTERVAL = 1 hours;
     /**
+     * @notice Longest allowed delay between rounds in seconds, so a mistaken interval can neither strand the
+     *   field nor overflow the next round's start time.
+     */
+    uint256 public constant MAX_ROUND_INTERVAL = 30 days;
+    /**
      * @dev Opening night pauses only briefly between the play-ins and the first full round.
      */
     uint256 private constant PLAY_IN_BREAK = 15 minutes;
@@ -481,7 +486,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             require(status != SeasonStatus.Finished, EventHeld());
             require(_isTerminal(status), SeasonActive());
         }
-        require(config.roundInterval >= MIN_ROUND_INTERVAL && config.minEntrants >= 2, InvalidSeasonConfig());
+        require(
+            config.roundInterval >= MIN_ROUND_INTERVAL && config.roundInterval <= MAX_ROUND_INTERVAL
+                && config.minEntrants >= 2,
+            InvalidSeasonConfig()
+        );
         uint256 riskiest = 0;
         for (uint256 i = 0; i < DEATH_TIERS; i++) {
             uint256 risk = uint256(config.deathBps[i]) + config.prisonBps[i];
