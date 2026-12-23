@@ -4,6 +4,7 @@
  * POST /api/cms/upload - Upload image, audio, or video to Supabase storage
  */
 import { NextRequest, NextResponse } from "next/server";
+import sharp from "sharp";
 
 import { storageBucketNames } from "@/config/supabase";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -75,6 +76,27 @@ const generateFileName = (originalName: string, userId: string): string => {
   return `${userId}/${timestamp}-${sanitizedName}-${randomSuffix}.${extension}`;
 };
 
+const createDisplayImage = async (buffer: Buffer, mime: string) => {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) return;
+
+  const image = sharp(buffer, { limitInputPixels: 80_000_000 });
+  const { format, pages } = await image.metadata();
+  // Sharp may report animated PNGs as single-page images.
+  if (
+    !["jpeg", "png", "webp"].includes(format) ||
+    (pages ?? 1) > 1 ||
+    (format === "png" && buffer.includes("acTL"))
+  )
+    return;
+
+  const web = await image
+    .rotate()
+    .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer();
+  return web.length < buffer.length ? web : undefined;
+};
+
 export const POST = async (request: NextRequest) => {
   // Verify CMS access
   const authResult = await requireCMSUser();
@@ -128,12 +150,11 @@ export const POST = async (request: NextRequest) => {
 
     // Upload to Supabase storage
     const supabase = getSupabaseClient();
-    const { data, error } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(fileName, buffer, {
-        contentType: file.type,
-        upsert: false,
-      });
+    const bucket = supabase.storage.from(BUCKET_NAME);
+    const { data, error } = await bucket.upload(fileName, buffer, {
+      contentType: file.type,
+      upsert: false,
+    });
 
     if (error) {
       logger.error("Supabase upload error", error);
@@ -146,13 +167,31 @@ export const POST = async (request: NextRequest) => {
     // Get public URL
     const {
       data: { publicUrl },
-    } = supabase.storage.from(BUCKET_NAME).getPublicUrl(data.path);
+    } = bucket.getPublicUrl(data.path);
+
+    let displayUrl = publicUrl;
+    if (mediaType === "image") {
+      try {
+        const web = await createDisplayImage(buffer, file.type);
+        if (web) {
+          const variant = await bucket.upload(`${data.path}.web.webp`, web, {
+            contentType: "image/webp",
+            cacheControl: "31536000",
+            upsert: false,
+          });
+          if (variant.error) throw variant.error;
+          displayUrl = bucket.getPublicUrl(variant.data.path).data.publicUrl;
+        }
+      } catch (error) {
+        logger.warn("CMS image preview unavailable, using original", error);
+      }
+    }
 
     // Generate markdown based on media type
     let markdown: string;
     switch (mediaType) {
       case "image":
-        markdown = `![${file.name}](${publicUrl})`;
+        markdown = `![${file.name}](${displayUrl})`;
         break;
       case "audio":
         markdown = `<audio controls src="${publicUrl}"></audio>`;
@@ -167,6 +206,7 @@ export const POST = async (request: NextRequest) => {
     return NextResponse.json({
       success: true,
       url: publicUrl,
+      displayUrl,
       path: data.path,
       mediaType,
       markdown,
