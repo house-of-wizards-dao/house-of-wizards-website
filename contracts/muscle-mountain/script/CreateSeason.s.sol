@@ -48,6 +48,8 @@ contract CreateSeason is Script {
         console2.log("Owner:", owner);
         console2.log("Sign-up opens at (Unix seconds):", uint256(rules.signupStart));
         console2.log("Round interval (seconds):", uint256(rules.roundInterval));
+        // Mirrors FINAL_REST_INTERVALS in MuscleMountain.sol.
+        console2.log("Wait before the final (seconds):", uint256(rules.roundInterval) * 2);
         console2.log("Keeper:", newKeeper, keeperSet ? "(already set)" : "");
         if (msg.sender != owner) {
             console2.log("The signer is not the owner. Propose these transactions from the owner instead,");

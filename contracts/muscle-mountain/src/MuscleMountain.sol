@@ -48,8 +48,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     uint256 public constant MIN_ROUND_INTERVAL = 1 hours;
     /**
-     * @notice Longest allowed delay between rounds in seconds, so a mistaken interval can neither strand the
-     *   field nor overflow the next round's start time.
+     * @notice Maximum configurable interval between full rounds, in seconds, so a mistaken interval can neither
+     *   strand the field nor overflow the next round's start time. The final waits twice the interval, so at
+     *   most 60 days.
      */
     uint256 public constant MAX_ROUND_INTERVAL = 30 days;
     /**
