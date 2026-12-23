@@ -5,7 +5,8 @@ name: Muscle Mountain keeper
 # settling fights) and exits. See scripts/muscle-mountain-keeper.ts.
 #
 # Off until the repository variable MUSCLE_MOUNTAIN_KEEPER is set to "on".
-# Also needs the repository variable MUSCLE_MOUNTAIN_ADDRESS and the secrets
+# Also needs the repository variable MUSCLE_MOUNTAIN_ADDRESS and, in the
+# "muscle-mountain" environment (restricted to main), the secrets
 # MM_KEEPER_RPC_URL and MM_KEEPER_PRIVATE_KEY (a wallet used only for this,
 # holding a little ETH for gas). Scheduled runs only happen from main.
 
@@ -25,6 +26,7 @@ concurrency:
 jobs:
   keep:
     if: vars.MUSCLE_MOUNTAIN_KEEPER == 'on'
+    environment: muscle-mountain
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

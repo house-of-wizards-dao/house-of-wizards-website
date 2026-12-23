@@ -25,10 +25,17 @@ jobs:
       - uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.8.7
-      - uses: dtolnay/rust-toolchain@stable
+      # Bulloak's official binary: building it from source breaks whenever the
+      # Solidity release list includes a pre-release of a published version.
       - name: Install pinned dependencies and Bulloak
+        env:
+          BULLOAK_URL: https://github.com/alexfertel/bulloak/releases/download/v0.8.1/bulloak-x86_64-unknown-linux-gnu.tar.gz
+          BULLOAK_SHA256: 1db5c21847d22c243956de05069951a53de2561861f950b65f3be20617dd6c74
         run: |
           make deps
-          cargo install bulloak --version '=0.8.1' --locked --root .tools
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bulloak.tar.gz" "$BULLOAK_URL"
+          echo "$BULLOAK_SHA256  $RUNNER_TEMP/bulloak.tar.gz" | sha256sum --check
+          mkdir -p .tools/bin
+          tar -xzf "$RUNNER_TEMP/bulloak.tar.gz" -C .tools/bin bulloak
       - name: Check Bulloak specifications and run unit and fuzz tests
         run: make check
