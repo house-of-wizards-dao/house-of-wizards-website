@@ -1,44 +1,103 @@
-import { getTweet } from "react-tweet/api";
-import { TweetNotFound } from "react-tweet";
-import "react-tweet/theme.css";
+"use client";
 
-import { logger } from "@/lib/logger";
-import { normalizeTweet } from "@/lib/twitter/normalize-tweet";
+import { useEffect, useRef, useState } from "react";
 
-import { TweetEmbed } from "./TweetEmbed";
-
-type EmbeddedTweetProps = {
-  id: string;
+type Widgets = {
+  createTweet: (
+    id: string,
+    target: HTMLElement,
+    options: { theme: "dark"; dnt: boolean; align: "center" },
+  ) => Promise<HTMLElement | undefined>;
 };
 
-export const EmbeddedTweet = async ({ id }: EmbeddedTweetProps) => {
-  let raw;
-  try {
-    raw = await getTweet(id, { signal: AbortSignal.timeout(8000) });
-  } catch (error) {
-    logger.warn("Could not load X post", {
-      id,
-      reason: error instanceof Error ? error.message : "Request failed",
-    });
-    return (
-      <a
-        href={`https://x.com/i/status/${id}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-brand-400 hover:underline"
-      >
-        View post on X
-      </a>
-    );
+declare global {
+  interface Window {
+    twttr?: { widgets?: Widgets };
   }
+}
 
-  if (!raw || raw.__typename !== "Tweet") {
-    return <TweetNotFound />;
-  }
+let loading: Promise<Widgets> | undefined;
+
+// Share one script across all news cards, including concurrent mounts.
+const loadWidgets = () => {
+  if (window.twttr?.widgets) return Promise.resolve(window.twttr.widgets);
+  loading ??= new Promise<Widgets>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://platform.x.com/widgets.js";
+    script.async = true;
+    const failed = () => {
+      script.remove();
+      loading = undefined;
+      reject(new Error("X widgets unavailable"));
+    };
+    script.onerror = failed;
+    script.onload = () => {
+      if (window.twttr?.widgets) resolve(window.twttr.widgets);
+      else failed();
+    };
+    document.head.append(script);
+  });
+  return loading;
+};
+
+export const EmbeddedTweet = ({ id }: { id: string }) => {
+  const container = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState<string>();
+
+  useEffect(() => {
+    const host = container.current;
+    if (!host) return;
+    // Give each mount its own target so a late response cannot replace a newer post.
+    const target = document.createElement("div");
+    host.append(target);
+    const embed = async () => {
+      try {
+        const widgets = await loadWidgets();
+        if (!target.isConnected) return;
+        const post = await widgets.createTweet(id, target, {
+          theme: "dark",
+          dnt: true,
+          align: "center",
+        });
+        if (post && target.isConnected) setShown(id);
+      } catch {
+        // Keep the server-rendered link if a blocker or network error prevents embedding.
+        target.remove();
+      }
+    };
+    let observer: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      void embed();
+    } else {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer?.disconnect();
+          void embed();
+        },
+        { rootMargin: "500px" },
+      );
+      observer.observe(host);
+    }
+    return () => {
+      observer?.disconnect();
+      target.remove();
+    };
+  }, [id]);
 
   return (
-    <div className="rounded-xl overflow-hidden [&>div]:!max-w-full [&_.react-tweet-theme]:!max-w-full">
-      <TweetEmbed tweet={normalizeTweet(raw)} />
+    <div>
+      <div ref={container} />
+      {shown !== id && (
+        <a
+          href={`https://x.com/i/status/${id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-brand-400 hover:underline"
+        >
+          View post on X
+        </a>
+      )}
     </div>
   );
 };

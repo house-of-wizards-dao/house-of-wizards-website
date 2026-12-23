@@ -1,32 +1,62 @@
-import { render, screen } from "@testing-library/react";
-import { getTweet } from "react-tweet/api";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { EmbeddedTweet } from "./EmbeddedTweet";
 
-jest.mock("@/lib/logger", () => ({ logger: { warn: jest.fn() } }));
-jest.mock("react-tweet/api", () => ({ getTweet: jest.fn() }));
-jest.mock("react-tweet", () => ({
-  TweetNotFound: () => <span>Missing post</span>,
-}));
-jest.mock("./TweetEmbed", () => ({
-  TweetEmbed: () => <span>Embedded post</span>,
-}));
+afterEach(() => {
+  delete window.twttr;
+});
 
-it("keeps a direct link when X rejects a request during prerendering", async () => {
-  jest
-    .mocked(getTweet)
-    .mockRejectedValueOnce(
-      Object.assign(new Error("Forbidden."), { status: 403 }),
-    );
-  render(await EmbeddedTweet({ id: "123" }));
-  expect(getTweet).toHaveBeenCalled();
-  expect(screen.getByRole("link", { name: "View post on X" })).toHaveAttribute(
+it("shares the widget script and keeps direct links when it is blocked", async () => {
+  render(
+    <>
+      <EmbeddedTweet id="123" />
+      <EmbeddedTweet id="456" />
+    </>,
+  );
+  const scripts = document.querySelectorAll(
+    'script[src="https://platform.x.com/widgets.js"]',
+  );
+  expect(scripts).toHaveLength(1);
+  await act(async () => {
+    scripts[0].dispatchEvent(new Event("error"));
+  });
+  expect(screen.getAllByRole("link")).toHaveLength(2);
+  expect(screen.getAllByRole("link")[0]).toHaveAttribute(
     "href",
     "https://x.com/i/status/123",
   );
 });
 
-it("preserves the missing post state for deleted posts", async () => {
-  jest.mocked(getTweet).mockResolvedValueOnce(undefined);
-  render(await EmbeddedTweet({ id: "456" }));
-  expect(screen.getByText("Missing post")).toBeInTheDocument();
+it("replaces the link only after X renders a post", async () => {
+  const createTweet = jest.fn(async (id: string, target: HTMLElement) => {
+    const post = document.createElement("iframe");
+    post.title = id;
+    target.append(post);
+    return post;
+  });
+  window.twttr = { widgets: { createTweet } };
+  render(<EmbeddedTweet id="123" />);
+  expect(await screen.findByTitle("123")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("link")).toBeNull());
+  expect(createTweet).toHaveBeenCalledWith(
+    "123",
+    expect.any(HTMLElement),
+    expect.objectContaining({ dnt: true, theme: "dark" }),
+  );
 });
+
+it.each(["rejected", "missing"])(
+  "leaves a link for a %s post",
+  async (reason) => {
+    const createTweet = jest.fn(async () => {
+      if (reason === "rejected") throw new Error("Forbidden");
+      return undefined;
+    });
+    window.twttr = { widgets: { createTweet } };
+    render(<EmbeddedTweet id="123" />);
+    await waitFor(() => expect(createTweet).toHaveBeenCalled());
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "https://x.com/i/status/123",
+    );
+  },
+);

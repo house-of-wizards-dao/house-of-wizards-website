@@ -1,6 +1,3 @@
-import { Suspense } from "react";
-import { TweetSkeleton } from "react-tweet";
-
 import { EmbeddedTweet } from "./EmbeddedTweet";
 
 type EmbeddedTweetsProps = {
@@ -10,9 +7,7 @@ type EmbeddedTweetsProps = {
 export const EmbeddedTweets = ({ ids }: EmbeddedTweetsProps) => (
   <>
     {ids.map((id) => (
-      <Suspense key={id} fallback={<TweetSkeleton />}>
-        <EmbeddedTweet id={id} />
-      </Suspense>
+      <EmbeddedTweet key={id} id={id} />
     ))}
   </>
 );
