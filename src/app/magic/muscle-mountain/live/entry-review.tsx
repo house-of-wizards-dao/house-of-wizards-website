@@ -125,9 +125,8 @@ export const EntryReview = ({
         Opening Bloodbath · {openingDraw(size)}
       </p>
       <p className="mt-2">
-        If your Warrior wins the crown, walks free, or is refused by the Prison,
-        return here with this wallet to claim them. Network fees apply to each
-        transaction.
+        If your Warrior wins the crown or walks free, return here with this
+        wallet to claim them. Network fees apply to each transaction.
       </p>
       <label className="my-4 flex items-center gap-3 font-bold">
         <input

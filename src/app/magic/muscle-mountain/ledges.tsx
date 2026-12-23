@@ -120,9 +120,7 @@ const TournamentPreview = ({ odds }: { odds: MountainOdds }) => {
         How many make it home?
       </h3>
       <p className="mt-2 text-[#f2efe8]/80">
-        Choose how many Warriors enter to see the average results. Prison rolls
-        include Warriors turned away at the gate. If the Forgotten Prison
-        refuses a Warrior, they walk free.
+        Choose how many Warriors enter to see the average results.
       </p>
       <fieldset className="mt-5">
         <legend className="text-sm font-bold uppercase tracking-wide text-[#f2efe8]">
