@@ -57,6 +57,10 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      */
     uint256 private constant PLAY_IN_BREAK = 15 minutes;
     /**
+     * @dev Round intervals between the semifinals and the final, so the finalists arrive well rested.
+     */
+    uint256 private constant FINAL_REST_INTERVALS = 2;
+    /**
      * @notice Delay in seconds after which a season that cannot progress may be aborted by anyone.
      */
     uint256 public constant STALL_TIMEOUT = 7 days;
@@ -146,7 +150,8 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Rules of one season, fixed when the season is created.
-     * @dev Timestamps are Unix seconds and roundInterval applies after full rounds. Sign-up has no fixed end: it closes
+     * @dev Timestamps are Unix seconds and roundInterval applies after full rounds, and
+     *   FINAL_REST_INTERVALS times over before the final. Sign-up has no fixed end: it closes
      *   SIGNUP_GRACE after minEntrants Warriors are entered, and stays open until then. minEntrants is at least
      *   MIN_ENTRANTS. deathBps and prisonBps are indexed by
      *   rounds remaining: 0 is the final, 1 the semifinals, 2 the quarterfinals, 3 the round of 16, and 4
@@ -1040,7 +1045,9 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             return;
         }
         season.round = (round + 1).toUint8();
-        uint256 delay = round == 1 && season.byes != 0 ? PLAY_IN_BREAK : season.config.roundInterval;
+        uint256 delay = season.config.roundInterval;
+        if (round == 1 && season.byes != 0) delay = PLAY_IN_BREAK;
+        else if (round + 1 == season.totalRounds) delay *= FINAL_REST_INTERVALS;
         season.nextRoundAt = (block.timestamp + delay).toUint64();
         emit RoundCompleted(seasonId, round, season.nextRoundAt);
     }

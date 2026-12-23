@@ -41,8 +41,10 @@ When round one includes byes, the first full round becomes eligible 15 minutes
 after the last batch of play-ins resolves. With 33 entrants this means one
 play-in followed by 16 fights. With 48 entrants it means 16 play-ins followed
 by 16 fights. A power-of-two field starts with a full round. Every full round
-uses the configured interval before the next round. The one-hour configuration
-minimum still applies to that interval.
+uses the configured interval before the next round, except the semifinals: the final
+waits twice the interval, so the finalists are well rested. The proposed interval is
+one day, which gives the final two. The one-hour configuration minimum still applies
+to that interval.
 
 Each round requires a separate oracle response. The keeper follows `nextRoundAt`.
 Anyone can advance a move once it is overdue by `MOVE_GRACE` (24 hours).

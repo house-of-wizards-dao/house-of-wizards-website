@@ -75,7 +75,7 @@ export const LORE: Lore = {
     },
     {
       name: "The summit",
-      text: "The last Warrior standing is crowned King of Muscle Mountain. A dwarf carves their likeness in the Hall of Champions. Even the first to fall has a place in the titan’s Chronicle.",
+      text: "The two finalists get twice the usual rest. We like our champions well rested. The last Warrior standing is crowned King of Muscle Mountain. A dwarf carves their likeness in the Hall of Champions. Even the first to fall has a place in the titan’s Chronicle.",
     },
   ],
   ledgesIntro:

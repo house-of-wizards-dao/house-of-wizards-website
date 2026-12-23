@@ -59,6 +59,34 @@ contract RoundsTest is MountainTestBase {
     }
 
     /**
+     * @notice With one-day rounds, the finalists rest for two days and nobody else does.
+     */
+    function test_WhenTheSemifinalsSettle() external {
+        MuscleMountain.SeasonConfig memory rules = _rules(48, _flatOdds(0));
+        rules.roundInterval = 1 days;
+        SmallField.create(mountain, rules);
+        _enterMany(48);
+        _close();
+        _seed(1);
+        assertEq(_season().totalRounds, 6);
+        _playRound(2);
+        assertEq(_season().nextRoundAt, vm.getBlockTimestamp() + 15 minutes);
+        for (uint256 round = 2; round <= 4; round++) {
+            _playRound(round + 1);
+            assertEq(_season().nextRoundAt, vm.getBlockTimestamp() + 1 days);
+        }
+        _playRound(6);
+        assertEq(_season().round, _season().totalRounds);
+        uint256 due = vm.getBlockTimestamp() + 2 days;
+        assertEq(_season().nextRoundAt, due);
+        vm.warp(due - 1);
+        vm.expectRevert(MuscleMountain.TooEarly.selector);
+        mountain.startRound();
+        _playRound(7);
+        assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Finished));
+    }
+
+    /**
      * @notice Verify: revert.
      * @dev Scenario: when a round starts before it is due.
      */

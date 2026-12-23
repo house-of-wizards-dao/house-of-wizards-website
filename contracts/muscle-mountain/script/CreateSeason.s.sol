@@ -17,7 +17,7 @@ interface IPrisonReadiness {
 /**
  * @title Create the Muscle Mountain event
  * @notice Schedules the one-time event on a deployed tournament with the agreed rules: sign-up opens at
- *   SIGNUP_START and closes a day after 32 Warriors enter; rounds are ROUND_INTERVAL apart; losers burn or
+ *   SIGNUP_START and closes a day after 32 Warriors enter; rounds are ROUND_INTERVAL apart, doubled before the final; losers burn or
  *   go to the Forgotten Prison with the proposed odds.
  *   It also makes KEEPER_ADDRESS the keeper, the account that makes every move from then on.
  * @dev Only the owner can create the event. If the signer is the owner the script sends it; otherwise,
@@ -78,12 +78,12 @@ contract CreateSeason is Script {
     }
 
     /**
-     * @notice The event's rules. SIGNUP_START is required; ROUND_INTERVAL defaults to two days.
+     * @notice The event's rules. SIGNUP_START is required; ROUND_INTERVAL defaults to one day.
      * @return rules Season configuration.
      */
     function rulesFromEnv() public view returns (MuscleMountain.SeasonConfig memory rules) {
         rules = proposedRules(
-            uint64(vm.envUint("SIGNUP_START")), uint64(vm.envOr("ROUND_INTERVAL", uint256(2 days)))
+            uint64(vm.envUint("SIGNUP_START")), uint64(vm.envOr("ROUND_INTERVAL", uint256(1 days)))
         );
     }
 
@@ -91,7 +91,7 @@ contract CreateSeason is Script {
      * @notice The agreed rules with the given timing. Odds are by rounds remaining: final, semifinals,
      *   quarterfinals, round of 16, earlier rounds.
      * @param signupStart Unix seconds when sign-up opens.
-     * @param roundInterval Seconds between rounds.
+     * @param roundInterval Seconds between rounds; the final waits twice as long.
      * @return Season configuration.
      */
     function proposedRules(uint64 signupStart, uint64 roundInterval)

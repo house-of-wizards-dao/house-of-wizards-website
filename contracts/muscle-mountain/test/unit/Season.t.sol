@@ -61,7 +61,8 @@ contract SeasonTest is MountainTestBase {
         _close();
         _seed(7);
         _playRound(11);
-        assertEq(uint256(_season().nextRoundAt), block.timestamp + 30 days);
+        // Four Warriors: the next round is the final, which waits twice the interval.
+        assertEq(uint256(_season().nextRoundAt), block.timestamp + 60 days);
         _playToEnd(13);
         assertEq(uint256(_season().status), uint256(MuscleMountain.SeasonStatus.Finished));
     }

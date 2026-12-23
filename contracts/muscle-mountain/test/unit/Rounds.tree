@@ -5,6 +5,8 @@ RoundsTest
 │   └── It should shorten only the first gap.
 ├── When the opening field has no byes
 │   └── It should keep the full interval.
+├── When the semifinals settle
+│   └── It should double the interval before the final only.
 ├── When a round starts before it is due
 │   └── It should revert.
 ├── When matches resolve before randomness arrives
