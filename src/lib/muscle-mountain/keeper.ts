@@ -120,6 +120,27 @@ export const subscriptionProblem = (
     : null;
 };
 
+// Checks in a row that may fail before a timed run stops and reports it.
+export const MAX_FAILED_CHECKS = 10;
+
+export type KeeperRun = {
+  // When a timed run should stop, in milliseconds, or null to run forever.
+  endsAt: number | null;
+  alarmed: boolean;
+  failedChecks: number;
+};
+
+// Whether to check again. GitHub only reports a run once it ends, so a timed run
+// stops early when a person is needed instead of sitting on it for hours.
+export const afterCheck = (
+  { endsAt, alarmed, failedChecks }: KeeperRun,
+  now: number,
+): "continue" | "finish" | "fail" => {
+  if (endsAt === null) return "continue";
+  if (alarmed || failedChecks >= MAX_FAILED_CHECKS) return "fail";
+  return now >= endsAt ? "finish" : "continue";
+};
+
 // True when an oracle request has been outstanding long enough to warn about.
 export const oracleIsSlow = (season: KeeperSeason, now: bigint) =>
   (season.status === "seeding" || season.status === "running") &&

@@ -1,34 +1,48 @@
 name: Muscle Mountain keeper
 
-# Keeps the one-time event moving: every ten minutes it makes whatever move is
-# due on mainnet (closing sign-up, shuffling the bracket, starting a round,
-# settling fights) and exits. See scripts/muscle-mountain-keeper.ts.
+# Keeps the one-time event moving: checks the chain every minute and makes
+# whatever move is due on mainnet (closing sign-up, shuffling the bracket,
+# starting a round, settling fights). See scripts/muscle-mountain-keeper.ts.
 #
-# Off until the repository variable MUSCLE_MOUNTAIN_KEEPER is set to "on".
+# GitHub starts scheduled runs late or not at all when it is busy, so the keeper
+# doesn't wait for them. Each run lasts five hours and then starts the next one,
+# until the event is over. The schedule only restarts a keeper that has stopped.
+#
+# To start it, run this workflow by hand from main. To stop it, set the repository
+# variable MUSCLE_MOUNTAIN_KEEPER to anything but "on" and cancel the current run.
+#
 # Also needs the repository variable MUSCLE_MOUNTAIN_ADDRESS and, in the
 # "muscle-mountain" environment (restricted to main), the secrets
 # MM_KEEPER_RPC_URL and MM_KEEPER_PRIVATE_KEY (a wallet used only for this,
-# holding a little ETH for gas). Scheduled runs only happen from main.
+# holding a little ETH for gas).
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long this run lasts, up to 300 minutes
+        type: number
+        default: 300
 
-permissions:
-  contents: read
-
-# Never let two runs send transactions at once.
-concurrency:
-  group: muscle-mountain-keeper
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
   keep:
-    if: vars.MUSCLE_MOUNTAIN_KEEPER == 'on'
+    if: github.event_name == 'workflow_dispatch' && vars.MUSCLE_MOUNTAIN_KEEPER == 'on'
+    # Never let two keepers send transactions at once.
+    concurrency:
+      group: muscle-mountain-keeper
+      cancel-in-progress: false
     environment: muscle-mountain
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # GitHub stops a job at six hours. This leaves time to finish settling a round.
+    timeout-minutes: 345
+    permissions:
+      contents: read
+    outputs:
+      over: ${{ steps.keeper.outputs.over }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -37,9 +51,41 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Make whatever move is due
-        run: pnpm mountain:keeper --once
+      - name: Make each move as it comes due
+        id: keeper
+        run: pnpm mountain:keeper --for "$MINUTES"
         env:
+          MINUTES: ${{ inputs.minutes }}
           MUSCLE_MOUNTAIN_ADDRESS: ${{ vars.MUSCLE_MOUNTAIN_ADDRESS }}
           MM_KEEPER_RPC_URL: ${{ secrets.MM_KEEPER_RPC_URL }}
           MM_KEEPER_PRIVATE_KEY: ${{ secrets.MM_KEEPER_PRIVATE_KEY }}
+
+  # Starts the next run. Kept apart from the job above so that the job holding the
+  # wallet key can't start workflows, and this one never runs the project's code.
+  continue:
+    needs: keep
+    # Runs after a scheduled start (keep is skipped) or once a keeper run has
+    # ended, even in failure, but not if someone cancelled it.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      vars.MUSCLE_MOUNTAIN_KEEPER == 'on' && needs.keep.outputs.over != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Pause after a failed run
+        if: needs.keep.result != 'success' && needs.keep.result != 'skipped'
+        run: sleep 600
+      - name: Start the next run unless one is already going
+        run: |
+          others=$(gh run list --workflow muscle-mountain-keeper.yml --event workflow_dispatch --limit 20 \
+            --json databaseId,status --jq '[.[] | select(.status != "completed" and .databaseId != ${{ github.run_id }})] | length')
+          if [ "$others" -gt 0 ]; then
+            echo "The keeper is already running."
+          else
+            gh workflow run muscle-mountain-keeper.yml --ref main
+          fi
