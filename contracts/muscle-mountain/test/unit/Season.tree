@@ -1,0 +1,13 @@
+SeasonTest
+├── When a non-owner creates a season
+│   └── It should revert.
+├── When the rules are invalid
+│   └── It should revert.
+├── When the round interval is the longest allowed
+│   └── It should play to a champion.
+├── When the previous season is still active
+│   └── It should revert.
+├── When an earlier season was aborted
+│   └── It should allow rescheduling.
+└── When a season has finished
+    └── It should refuse another season.

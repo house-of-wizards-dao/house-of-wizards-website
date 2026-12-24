@@ -1,0 +1,159 @@
+/* Crop the sky at the edges on phones. Only the crowded ledges scroll. */
+.mountain {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1672/941;
+  min-height: 456px;
+  width: 100%;
+  background: #240f12;
+  isolation: isolate;
+}
+
+.art {
+  position: absolute;
+  height: 100%;
+  aspect-ratio: 1672/941;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: -1;
+}
+
+.summit,
+.ledge {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  --portrait: clamp(42px, 4.35cqw, 50px);
+}
+
+.summit {
+  --portrait: clamp(46px, 5.6cqw, 62px);
+  display: flex;
+  justify-content: center;
+  filter: drop-shadow(0 0 10px #ffbb4180);
+}
+.summit > :last-child {
+  outline: 3px solid #ffd27a;
+}
+.plate {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, 2px);
+  padding: 0 8px;
+  background: #11090ee6;
+  color: #ffd27a;
+  font-size: 11px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding: 6px 0 2px;
+}
+.strip {
+  min-width: max-content;
+  margin-inline: auto;
+  padding-inline: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: clamp(12px, 1.6cqw, 20px);
+}
+
+.match {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 4px;
+  background-color: #12080de6;
+  box-shadow: 0 0 0 4px #12080de6;
+}
+
+.spot,
+.empty {
+  width: var(--portrait);
+  height: var(--portrait);
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #180e14bd;
+}
+.spot > span:first-child {
+  width: 100%;
+  height: 100%;
+}
+.spot {
+  cursor: pointer;
+}
+.empty {
+  color: #fff8;
+  border: 1px dashed #f2efe833;
+}
+.spot:hover,
+.spot:focus-visible {
+  outline: 2px solid white;
+  z-index: 2;
+}
+.picked {
+  z-index: 1;
+  box-shadow:
+    0 0 0 3px #ffd27a,
+    0 0 16px #ff731c;
+}
+.picked::after {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  content: "★";
+  font: bold 13px/16px sans-serif;
+  color: #170b10;
+  background: #ffd27a;
+  width: 16px;
+}
+.active {
+  box-shadow:
+    0 0 0 4px #ff5a3c,
+    0 0 20px 4px #ff5a3c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clash > button:first-child {
+    animation: charge 700ms steps(7);
+  }
+  .clash > button:last-child {
+    animation: charge 700ms steps(7);
+    --lunge: -36%;
+  }
+  .flame {
+    animation: flare 750ms steps(5) both;
+  }
+}
+@keyframes charge {
+  25% {
+    transform: translateY(-4px);
+  }
+  48%,
+  55% {
+    transform: translateX(var(--lunge, 36%));
+    filter: brightness(1.8);
+  }
+  75% {
+    transform: translateY(2px);
+  }
+}
+@keyframes flare {
+  0% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+  52% {
+    transform: scaleY(1.45);
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scale(0.65) translateY(30%);
+  }
+}

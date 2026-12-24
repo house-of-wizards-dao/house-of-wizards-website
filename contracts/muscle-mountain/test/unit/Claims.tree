@@ -1,0 +1,9 @@
+ClaimsTest
+├── When a non-entrant claims
+│   └── It should revert.
+├── When a Warrior still in the bracket is claimed
+│   └── It should revert.
+├── When an eliminated Warrior is claimed twice
+│   └── It should revert on the second claim.
+└── When the champion claims after the final
+    └── It should return the champion.

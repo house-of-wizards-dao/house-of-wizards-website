@@ -1,0 +1,23 @@
+EntryTest
+├── When a holder safe-transfers a Warrior during sign-up
+│   └── It should record the holder as the entrant.
+├── When sign-up is not open
+│   └── It should revert.
+├── When another collection is sent
+│   └── It should revert.
+├── When a wallet enters several Warriors
+│   └── It should accept each one.
+├── When the field grows past a thousand Warriors
+│   └── It should keep accepting entries.
+├── When an entrant withdraws before the field reaches the minimum
+│   └── It should return the Warrior and allow re-entry.
+├── When the field reaches the minimum
+│   └── It should close sign-up a day later and keep taking entries until then.
+├── When an entrant withdraws after the field reaches the minimum
+│   └── It should revert.
+├── When entrants are read in pages
+│   └── It should return them in index order.
+├── When someone else withdraws an entrant's Warrior
+│   └── It should revert.
+└── When a Warrior arrives by plain transfer
+    └── It should be rescuable by the owner only while not entered.

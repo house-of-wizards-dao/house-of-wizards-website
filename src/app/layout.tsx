@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { siteConfig } from "@/config/site";
 import "@/styles/globals.css";
 
+import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
@@ -36,7 +37,7 @@ export default function RootLayout({
           "min-h-screen bg-background text-foreground font-ocra antialiased",
         )}
       >
-        <Providers>{children}</Providers>
+        <Providers showMountain={muscleMountainEnabled()}>{children}</Providers>
       </body>
     </html>
   );

@@ -1,0 +1,286 @@
+/*
+ * Fight Night stage motion. Moves are in whole 4px steps with steps() timing
+ * so the stage keeps the pixel look; nothing blurs or eases smoothly.
+ * Each animated element is re-keyed per beat, so its animation replays.
+ */
+
+.enterLeft {
+  animation: enter-left 0.6s steps(6) both;
+}
+
+.enterRight {
+  animation: enter-right 0.6s steps(6) both;
+}
+
+.lungeRight {
+  animation: lunge-right 0.7s steps(7) both;
+}
+
+.lungeLeft {
+  animation: lunge-left 0.7s steps(7) both;
+}
+
+.shake {
+  animation: shake 0.5s steps(5) 0.25s both;
+}
+
+.knocked {
+  animation: knocked 0.6s steps(4) 0.3s both;
+}
+
+.ascend {
+  animation: ascend 1s steps(5) both;
+}
+
+.ascended {
+  transform: translateY(-20px);
+  animation: hover 1.2s steps(2) infinite;
+}
+
+.beam {
+  animation: beam 0.8s steps(4) both;
+}
+
+.spark {
+  position: absolute;
+  bottom: 10%;
+  width: 6px;
+  height: 6px;
+  background: #fff3c4;
+  box-shadow: 0 0 0 2px #ffd27a;
+  animation: spark 1.4s steps(10) infinite;
+  animation-delay: var(--delay, 0s);
+  opacity: 0;
+}
+
+.impact {
+  animation: impact 0.45s steps(3) 0.2s both;
+}
+
+.sweep {
+  animation: sweep 0.45s steps(12) infinite alternate;
+}
+
+.landed {
+  animation: blink 0.3s steps(1) 4;
+}
+
+.barsDrop {
+  animation: bars-drop 0.5s steps(5) both;
+}
+
+.walkOff {
+  animation: walk-off 1.2s steps(8) 0.4s both;
+}
+
+.burn {
+  animation: burn 1s steps(4) both;
+}
+
+@keyframes enter-left {
+  from {
+    transform: translateX(-64px);
+    opacity: 0;
+  }
+}
+
+@keyframes enter-right {
+  from {
+    transform: translateX(64px);
+    opacity: 0;
+  }
+}
+
+@keyframes lunge-right {
+  40%,
+  55% {
+    transform: translateX(48px);
+  }
+}
+
+@keyframes lunge-left {
+  40%,
+  55% {
+    transform: translateX(-48px);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes knocked {
+  to {
+    transform: translateY(12px) rotate(-12deg);
+    filter: grayscale(0.6);
+  }
+}
+
+@keyframes ascend {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes hover {
+  50% {
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes beam {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes spark {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-140px);
+    opacity: 0;
+  }
+}
+
+@keyframes impact {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+@keyframes sweep {
+  from {
+    left: 0%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes bars-drop {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes walk-off {
+  to {
+    transform: translateX(var(--exit, 96px));
+    opacity: 0;
+  }
+}
+
+@keyframes burn {
+  to {
+    filter: grayscale(1) brightness(0.45);
+  }
+}
+
+@keyframes strike {
+  35% {
+    transform: translateY(-16px) rotate(12deg);
+  }
+  60% {
+    transform: rotate(-12deg);
+    filter: brightness(1.5);
+  }
+}
+@keyframes guard {
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 6px #ffd27a;
+  }
+}
+@keyframes flex {
+  50% {
+    transform: translateY(-12px);
+    filter: drop-shadow(0 8px #ff5a3c);
+  }
+}
+.strike {
+  animation: strike 1s steps(6);
+}
+.guard {
+  animation: guard 1s steps(6);
+}
+.flex {
+  animation: flex 0.8s steps(4) 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .strike,
+  .guard,
+  .flex,
+  .enterLeft,
+  .enterRight,
+  .lungeRight,
+  .lungeLeft,
+  .shake,
+  .knocked,
+  .ascend,
+  .ascended,
+  .beam,
+  .impact,
+  .landed,
+  .barsDrop,
+  .walkOff,
+  .burn {
+    animation: none;
+  }
+  .sweep {
+    animation: none;
+    left: 50%;
+  }
+  .ascend {
+    transform: translateY(-20px);
+  }
+  .spark {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coronation {
+    animation: crown-rise 0.8s steps(8) both;
+  }
+  .coronation svg {
+    animation: crown-rise 0.6s steps(6) 0.6s both;
+  }
+}
+
+@keyframes crown-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

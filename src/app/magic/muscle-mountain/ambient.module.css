@@ -1,0 +1,106 @@
+/*
+ * Ambient motion for the mountain: things that move while nobody is
+ * fighting. Everything here is decoration and stops for reduced motion.
+ */
+
+/* Waiting Warriors do reps on their ledge: a two-step hop. */
+.idleRep {
+  animation: rep 1.6s steps(1) infinite;
+}
+
+@keyframes rep {
+  0%,
+  70% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-4px);
+  }
+  90% {
+    transform: translateY(-2px);
+  }
+}
+
+/* Embers drift up from the lava and fade. */
+.ember {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #ff8a3c;
+  box-shadow: 0 0 0 1px #b3202a;
+  animation: rise var(--rise, 7s) steps(28) infinite;
+  animation-delay: var(--delay, 0s);
+  opacity: 0;
+}
+
+@keyframes rise {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift, 12px), -40vh);
+    opacity: 0;
+  }
+}
+
+/* Now and then the sky lights up behind the mountain. */
+.lightning {
+  animation: flash 11s steps(1) infinite;
+  opacity: 0;
+}
+
+@keyframes flash {
+  0%,
+  91%,
+  93%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+  92%,
+  94% {
+    opacity: 0.22;
+  }
+}
+
+/* The lava in the cracks swells and settles. */
+.lava {
+  animation: glow 5s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.05;
+  }
+  to {
+    opacity: 0.22;
+  }
+}
+
+/* The titan breathes. Slowly. He has time. */
+.breathe {
+  animation: breathe 7s ease-in-out infinite alternate;
+  transform-origin: 50% 90%;
+}
+
+@keyframes breathe {
+  to {
+    transform: scale(1.015);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idleRep,
+  .lava,
+  .breathe {
+    animation: none;
+  }
+  .ember,
+  .lightning {
+    display: none;
+  }
+}

@@ -754,6 +754,116 @@
       328
     ]
   },
+  "/img/muscle-mountain/climb/base-camp.jpg": {
+    "hash": "3f9748aa1d067ece2a0d",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1600
+    ]
+  },
+  "/img/muscle-mountain/climb/the-ascent.jpg": {
+    "hash": "8b132066d44a83919153",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1600
+    ]
+  },
+  "/img/muscle-mountain/climb/the-draw.jpg": {
+    "hash": "9501a035a7009620173a",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1600
+    ]
+  },
+  "/img/muscle-mountain/climb/the-summit.jpg": {
+    "hash": "0fac0e9ccc9fb5ad7271",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1600
+    ]
+  },
+  "/img/muscle-mountain/hero.png": {
+    "hash": "014db798e259ea9e51da",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1920,
+      2048,
+      2720
+    ]
+  },
+  "/img/muscle-mountain/ledges.png": {
+    "hash": "ccb9ddfb75f201c0f97d",
+    "widths": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      256,
+      384,
+      640,
+      750,
+      828,
+      1080,
+      1200,
+      1672
+    ]
+  },
   "/img/talent/Artis Rock.png": {
     "hash": "0ef9528d922cf7033d88",
     "widths": [

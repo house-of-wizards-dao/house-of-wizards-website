@@ -1,0 +1,5 @@
+ConstructorTest
+├── When the configuration is valid
+│   └── It should store the collection, prison and VRF settings.
+└── When the configuration is invalid
+    └── It should revert.
