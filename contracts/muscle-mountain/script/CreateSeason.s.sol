@@ -4,7 +4,9 @@
 pragma solidity 0.8.30;
 
 import {Script, console2} from "forge-std/Script.sol";
+import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {MuscleMountain} from "../src/MuscleMountain.sol";
+import {Mainnet} from "./Mainnet.sol";
 
 /**
  * @notice Read the auction configuration immediately before scheduling.
@@ -23,30 +25,43 @@ interface IPrisonReadiness {
  * @dev Only the owner can create the event. If the signer is the owner the script sends it; otherwise,
  *   as when the owner is a Safe, it prints the transaction to propose there instead.
  *   forge script script/CreateSeason.s.sol --rpc-url mainnet
- *   forge script script/CreateSeason.s.sol --rpc-url mainnet --broadcast --ledger --sender <owner>
+ *   forge script script/CreateSeason.s.sol --rpc-url mainnet --broadcast --browser --sender <owner>
  */
 contract CreateSeason is Script {
+    using SafeCast for uint256;
+
     /**
      * @notice The minimum field, at which entries become final and the day-long sign-up countdown starts.
      */
     uint16 internal constant MIN_ENTRANTS = 32;
 
     /**
+     * @notice Furthest ahead sign-up may be scheduled, which catches a start given in milliseconds.
+     */
+    uint256 internal constant MAX_LEAD = 30 days;
+
+    /**
      * @notice Read the rules from the environment and create the event, or print it for a Safe.
      */
     function run() external {
         MuscleMountain mountain = MuscleMountain(vm.envAddress("MUSCLE_MOUNTAIN_ADDRESS"));
+        checkTournament(mountain, vm.envAddress("MOUNTAIN_OWNER"), vm.envUint("VRF_SUBSCRIPTION_ID"));
         checkPrison(mountain);
+        Mainnet.checkSubscriptionReady(
+            address(mountain.coordinator()), mountain.subscriptionId(), address(mountain)
+        );
         MuscleMountain.SeasonConfig memory rules = rulesFromEnv();
         address owner = mountain.owner();
         address newKeeper = vm.envAddress("KEEPER_ADDRESS");
         require(newKeeper != address(0), "KEEPER_ADDRESS is not set");
+        require(newKeeper.balance != 0, "KEEPER_ADDRESS has no ETH for gas");
         bool keeperSet = mountain.keeper() == newKeeper;
         bytes memory call = abi.encodeCall(MuscleMountain.createSeason, (rules));
         bytes memory keeperCall = abi.encodeCall(MuscleMountain.setKeeper, (newKeeper));
         console2.log("Tournament:", address(mountain));
         console2.log("Owner:", owner);
         console2.log("Sign-up opens at (Unix seconds):", uint256(rules.signupStart));
+        console2.log("  which is in (minutes):", (rules.signupStart - block.timestamp) / 1 minutes);
         console2.log("Round interval (seconds):", uint256(rules.roundInterval));
         // Mirrors FINAL_REST_INTERVALS in MuscleMountain.sol.
         console2.log("Wait before the final (seconds):", uint256(rules.roundInterval) * 2);
@@ -70,6 +85,25 @@ contract CreateSeason is Script {
     }
 
     /**
+     * @notice Refuse to schedule on anything but the intended tournament on Ethereum mainnet.
+     * @param mountain Tournament from MUSCLE_MOUNTAIN_ADDRESS.
+     * @param owner Expected owner.
+     * @param subscriptionId Expected VRF subscription.
+     */
+    function checkTournament(MuscleMountain mountain, address owner, uint256 subscriptionId) public view {
+        require(block.chainid == Mainnet.CHAIN_ID, "Not Ethereum mainnet");
+        require(address(mountain).code.length != 0, "MUSCLE_MOUNTAIN_ADDRESS is not a contract");
+        require(mountain.owner() == owner, "The tournament is not owned by MOUNTAIN_OWNER");
+        require(
+            address(mountain.warriors()) == Mainnet.WARRIORS && mountain.prison() == Mainnet.PRISON
+                && address(mountain.coordinator()) == Mainnet.VRF_COORDINATOR
+                && mountain.keyHash() == Mainnet.VRF_KEY_HASH && mountain.subscriptionId() == subscriptionId
+                && mountain.nativePayment(),
+            "The tournament was deployed with other settings"
+        );
+    }
+
+    /**
      * @notice Refuse scheduling when the connected auction is closed or takes another collection.
      * @param mountain Tournament whose immutable prison will receive losers.
      */
@@ -80,13 +114,15 @@ contract CreateSeason is Script {
     }
 
     /**
-     * @notice The event's rules. SIGNUP_START is required; ROUND_INTERVAL defaults to one day.
+     * @notice The event's rules. SIGNUP_START is required, from now to 30 days ahead; ROUND_INTERVAL defaults
+     *   to one day. Numbers too large for the contract are refused rather than cut short.
      * @return rules Season configuration.
      */
     function rulesFromEnv() public view returns (MuscleMountain.SeasonConfig memory rules) {
-        rules = proposedRules(
-            uint64(vm.envUint("SIGNUP_START")), uint64(vm.envOr("ROUND_INTERVAL", uint256(1 days)))
-        );
+        uint256 start = vm.envUint("SIGNUP_START");
+        require(start >= block.timestamp, "SIGNUP_START is in the past");
+        require(start <= block.timestamp + MAX_LEAD, "SIGNUP_START is over 30 days away; use Unix seconds");
+        rules = proposedRules(start.toUint64(), vm.envOr("ROUND_INTERVAL", uint256(1 days)).toUint64());
     }
 
     /**

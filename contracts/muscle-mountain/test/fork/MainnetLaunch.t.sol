@@ -22,6 +22,19 @@ interface IForgottenPrison {
 }
 
 /**
+ * @notice Runs a script as its caller. Its code is placed at the owner's address, since Foundry cannot
+ *   impersonate an account and broadcast at the same time.
+ */
+contract ScriptRunner {
+    /**
+     * @notice Call a script's run function and hand back whatever it did.
+     */
+    function start(address script) external returns (bool ok, bytes memory data) {
+        return script.call(abi.encodeWithSignature("run()"));
+    }
+}
+
+/**
  * @title Mainnet Launch Test
  * @notice Run the deploy and create-season scripts against the real Warriors, Chainlink coordinator and
  *   Forgotten Prison, and hand real losers to the real prison.
@@ -87,6 +100,88 @@ contract MainnetLaunchTest is Test {
         settings.warriors = PRISON;
         vm.expectRevert(bytes("WARRIOR_COLLECTION is not the Forgotten Runes Warriors"));
         deployer.check(settings);
+    }
+
+    /**
+     * @notice Run both scripts whole, as on launch day, and meet every refusal along the way.
+     */
+    function testFork_ScriptsRunFromDeployToSchedule() external {
+        vm.createSelectFork(vm.envString("MAINNET_RPC_URL"), FORK_BLOCK);
+        IVRFCoordinatorV2Plus coordinator = IVRFCoordinatorV2Plus(COORDINATOR);
+        // The account scripts broadcast from by default.
+        address owner = DEFAULT_SENDER;
+        address keeper = makeAddr("keeper");
+        vm.deal(owner, 1 ether);
+        vm.etch(owner, address(new ScriptRunner()).code);
+        vm.prank(owner);
+        uint256 subId = coordinator.createSubscription();
+        vm.setEnv("MOUNTAIN_OWNER", vm.toString(owner));
+        vm.setEnv("WARRIOR_COLLECTION", vm.toString(WARRIORS));
+        vm.setEnv("PRISON_AUCTION", vm.toString(PRISON));
+        vm.setEnv("VRF_COORDINATOR", vm.toString(COORDINATOR));
+        vm.setEnv("VRF_KEY_HASH", vm.toString(KEY_HASH));
+        vm.setEnv("KEEPER_ADDRESS", vm.toString(keeper));
+        vm.setEnv("SIGNUP_START", vm.toString(block.timestamp + 1 hours));
+
+        DeployMuscleMountain deployer = new DeployMuscleMountain();
+        vm.setEnv("VRF_SUBSCRIPTION_ID", vm.toString(subId + 1));
+        _refused(address(deployer), owner, "VRF subscription does not exist");
+        vm.setEnv("VRF_SUBSCRIPTION_ID", vm.toString(subId));
+        vm.setEnv("MOUNTAIN_OWNER", vm.toString(address(this)));
+        _refused(address(deployer), owner, "VRF subscription belongs to another wallet");
+        vm.setEnv("MOUNTAIN_OWNER", vm.toString(owner));
+        vm.setEnv("VRF_KEY_HASH", vm.toString(bytes32(uint256(1))));
+        _refused(address(deployer), owner, "VRF_KEY_HASH is not the 200 gwei lane");
+        vm.setEnv("VRF_KEY_HASH", vm.toString(KEY_HASH));
+        (bool ok, bytes memory data) = ScriptRunner(owner).start(address(deployer));
+        assertTrue(ok);
+        MuscleMountain mountain = MuscleMountain(abi.decode(data, (address)));
+        assertEq(mountain.owner(), owner);
+
+        CreateSeason scheduler = new CreateSeason();
+        vm.setEnv("MUSCLE_MOUNTAIN_ADDRESS", vm.toString(keeper));
+        _refused(address(scheduler), owner, "MUSCLE_MOUNTAIN_ADDRESS is not a contract");
+        vm.setEnv("MUSCLE_MOUNTAIN_ADDRESS", vm.toString(address(mountain)));
+        vm.chainId(11155111);
+        _refused(address(scheduler), owner, "Not Ethereum mainnet");
+        vm.chainId(1);
+        vm.setEnv("VRF_SUBSCRIPTION_ID", "1");
+        _refused(address(scheduler), owner, "The tournament was deployed with other settings");
+        vm.setEnv("VRF_SUBSCRIPTION_ID", vm.toString(subId));
+        _refused(address(scheduler), owner, "Add the tournament as a consumer of the VRF subscription");
+        vm.startPrank(owner);
+        coordinator.addConsumer(subId, address(mountain));
+        coordinator.fundSubscriptionWithNative{value: 0.09 ether}(subId);
+        vm.stopPrank();
+        _refused(address(scheduler), owner, "Fund the VRF subscription with at least 0.1 ETH");
+        vm.prank(owner);
+        coordinator.fundSubscriptionWithNative{value: 0.06 ether}(subId);
+        _refused(address(scheduler), owner, "KEEPER_ADDRESS has no ETH for gas");
+        vm.deal(keeper, 0.02 ether);
+        vm.setEnv("SIGNUP_START", vm.toString(block.timestamp - 1));
+        _refused(address(scheduler), owner, "SIGNUP_START is in the past");
+        vm.setEnv("SIGNUP_START", vm.toString((block.timestamp + 1 hours) * 1000));
+        _refused(address(scheduler), owner, "SIGNUP_START is over 30 days away; use Unix seconds");
+        assertEq(mountain.currentSeason(), 0);
+
+        uint256 start = block.timestamp + 1 hours;
+        vm.setEnv("SIGNUP_START", vm.toString(start));
+        (ok,) = ScriptRunner(owner).start(address(scheduler));
+        assertTrue(ok);
+        assertEq(mountain.keeper(), keeper);
+        MuscleMountain.Season memory season = mountain.getSeason(1);
+        assertEq(season.config.signupStart, start);
+        assertEq(season.config.roundInterval, 1 days);
+        assertEq(season.config.minEntrants, 32);
+    }
+
+    /**
+     * @dev Run a whole script and expect it to stop with this message.
+     */
+    function _refused(address script, address sender, string memory reason) private {
+        (bool ok, bytes memory data) = ScriptRunner(sender).start(script);
+        assertFalse(ok, reason);
+        assertEq(data, abi.encodeWithSignature("Error(string)", reason));
     }
 
     /**

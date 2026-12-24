@@ -105,27 +105,33 @@ Warriors field (16,000) means more batches, not bigger ones.
 
 ## Deploying
 
-Copy `.env.example` to `.env` and fill it in. Both scripts refuse to run
-against anything but Ethereum mainnet's contracts; dry-run each one first by
-leaving out `--broadcast`.
+Copy `.env.example` to `.env` and fill it in. Both scripts refuse to run unless
+the chain, the contracts and the VRF settings match `script/Mainnet.sol`; dry-run
+each one first by leaving out `--broadcast`. Deploy from a clean checkout: the
+script uses whatever source is in the folder.
 
-1. Create a Chainlink VRF V2.5 subscription, fund it with ETH, and set
-   `VRF_SUBSCRIPTION_ID`.
-2. Deploy, signing with the deployer's Ledger:
+The commands below sign in a browser wallet such as Rabby. With a Ledger, use
+`--ledger` in place of `--browser`.
+
+1. Create a Chainlink VRF V2.5 subscription from the owner's wallet and set
+   `VRF_SUBSCRIPTION_ID`. The contract can never change it.
+2. Deploy:
 
    ```shell
-   forge script script/DeployMuscleMountain.s.sol --rpc-url mainnet --broadcast --ledger --sender <deployer>
+   forge script script/DeployMuscleMountain.s.sol --rpc-url mainnet --broadcast --browser --sender <deployer>
    ```
 
-3. Add the printed address as a consumer of the VRF subscription, and verify
-   the source on Etherscan.
-4. Set `MUSCLE_MOUNTAIN_ADDRESS`, `SIGNUP_START` and `KEEPER_ADDRESS`, then
-   create the event; the script also makes that wallet the keeper. If
+3. Add the printed address as a consumer of the VRF subscription, fund the
+   subscription with ETH, and verify the source on Etherscan. Chainlink answers only
+   while the balance is above about 0.1 ETH, so keep it well over that to the final.
+4. Set `MUSCLE_MOUNTAIN_ADDRESS`, `SIGNUP_START` (check it with
+   `date -u -d @<seconds>`) and `KEEPER_ADDRESS`, then create the event; the script
+   also makes that wallet the keeper. It refuses if the subscription is not ready. If
    the owner is a Safe, run it without `--broadcast` and propose the printed
    transaction from the Safe:
 
    ```shell
-   forge script script/CreateSeason.s.sol --rpc-url mainnet --broadcast --ledger --sender <owner>
+   forge script script/CreateSeason.s.sol --rpc-url mainnet --broadcast --browser --sender <owner>
    ```
 
 5. Set the address in `src/config/muscle-mountain.ts` for the site and in the
