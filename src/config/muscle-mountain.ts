@@ -9,6 +9,6 @@ type MuscleMountainConfig = {
 
 // Launch switches. Changing one takes effect when the commit reaches main.
 export const muscleMountainConfig: MuscleMountainConfig = {
-  enabled: false,
-  address: null,
+  enabled: true,
+  address: "0x6E51abBD2489ED78aEeC250449561DeF99789db6",
 };
