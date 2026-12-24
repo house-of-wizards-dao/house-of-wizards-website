@@ -5,10 +5,12 @@
 //
 //   pnpm mountain:keeper            # keep running, checking every minute
 //   pnpm mountain:keeper --once     # do whatever is due now, then exit
+//   pnpm mountain:keeper --for 300  # keep running for 300 minutes, then exit
 //
 // Mainnet needs MUSCLE_MOUNTAIN_ADDRESS, MM_KEEPER_RPC_URL and
 // MM_KEEPER_PRIVATE_KEY (a dedicated wallet holding only a little ETH for
 // gas). With MM_KEEPER_LOCAL=1 it drives the local demo chain instead.
+import { appendFileSync } from "node:fs";
 import {
   BaseError,
   createPublicClient,
@@ -25,6 +27,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { foundry, mainnet } from "viem/chains";
 import { muscleMountainAbi } from "../src/lib/muscle-mountain/abi";
 import {
+  afterCheck,
   nextKeeperStep,
   oracleIsSlow,
   SEASON_STATUS,
@@ -38,6 +41,14 @@ import {
 } from "../src/lib/muscle-mountain/local";
 
 const ONCE = process.argv.includes("--once");
+const readRunMinutes = () => {
+  const at = process.argv.indexOf("--for");
+  if (at === -1) return null;
+  const minutes = Number(process.argv[at + 1]);
+  if (!(minutes > 0)) throw new Error("--for needs a number of minutes.");
+  return minutes;
+};
+const RUN_MINUTES = readRunMinutes();
 const LOCAL = process.env.MM_KEEPER_LOCAL === "1";
 const POLL_MS = Number(process.env.MM_KEEPER_POLL_MS ?? 60_000);
 // Fights settled per transaction. Each loss can burn or jail a Warrior, so
@@ -51,11 +62,18 @@ const MAX_TX_PER_CHECK = 60;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (message: string) =>
   console.log(`${new Date().toISOString()} ${message}`);
-// Something a person must fix. A scheduled run fails, so GitHub reports it,
+// Something a person must fix. A run on GitHub fails, so GitHub reports it,
 // but only after making every move that is due.
+let alarmed = false;
 const alarm = (message: string) => {
   console.error(`::error::${message}`);
+  alarmed = true;
   if (ONCE) process.exitCode = 1;
+};
+// Tells the GitHub workflow not to start another run.
+const reportOver = () => {
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, "over=true\n");
 };
 
 type Setup = {
@@ -280,10 +298,14 @@ const main = async () => {
     return POLL_MS;
   };
 
+  const endsAt =
+    RUN_MINUTES === null ? null : Date.now() + RUN_MINUTES * 60_000;
+  let failedChecks = 0;
   for (;;) {
     let next: number | "done";
     try {
       next = await check();
+      failedChecks = 0;
     } catch (error) {
       // A failed call is left for the next check: every step is re-read from
       // the chain, so retrying never doubles anything up.
@@ -291,10 +313,22 @@ const main = async () => {
         `Check failed: ${error instanceof BaseError ? error.shortMessage : String(error)}`,
       );
       if (ONCE) process.exit(1);
+      failedChecks++;
       next = POLL_MS;
     }
-    if (ONCE || next === "done") return;
-    await sleep(next);
+    if (next === "done") return reportOver();
+    if (ONCE) return;
+    switch (afterCheck({ endsAt, alarmed, failedChecks }, Date.now())) {
+      case "fail":
+        log("Stopping early so GitHub reports the problem above.");
+        process.exitCode = 1;
+        return;
+      case "finish":
+        log(`Finished after ${RUN_MINUTES} minutes.`);
+        return;
+      case "continue":
+        await sleep(next);
+    }
   }
 };
 

@@ -136,6 +136,9 @@ The commands below sign in a browser wallet such as Rabby. With a Ledger, use
 
 5. Set the address in `src/config/muscle-mountain.ts` for the site and in the
    repository variable `MUSCLE_MOUNTAIN_ADDRESS` for the keeper.
+6. Set the repository variable `MUSCLE_MOUNTAIN_KEEPER` to `on` and run the
+   "Muscle Mountain keeper" workflow once from `main`. Each run lasts five hours and
+   starts the next, until the event ends. If no run is in progress, start it again by hand.
 
 `test/fork/MainnetLaunch.t.sol` runs both scripts against the real Warriors,
 Chainlink coordinator and Forgotten Prison, and hands real losers to the prison.

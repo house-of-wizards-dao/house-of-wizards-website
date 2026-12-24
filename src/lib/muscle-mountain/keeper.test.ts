@@ -1,4 +1,6 @@
 import {
+  afterCheck,
+  MAX_FAILED_CHECKS,
   MIN_SUBSCRIPTION_WEI,
   nextKeeperStep,
   oracleIsSlow,
@@ -136,5 +138,33 @@ describe("oracleIsSlow", () => {
     expect(oracleIsSlow({ ...waiting, randomnessReady: true }, 9999n)).toBe(
       false,
     );
+  });
+});
+
+describe("afterCheck", () => {
+  const run = { endsAt: 1000, alarmed: false, failedChecks: 0 };
+
+  it("keeps checking until the time is up", () => {
+    expect(afterCheck(run, 999)).toBe("continue");
+    expect(afterCheck(run, 1000)).toBe("finish");
+  });
+
+  it("fails at once when a person is needed", () => {
+    expect(afterCheck({ ...run, alarmed: true }, 0)).toBe("fail");
+    expect(afterCheck({ ...run, alarmed: true }, 1000)).toBe("fail");
+  });
+
+  it("rides out a short outage but reports a long one", () => {
+    const failing = { ...run, failedChecks: MAX_FAILED_CHECKS };
+    expect(
+      afterCheck({ ...failing, failedChecks: MAX_FAILED_CHECKS - 1 }, 0),
+    ).toBe("continue");
+    expect(afterCheck(failing, 0)).toBe("fail");
+  });
+
+  it("never stops a run with no time limit", () => {
+    expect(
+      afterCheck({ endsAt: null, alarmed: true, failedChecks: 99 }, 1e15),
+    ).toBe("continue");
   });
 });
