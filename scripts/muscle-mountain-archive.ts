@@ -2,6 +2,7 @@
 // Use --portraits-only during sign-up and repeat after the draw.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
+import { muscleMountainConfig } from "../src/config/muscle-mountain";
 import { getLocalCharacterImageUrl } from "../src/lib/character-image";
 import {
   archiveEvent,
@@ -51,9 +52,9 @@ const main = async () => {
     (mode && mode !== "--portraits-only")
   )
     throw new Error("Usage: pnpm mountain:archive SEASON [--portraits-only]");
-  if (!process.env.MUSCLE_MOUNTAIN_ADDRESS || !process.env.NEXT_PUBLIC_RPC_URL)
+  if (!muscleMountainConfig.address || !process.env.NEXT_PUBLIC_RPC_URL)
     throw new Error(
-      "Set MUSCLE_MOUNTAIN_ADDRESS and NEXT_PUBLIC_RPC_URL in .env.local",
+      "Set the address in src/config/muscle-mountain.ts and NEXT_PUBLIC_RPC_URL in .env.local",
     );
   const event = await readLiveSnapshot(season, "finalized");
   if (

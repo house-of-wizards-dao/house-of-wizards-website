@@ -113,7 +113,8 @@ leaving out `--broadcast`.
    forge script script/CreateSeason.s.sol --rpc-url mainnet --broadcast --ledger --sender <owner>
    ```
 
-5. Point the site and the keeper at the address (`MUSCLE_MOUNTAIN_ADDRESS`).
+5. Set the address in `src/config/muscle-mountain.ts` for the site and in the
+   repository variable `MUSCLE_MOUNTAIN_ADDRESS` for the keeper.
 
 `test/fork/MainnetLaunch.t.sol` runs both scripts against the real Warriors,
 Chainlink coordinator and Forgotten Prison, and hands real losers to the prison.

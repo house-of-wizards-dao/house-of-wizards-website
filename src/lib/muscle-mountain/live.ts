@@ -8,6 +8,7 @@ import {
   type Address,
 } from "viem";
 import { foundry, mainnet } from "viem/chains";
+import { muscleMountainConfig } from "@/config/muscle-mountain";
 import { warriorsWithTraitsMap } from "@/data/warriorsWithTraitsMap";
 import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { muscleMountainAbi } from "./abi";
@@ -50,7 +51,7 @@ export const findTarget = async (): Promise<Target | null> => {
       return null;
     }
   }
-  const address = process.env.MUSCLE_MOUNTAIN_ADDRESS;
+  const { address } = muscleMountainConfig;
   return address && isAddress(address)
     ? { address: getAddress(address), source: "mainnet" }
     : null;
