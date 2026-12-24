@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -285,6 +286,145 @@ it("warns in the entry review when the entry can’t be undone", () => {
     "locks in everyone already entered",
   );
   expect(review({ signupEnd: 100 })).toContain("this entry is final");
+});
+
+describe("entering for someone else", () => {
+  const OWNER = "0x1234000000000000000000000000000000005678";
+  const base = { tokenId: "42", name: "Sir Lift-a-lot", imageUrl: "" };
+  const open = { ...signup, signupEnd: 0, minEntrants: 32 };
+
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute("open");
+    };
+  });
+
+  const confirm = (name: string) => {
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(within(dialog).getByRole("button", { name }));
+  };
+
+  it("sends a delegate through enterFor and says who can claim", () => {
+    const run = withActions(open, {
+      holdings: [
+        { ...base, entry: { kind: "delegate", holder: OWNER, approved: true } },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enter for owner" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      `Entering for ${OWNER}. Only that owner can withdraw or claim`,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(
+      "return here with this wallet",
+    );
+    confirm("Confirm entry in wallet");
+    expect(run).toHaveBeenCalledWith(
+      { kind: "enterFor", tokenId: "42", holder: OWNER, seasonId: 1 },
+      expect.any(Function),
+    );
+    expect(screen.queryByText(/is entered for/)).toBeNull();
+    act(() => run.mock.calls[0][1]());
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Sir Lift-a-lot is entered for 0x1234…5678.",
+    );
+  });
+
+  it("sends an approved operator through a direct transfer from the owner", () => {
+    const run = withActions(open, {
+      holdings: [{ ...base, entry: { kind: "operator", holder: OWNER } }],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enter for owner" }));
+    confirm("Confirm entry in wallet");
+    expect(run).toHaveBeenCalledWith(
+      { kind: "enter", tokenId: "42", holder: OWNER },
+      expect.any(Function),
+    );
+  });
+
+  it("offers no entry until the owner approves the tournament", () => {
+    withActions(open, {
+      holdings: [
+        {
+          ...base,
+          entry: { kind: "delegate", holder: OWNER, approved: false },
+        },
+      ],
+    });
+    expect(screen.queryByRole("button", { name: /^Enter/ })).toBeNull();
+    expect(screen.getByText(/owner must approve/)).toBeInTheDocument();
+  });
+
+  it("never tells a delegate or approver that a sealed entry can be withdrawn", () => {
+    const review = (
+      overrides: Partial<LiveEvent>,
+      entry: NonNullable<NonNullable<Actions["holdings"]>[number]["entry"]>,
+      button: string,
+    ) => {
+      withActions(
+        { ...open, ...overrides },
+        { holdings: [{ ...base, entry }] },
+      );
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      const text = screen.getByRole("dialog").textContent;
+      cleanup();
+      return text;
+    };
+    const delegate = {
+      kind: "delegate",
+      holder: OWNER,
+      approved: true,
+    } as const;
+    const holder = { kind: "holder", approval: "none" } as const;
+    expect(review({}, delegate, "Enter for owner")).toContain(
+      "The owner can withdraw only until 32 Warriors have entered",
+    );
+    expect(
+      review({ minEntrants: entrants.length + 1 }, delegate, "Enter for owner"),
+    ).toContain("This entry is final for the owner");
+    const sealed = review({ signupEnd: 100 }, delegate, "Enter for owner");
+    expect(sealed).toContain("this entry is final: the owner can’t withdraw");
+    expect(sealed).not.toContain("can withdraw only until");
+    const approving = "Review approval for this Warrior";
+    expect(review({}, holder, approving)).toContain(
+      "You can withdraw only until 32 Warriors have entered",
+    );
+    expect(review({ signupEnd: 100 }, holder, approving)).toContain(
+      "any entry is final: you can’t withdraw",
+    );
+  });
+
+  it("approves and revokes one Warrior at a time", () => {
+    const run = withActions(open, {
+      holdings: [
+        { ...base, entry: { kind: "holder", approval: "none" } },
+        {
+          ...base,
+          tokenId: "43",
+          entry: { kind: "holder", approval: "token" },
+        },
+      ],
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review approval for this Warrior" }),
+    );
+    expect(run).not.toHaveBeenCalled();
+    confirm("Approve this Warrior in wallet");
+    expect(run).toHaveBeenLastCalledWith({
+      kind: "approveEntry",
+      tokenId: "42",
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Revoke tournament approval" }),
+    );
+    expect(run).toHaveBeenLastCalledWith({
+      kind: "revokeEntry",
+      tokenId: "43",
+    });
+  });
 });
 
 it("hides entry and pulling out once the gate has closed", () => {

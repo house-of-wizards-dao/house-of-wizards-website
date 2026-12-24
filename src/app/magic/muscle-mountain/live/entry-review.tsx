@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { expectedFates, openingDraw } from "@/lib/muscle-mountain/bracket";
 import { dateLabel } from "@/lib/muscle-mountain/gate";
 import type { LiveEvent } from "@/lib/muscle-mountain/live-types";
-import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
+import type { WalletWarrior } from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
 import { Portrait, percent } from "../bracket-parts";
 import { pixel } from "../pixel";
@@ -19,14 +19,31 @@ const tiers = [
 
 type EntryReviewProps = {
   event: LiveEvent;
-  warrior: MountainWarrior;
+  warrior: WalletWarrior;
+  approving?: boolean;
   cancel: () => void;
   confirm: () => void;
+};
+
+// When this entry stops being reversible, addressed to whoever is reading.
+const finality = (
+  event: LiveEvent,
+  reader: "holder" | "delegate" | "approver",
+) => {
+  const who = reader === "delegate" ? "the owner" : "you";
+  const next = event.entrants.length + 1;
+  if (event.signupEnd)
+    return `The trail is sealed, so ${reader === "approver" ? "any" : "this"} entry is final: ${who} can’t withdraw. The gate closes ${dateLabel(event.signupEnd)}.`;
+  // An approval is used later, so the field may have grown by then.
+  if (reader !== "approver" && next >= event.minEntrants)
+    return `${reader === "delegate" ? "This" : "Your"} Warrior would be number ${next}, which seals the trail. This entry is final for ${who} and locks in everyone already entered.`;
+  return `${reader === "delegate" ? "The owner" : "You"} can withdraw only until ${event.minEntrants} Warriors have entered. That can happen at any moment, and then every entry is final.`;
 };
 
 export const EntryReview = ({
   event,
   warrior,
+  approving = false,
   cancel,
   confirm,
 }: EntryReviewProps) => {
@@ -38,6 +55,10 @@ export const EntryReview = ({
     return () => dialog?.close();
   }, []);
   const size = Math.max(event.minEntrants, event.entrants.length + 1);
+  const holder =
+    warrior.entry && warrior.entry.kind !== "holder"
+      ? warrior.entry.holder
+      : null;
   const { fallen, imprisoned } = expectedFates(size, event.odds);
   return (
     <dialog
@@ -71,13 +92,28 @@ export const EntryReview = ({
           )}
         </div>
       </div>
+      {approving && (
+        <p className="mt-4 text-[#ffd27a]">
+          Approve the tournament to move just Warrior #{warrior.tokenId}. Any
+          active Delegate.xyz v1 or v2 delegate for your wallet, Warriors
+          collection or this Warrior can then enter it. This replaces any
+          existing approval for this token and lasts until revoked or
+          transferred, even if the event is rescheduled. Approval alone leaves
+          it in your wallet.
+        </p>
+      )}
+      {holder && (
+        <p className="mt-4 break-words text-[#ffd27a]">
+          Entering for {holder}. Only that owner can withdraw or claim this
+          Warrior.
+        </p>
+      )}
       <p className="mt-4">
         Entering transfers this Warrior to the tournament contract.{" "}
-        {event.signupEnd
-          ? `The trail is sealed, so this entry is final: you can’t withdraw. The gate closes ${dateLabel(event.signupEnd)}.`
-          : event.entrants.length + 1 >= event.minEntrants
-            ? `Your Warrior would be number ${event.entrants.length + 1}, which seals the trail. This entry is final for you and locks in everyone already entered.`
-            : `You can withdraw only until ${event.minEntrants} Warriors have entered. That can happen at any moment, and then every entry is final.`}
+        {finality(
+          event,
+          approving ? "approver" : holder ? "delegate" : "holder",
+        )}
       </p>
       <p className="my-3 font-semibold text-[#ff927d]">
         Once the trail is sealed, there’s no turning back. A loss can
@@ -125,8 +161,9 @@ export const EntryReview = ({
         Opening Bloodbath · {openingDraw(size)}
       </p>
       <p className="mt-2">
-        If your Warrior wins the crown or walks free, return here with this
-        wallet to claim them. Network fees apply to each transaction.
+        {!holder &&
+          "If your Warrior wins the crown or walks free, return here with this wallet to claim them. "}
+        Network fees apply to each transaction.
       </p>
       <label className="my-4 flex items-center gap-3 font-bold">
         <input
@@ -135,7 +172,10 @@ export const EntryReview = ({
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
         />{" "}
-        I accept the risk of losing Warrior #{warrior.tokenId}.
+        {approving
+          ? "I allow my delegates to risk losing"
+          : "I accept the risk of losing"}{" "}
+        Warrior #{warrior.tokenId}.
       </label>
       <div className="flex flex-wrap gap-3">
         <button type="button" className={pixel.button} onClick={cancel}>
@@ -147,7 +187,9 @@ export const EntryReview = ({
           disabled={!agreed}
           onClick={confirm}
         >
-          Confirm entry in wallet
+          {approving
+            ? "Approve this Warrior in wallet"
+            : "Confirm entry in wallet"}
         </button>
       </div>
     </dialog>

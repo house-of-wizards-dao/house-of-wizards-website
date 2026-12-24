@@ -99,6 +99,32 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "DELEGATE_V1",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "contract IDelegateRegistryV1",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "DELEGATE_V2",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "contract IDelegateRegistryV2",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "MAX_ROUND_INTERVAL",
     inputs: [],
     outputs: [
@@ -374,6 +400,29 @@ export const muscleMountainAbi = [
   },
   {
     type: "function",
+    name: "enterFor",
+    inputs: [
+      {
+        name: "seasonId",
+        type: "uint256",
+        internalType: "uint256",
+      },
+      {
+        name: "holder",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "tokenId",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
     name: "entrantAt",
     inputs: [
       {
@@ -530,6 +579,40 @@ export const muscleMountainAbi = [
             internalType: "uint8",
           },
         ],
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "entryAccess",
+    inputs: [
+      {
+        name: "wallet",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "tokenId",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    outputs: [
+      {
+        name: "holder",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "access",
+        type: "uint8",
+        internalType: "enum MuscleMountain.EntryAccess",
+      },
+      {
+        name: "approval",
+        type: "uint8",
+        internalType: "enum MuscleMountain.TransferApproval",
       },
     ],
     stateMutability: "view",
@@ -1553,6 +1636,11 @@ export const muscleMountainAbi = [
   },
   {
     type: "error",
+    name: "EntryApprovalRequired",
+    inputs: [],
+  },
+  {
+    type: "error",
     name: "EventHeld",
     inputs: [],
   },
@@ -1612,6 +1700,11 @@ export const muscleMountainAbi = [
   {
     type: "error",
     name: "NotEntrantOwner",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "NotEntryDelegate",
     inputs: [],
   },
   {

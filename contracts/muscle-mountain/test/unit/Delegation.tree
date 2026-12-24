@@ -1,0 +1,13 @@
+DelegationTest
+├── When a token or collection operator enters
+│   └── It should credit the holder.
+├── When a registry delegate enters
+│   └── It should reserve withdrawals and claims for the holder.
+├── When the holder revokes transfer approval
+│   └── It should revert.
+├── When the caller lacks a current delegation
+│   └── It should revert.
+├── When the Warrior changes hands
+│   └── It should revert.
+└── When the delegate completes the minimum field
+    └── It should enforce the same lock and deadline.

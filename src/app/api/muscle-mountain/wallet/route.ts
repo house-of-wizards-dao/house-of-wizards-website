@@ -6,7 +6,7 @@ import { readWalletWarriors } from "@/lib/muscle-mountain/wallet";
 
 export const dynamic = "force-dynamic";
 
-// The Warriors a wallet holds and could send up the mountain.
+// Holdings and delegated entries load independently. An ID lookup checks either route.
 export const GET = async (request: NextRequest) => {
   if (!muscleMountainEnabled())
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -23,14 +23,14 @@ export const GET = async (request: NextRequest) => {
   )
     return NextResponse.json({ error: "Invalid Warrior ID" }, { status: 400 });
   try {
-    const warriors = await readWalletWarriors(
+    const result = await readWalletWarriors(
       getAddress(address),
       token === null ? undefined : BigInt(token),
+      request.nextUrl.searchParams.get("delegated") === "1",
     );
-    return NextResponse.json(
-      { warriors: warriors ?? [] },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    return NextResponse.json(result, {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     logger.error("Error in /api/muscle-mountain/wallet", error);
     return NextResponse.json(

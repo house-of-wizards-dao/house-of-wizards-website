@@ -1,3 +1,12 @@
+import type { Address } from "viem";
+
+export type EntryPermission =
+  | { kind: "holder"; approval: "none" | "token" | "collection" }
+  | { kind: "operator"; holder: Address }
+  | { kind: "delegate"; holder: Address; approved: boolean };
+
+export type WalletWarrior = MountainWarrior & { entry?: EntryPermission };
+
 export type MountainWarrior = {
   tokenId: string;
   name: string;

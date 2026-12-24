@@ -27,12 +27,42 @@ interface IPrisonStatus {
 }
 
 /**
+ * @notice Delegate.xyz v2 checks wallet, collection and token grants in one call.
+ */
+interface IDelegateRegistryV2 {
+    /**
+     * @notice Check the delegate's rights from the holder for one ERC-721. Zero rights means full grants only.
+     */
+    function checkDelegateForERC721(
+        address delegate,
+        address holder,
+        address collection,
+        uint256 tokenId,
+        bytes32 rights
+    ) external view returns (bool);
+}
+
+/**
+ * @notice Delegate.xyz v1 supports existing wallet, collection and token grants.
+ */
+interface IDelegateRegistryV1 {
+    /**
+     * @notice Check whether the holder delegated this token or a broader scope to the wallet.
+     */
+    function checkDelegateForToken(address delegate, address holder, address collection, uint256 tokenId)
+        external
+        view
+        returns (bool);
+}
+
+/**
  * @title King of the Mountain (Muscle Mountain)
  * @notice One-time single-elimination tournament for Forgotten Runes Warriors. Holders enter any number of
  *   Warriors, with no cap on the field, by transferring them here during sign-up. Entries are final once the field
  *   reaches the minimum. Every match is a fair coin flip, and the loser rolls
  *   against a death chance that rises toward the final: a fallen Warrior is sent to the burn address, a
- *   surviving loser is returned. The last Warrior standing is crowned champion and returned to its owner.
+ *   surviving loser is imprisoned or freed. Only the original holder can claim a freed Warrior or champion,
+ *   even when an approved operator or Delegate.xyz wallet entered it.
  * @dev Chainlink VRF supplies one random word to seed each bracket and one per round. The owner or keeper
  *   advances a season: close sign-up, seed the bracket, start a round, and resolve matches in batches. Once
  *   a move has been due for MOVE_GRACE, anyone may make it, so the event cannot be held hostage. The owner
@@ -42,6 +72,17 @@ interface IPrisonStatus {
  */
 contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiver, VRFConsumerBaseV2 {
     using SafeCast for uint256;
+
+    /**
+     * @notice Fixed Ethereum mainnet Delegate.xyz registries.
+     */
+    IDelegateRegistryV2 public constant DELEGATE_V2 =
+        IDelegateRegistryV2(0x00000000000000447e69651d841bD8D104Bed493);
+    /**
+     * @notice Legacy Ethereum mainnet registry for v1 grants.
+     */
+    IDelegateRegistryV1 public constant DELEGATE_V1 =
+        IDelegateRegistryV1(0x00000000000076A84feF008CDAbe6409d2FE638B);
 
     /**
      * @notice Minimum configurable interval between full rounds, in seconds.
@@ -136,6 +177,25 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
+     * @notice Holders and ERC-721 operators transfer directly. Registry delegates use enterFor.
+     */
+    enum EntryAccess {
+        None,
+        Holder,
+        Operator,
+        Delegate
+    }
+
+    /**
+     * @notice Transfer permission the Warriors collection gives this tournament.
+     */
+    enum TransferApproval {
+        None,
+        Token,
+        Collection
+    }
+
+    /**
      * @notice Immutable Chainlink V2.5 subscription configuration supplied at deployment.
      * @dev callbackGasLimit is gas, requestConfirmations is blocks, and nativePayment selects ETH instead of
      *   LINK billing.
@@ -195,7 +255,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
-     * @notice One Warrior entered in a season and the wallet that entered it.
+     * @notice One Warrior entered in a season and its holder at entry, who alone can withdraw or claim it.
      * @dev roundOut is the one-based round in which the Warrior was eliminated or fell, zero otherwise.
      */
     struct Entrant {
@@ -245,6 +305,14 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
      * @notice Only Warriors can be entered.
      */
     error NotWarrior();
+    /**
+     * @notice The caller lacks an active delegation from the current Warrior holder.
+     */
+    error NotEntryDelegate();
+    /**
+     * @notice The holder must approve the tournament to transfer this Warrior for a registry delegate.
+     */
+    error EntryApprovalRequired();
     /**
      * @notice The Warrior is not held by this contract.
      */
@@ -535,12 +603,82 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
     }
 
     /**
+     * @notice Look up the entry route for a wallet independently of the sign-up window.
+     * @param wallet Prospective sender.
+     * @param tokenId Warrior to look up.
+     * @return holder Current owner according to the Warriors collection.
+     * @return access Direct transfer takes precedence over a registry delegation.
+     * @return approval Whether the tournament may transfer the token on a delegate's request.
+     */
+    function entryAccess(address wallet, uint256 tokenId)
+        external
+        view
+        returns (address holder, EntryAccess access, TransferApproval approval)
+    {
+        holder = warriors.ownerOf(tokenId);
+        if (wallet == address(0) || holder == address(this)) return (holder, access, approval);
+        address approved = warriors.getApproved(tokenId);
+        approval = _transferApproval(holder, approved);
+        if (wallet == holder) {
+            access = EntryAccess.Holder;
+        } else if (wallet == approved || warriors.isApprovedForAll(holder, wallet)) {
+            access = EntryAccess.Operator;
+        } else if (_delegated(wallet, holder, tokenId)) {
+            access = EntryAccess.Delegate;
+        }
+    }
+
+    /**
+     * @notice Enter a Warrior as its holder's active Delegate.xyz wallet. The holder retains every claim.
+     * @dev Delegation grants no transfer rights. The holder separately approves this tournament on Warriors.
+     *   Only the tournament can receive this transfer. Record it through the same checks as a safe transfer.
+     * @param seasonId Season reviewed by the delegate.
+     * @param holder Expected current owner of the Warrior.
+     * @param tokenId Warrior to enter.
+     */
+    function enterFor(uint256 seasonId, address holder, uint256 tokenId) external nonReentrant {
+        require(seasonId == currentSeason, WrongStatus());
+        require(
+            holder != address(this) && holder != address(0) && warriors.ownerOf(tokenId) == holder
+                && _delegated(msg.sender, holder, tokenId),
+            NotEntryDelegate()
+        );
+        require(
+            _transferApproval(holder, warriors.getApproved(tokenId)) != TransferApproval.None,
+            EntryApprovalRequired()
+        );
+        _recordEntry(holder, tokenId);
+        // The recipient is this contract. Avoid a second registration via the receiver callback.
+        warriors.transferFrom(holder, address(this), tokenId);
+        require(warriors.ownerOf(tokenId) == address(this), NotHeld(tokenId));
+    }
+
+    /**
+     * @dev Return the scope of the tournament's ERC-721 approval for a token.
+     */
+    function _transferApproval(address holder, address approved) private view returns (TransferApproval) {
+        if (warriors.isApprovedForAll(holder, address(this))) return TransferApproval.Collection;
+        return approved == address(this) ? TransferApproval.Token : TransferApproval.None;
+    }
+
+    /**
+     * @dev Check live grants only. Ignore rights restricted to other uses. Local chains may lack registries.
+     */
+    function _delegated(address wallet, address holder, uint256 tokenId) private view returns (bool) {
+        return (address(DELEGATE_V2).code.length != 0
+                && DELEGATE_V2.checkDelegateForERC721(wallet, holder, address(warriors), tokenId, bytes32(0)))
+            || (address(DELEGATE_V1).code.length != 0
+                && DELEGATE_V1.checkDelegateForToken(wallet, holder, address(warriors), tokenId));
+    }
+
+    /**
      * @notice Enter a Warrior by safe-transferring it to this contract during sign-up.
      * @dev Called by the Warriors collection. The previous owner (from) becomes the entrant. Reverts, which
      *   returns the Warrior to its sender, outside sign-up or for other collections. A wallet may enter
      *   any number of Warriors, and the field has no cap. The entry that reaches the minimum starts the
-     *   countdown and makes every entry final, including its own and those that follow. Operator and data are unused.
-     * @param from Wallet entering the Warrior.
+     *   countdown and makes every entry final, including its own and those that follow. The collection enforces
+     *   holder, token approval or operator authorization before this callback and clears token approval on transfer.
+     * @param from Holder immediately before the transfer.
      * @param tokenId Warrior being entered.
      * @return ERC721 receiver acceptance selector.
      */
@@ -550,6 +688,16 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
         returns (bytes4)
     {
         require(msg.sender == address(warriors), NotWarrior());
+        require(from != address(0) && from != address(this), NotWarrior());
+        require(warriors.ownerOf(tokenId) == address(this), NotHeld(tokenId));
+        _recordEntry(from, tokenId);
+        return IERC721Receiver.onERC721Received.selector;
+    }
+
+    /**
+     * @dev Register a Warrior for its holder and apply the shared entry lock. Both callers verify custody.
+     */
+    function _recordEntry(address from, uint256 tokenId) private {
         uint256 seasonId = currentSeason;
         Season storage season = _seasons[seasonId];
         require(
@@ -558,7 +706,6 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             SignupNotOpen()
         );
         Entrant[] storage entrants = _entrants[seasonId];
-        require(warriors.ownerOf(tokenId) == address(this), NotHeld(tokenId));
         entrants.push(Entrant(tokenId, from, EntrantStatus.Entered, 0));
         _entrantIndex[seasonId][tokenId] = entrants.length;
         custodySeason[tokenId] = seasonId;
@@ -568,12 +715,11 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
             season.signupEnd = signupEnd.toUint64();
             emit SignupCountdownStarted(seasonId, signupEnd);
         }
-        return IERC721Receiver.onERC721Received.selector;
     }
 
     /**
      * @notice Leave the current season and take the Warrior back, before the field reaches the minimum.
-     * @dev Only the wallet that entered the Warrior. Reverts with EntriesLocked from the moment the field
+     * @dev Only the recorded holder, never a delegate. Reverts with EntriesLocked from the moment the field
      *   reaches the minimum, so nobody can shrink the field or restart the countdown.
      * @param tokenId Entered Warrior.
      * @param recipient Address receiving the Warrior.
@@ -753,7 +899,7 @@ contract MuscleMountain is Ownable2Step, ReentrancyGuardTransient, IERC721Receiv
 
     /**
      * @notice Claim back a Warrior that is eliminated, crowned, or refunded by an aborted season.
-     * @dev Only the wallet that entered the Warrior. Each Warrior can be claimed once per season.
+     * @dev Only the recorded holder, never a delegate. Each Warrior can be claimed once per season.
      * @param seasonId Season the Warrior was entered in.
      * @param tokenId Warrior to claim.
      * @param recipient Address receiving the Warrior.

@@ -19,7 +19,10 @@ import {
   type Result,
   type Standing,
 } from "@/lib/muscle-mountain/standing";
-import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
+import type {
+  MountainWarrior,
+  WalletWarrior,
+} from "@/lib/muscle-mountain/warriors";
 import { cn } from "@/lib/utils";
 import { OddsLabel, Portrait, type Fate } from "../bracket-parts";
 import { pixel } from "../pixel";
@@ -44,9 +47,11 @@ export type ActionState =
 export type Actions = {
   state: ActionState;
   run: (action: WarriorAction, onConfirmed?: () => void) => void;
-  // The wallet's own Warriors not yet entered: null while they load.
-  holdings: MountainWarrior[] | null;
+  // The connected wallet's holdings and delegated Warriors, loaded independently.
+  holdings: WalletWarrior[] | null;
   holdingsFailed: boolean;
+  checkingDelegates?: boolean;
+  refresh?: () => void;
   lookup?: (id: string) => void;
   tokenId?: string;
 };
@@ -583,7 +588,24 @@ const WarriorRow = ({
   );
 };
 
-// While sign-up is open: the wallet's Warriors that could still go up.
+const shortAddress = (address: string) =>
+  `${address.slice(0, 6)}…${address.slice(-4)}`;
+
+const entryAction = (
+  warrior: WalletWarrior,
+  seasonId: number,
+): WarriorAction | null => {
+  const { tokenId, entry } = warrior;
+  if (entry?.kind === "operator")
+    return { kind: "enter", tokenId, holder: entry.holder };
+  if (entry?.kind === "delegate")
+    return entry.approved
+      ? { kind: "enterFor", tokenId, holder: entry.holder, seasonId }
+      : null;
+  return { kind: "enter", tokenId };
+};
+
+// Show automatic results first. ID lookup is available if an index is behind.
 const EnterPanel = ({
   event,
   chainNow,
@@ -593,12 +615,17 @@ const EnterPanel = ({
   chainNow: number;
   actions: Actions;
 }) => {
-  const [review, setReview] = useState<string | null>(null);
+  const [review, setReview] = useState<WarriorAction | null>(null);
+  // An entry made for someone else never joins this wallet's roster below.
+  const [enteredFor, setEnteredFor] = useState<{
+    name: string;
+    holder: string;
+  } | null>(null);
   const entered = new Set(event.entrants.map((entrant) => entrant.tokenId));
   const ready = actions.holdings?.filter(
     (warrior) => !entered.has(warrior.tokenId),
   );
-  const chosen = ready?.find((w) => w.tokenId === review);
+  const chosen = ready?.find((w) => w.tokenId === review?.tokenId);
   return (
     <div className={cn(pixel.frameHot, pixel.stone, "mt-5 p-4")}>
       <p className={cn(pixel.pixelText, "text-sm uppercase text-[#ffd27a]")}>
@@ -607,104 +634,203 @@ const EnterPanel = ({
       <p className="mt-1 text-sm text-[#f2efe8]/60">
         No entry fee. Network fees apply.{" "}
         {withdrawalOpen(event, chainNow)
-          ? `You can withdraw until ${event.minEntrants} Warriors have entered. Then every entry is final.`
+          ? `Owners can withdraw until ${event.minEntrants} Warriors have entered. Then every entry is final.`
           : "The trail is sealed, so every entry is final."}
         <strong className="block text-[#ff927d]">
           A loss can permanently burn your Warrior or send them to the Forgotten
           Prison.
         </strong>
       </p>
-      {actions.lookup && (
-        <form
-          className="mt-4 flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const id = new FormData(e.currentTarget).get("warrior");
-            if (typeof id === "string") actions.lookup?.(String(Number(id)));
-          }}
-        >
-          <input
-            className="max-w-full border border-white/30 px-2 py-1"
-            placeholder="Missing a Warrior? Enter ID"
-            aria-label="Warrior ID"
-            name="warrior"
-            type="number"
-            min="0"
-            max="15999"
-            required
-          />
-          <button type="submit" className={pixel.button}>
-            Look up ID
-          </button>
-          {actions.tokenId && (
-            <button
-              type="button"
-              className={pixel.button}
-              onClick={() => actions.lookup?.("")}
-            >
-              Show all
-            </button>
-          )}
-        </form>
-      )}
-      {chosen && actions.state.kind !== "busy" && (
+      {chosen && review && actions.state.kind !== "busy" && (
         <EntryReview
+          key={event.seasonId + ":" + chosen.tokenId}
           event={event}
           warrior={chosen}
+          approving={review.kind === "approveEntry"}
           cancel={() => setReview(null)}
           confirm={() => {
             setReview(null);
-            actions.run({ kind: "enter", tokenId: chosen.tokenId });
+            setEnteredFor(null);
+            const { name, entry } = chosen;
+            if (
+              review.kind === "approveEntry" ||
+              !entry ||
+              entry.kind === "holder"
+            )
+              actions.run(review);
+            else
+              actions.run(review, () =>
+                setEnteredFor({ name, holder: entry.holder }),
+              );
           }}
         />
       )}
-      {actions.holdingsFailed ? (
-        <p role="alert" className="mt-3 text-sm text-[#ff5a3c]">
-          Couldn&apos;t read this wallet&apos;s Warriors. Try again shortly.
+      {enteredFor && (
+        <p role="status" className="mt-3 text-sm text-[#ffd27a]">
+          {enteredFor.name} is entered for {shortAddress(enteredFor.holder)}.
+          Only that owner can withdraw or claim them.
         </p>
-      ) : !ready ? (
+      )}
+      {!ready ? (
         <p className="mt-3 text-sm text-[#f2efe8]/60">
           Checking your Warriors…
         </p>
       ) : ready.length === 0 ? (
-        <p className="mt-3 text-sm text-[#f2efe8]/60">
-          {actions.tokenId
-            ? "No eligible Warrior with that ID in this wallet."
-            : "No Warriors available here. Try looking up an ID."}
-        </p>
+        !actions.holdingsFailed && (
+          <p className="mt-3 text-sm text-[#f2efe8]/60">
+            {actions.tokenId
+              ? "This wallet can’t enter that Warrior."
+              : "No Warriors available to enter with this wallet."}
+          </p>
+        )
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ready.map((warrior) => (
-            <li
-              key={warrior.tokenId}
-              aria-label={warrior.name}
-              className={cn(pixel.frame, "flex gap-3 bg-[#120a0d]/60 p-3")}
-            >
-              <Portrait warrior={warrior} fate="waiting" size="size-16" />
-              <div className="min-w-0">
-                <p
-                  className={cn(
-                    pixel.pixelText,
-                    "truncate text-sm text-[#f2efe8]",
+          {ready.map((warrior) => {
+            const { tokenId, entry } = warrior;
+            const action = entryAction(warrior, event.seasonId);
+            const busy = actions.state.kind === "busy";
+            return (
+              <li
+                key={warrior.tokenId}
+                aria-label={warrior.name}
+                className={cn(pixel.frame, "flex gap-3 bg-[#120a0d]/60 p-3")}
+              >
+                <Portrait warrior={warrior} fate="waiting" size="size-16" />
+                <div className="min-w-0">
+                  <p
+                    className={cn(
+                      pixel.pixelText,
+                      "truncate text-sm text-[#f2efe8]",
+                    )}
+                  >
+                    {warrior.name}{" "}
+                    <span className="text-[#f2efe8]/40">
+                      #{warrior.tokenId}
+                    </span>
+                  </p>
+                  {entry && entry.kind !== "holder" && (
+                    <p
+                      className="mt-1 text-xs text-[#ffd27a]"
+                      title={entry.holder}
+                    >
+                      {entry.kind === "operator"
+                        ? "Approved operator"
+                        : "Delegate.xyz"}{" "}
+                      · Owner {shortAddress(entry.holder)}
+                    </p>
                   )}
-                >
-                  {warrior.name}{" "}
-                  <span className="text-[#f2efe8]/40">#{warrior.tokenId}</span>
-                </p>
-                <ActionButton
-                  tokenId={warrior.tokenId}
-                  label="Enter"
-                  action={{ kind: "enter", tokenId: warrior.tokenId }}
-                  actions={{
-                    ...actions,
-                    run: () => setReview(warrior.tokenId),
-                  }}
-                />
-              </div>
-            </li>
-          ))}
+                  {action ? (
+                    <button
+                      type="button"
+                      className={cn(pixel.button, "mt-3 disabled:opacity-60")}
+                      disabled={busy}
+                      onClick={() => setReview(action)}
+                    >
+                      {entry && entry.kind !== "holder"
+                        ? "Enter for owner"
+                        : "Enter"}
+                    </button>
+                  ) : (
+                    <p className="mt-2 text-xs">
+                      The owner must approve this Warrior for the tournament
+                      before you can enter it.
+                    </p>
+                  )}
+                  {entry?.kind === "holder" && (
+                    <details className="mt-2 text-xs text-[#f2efe8]/80">
+                      <summary className="cursor-pointer">
+                        {entry.approval === "none"
+                          ? "Use Delegate.xyz"
+                          : "Delegate entry approved"}
+                      </summary>
+                      {entry.approval === "collection" ? (
+                        <p className="mt-1">
+                          Your wallet has approved the tournament for all
+                          Warriors. Manage collection approval in your wallet.
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="mt-2 text-[#ffd27a] underline disabled:opacity-60"
+                          onClick={() =>
+                            entry.approval === "token"
+                              ? actions.run({ kind: "revokeEntry", tokenId })
+                              : setReview({ kind: "approveEntry", tokenId })
+                          }
+                        >
+                          {entry.approval === "token"
+                            ? "Revoke tournament approval"
+                            : "Review approval for this Warrior"}
+                        </button>
+                      )}
+                    </details>
+                  )}
+                  <ActionStatus tokenId={tokenId} state={actions.state} />
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
+      {ready && actions.checkingDelegates && (
+        <p className="mt-2 text-xs">Checking delegated Warriors…</p>
+      )}
+      {actions.holdingsFailed && (
+        <p role="alert" className="mt-3 text-sm text-[#ffd27a]">
+          Some Warriors or approvals couldn’t be checked. Refresh or look up a
+          missing ID.
+        </p>
+      )}
+      <div className="mt-4 flex flex-wrap items-baseline gap-4 text-xs text-[#f2efe8]/75">
+        {actions.refresh && (
+          <button
+            type="button"
+            className="underline"
+            onClick={actions.refresh}
+            disabled={actions.state.kind === "busy"}
+          >
+            Refresh Warriors
+          </button>
+        )}
+        {actions.tokenId && (
+          <button
+            type="button"
+            className="underline"
+            onClick={() => actions.lookup?.("")}
+          >
+            Show all
+          </button>
+        )}
+        {actions.lookup && (
+          <details>
+            <summary className="cursor-pointer">Missing a Warrior?</summary>
+            <form
+              className="mt-2 flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const id = new FormData(e.currentTarget).get("warrior");
+                if (typeof id === "string")
+                  actions.lookup?.(String(Number(id)));
+              }}
+            >
+              <input
+                className="w-28 max-w-full border border-white/30 px-2 py-1"
+                placeholder="Warrior ID"
+                aria-label="Warrior ID"
+                name="warrior"
+                type="number"
+                min="0"
+                max="15999"
+                required
+              />
+              <button type="submit" className={pixel.button}>
+                Look up ID
+              </button>
+            </form>
+          </details>
+        )}
+      </div>
     </div>
   );
 };

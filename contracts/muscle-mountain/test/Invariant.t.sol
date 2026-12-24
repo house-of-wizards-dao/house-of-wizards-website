@@ -9,6 +9,7 @@ import {SmallField} from "./SmallField.sol";
 import {MockERC721} from "./mocks/MockERC721.sol";
 import {MockVRFCoordinator} from "./mocks/MockVRFCoordinator.sol";
 import {MockPrison} from "./mocks/MockPrison.sol";
+import {MockDelegateRegistry} from "./mocks/MockDelegateRegistry.sol";
 
 /**
  * @title Muscle Mountain Handler
@@ -35,7 +36,7 @@ contract MountainHandler is Test {
     uint256 internal _nextToken = 1;
     uint256[] internal _strays;
     /**
-     * @notice Wallet that entered each Warrior in each season, as seen by the handler.
+     * @notice Holder each Warrior was entered for in each season, as seen by the handler.
      */
     mapping(uint256 seasonId => mapping(uint256 tokenId => address)) public enteredBy;
     /**
@@ -73,6 +74,39 @@ contract MountainHandler is Test {
         vm.prank(player);
         warriors.safeTransferFrom(player, address(mountain), tokenId);
         enteredBy[mountain.currentSeason()][tokenId] = player;
+    }
+
+    /**
+     * @notice A delegate enters a player's Warrior. A stranger cannot, nor can the delegate take it out.
+     */
+    function enterFor(uint256 playerSeed, bool collectionApproval) external {
+        if (!_signupRunning()) return;
+        address player = _player(playerSeed);
+        uint256 tokenId = _nextToken++;
+        uint256 seasonId = mountain.currentSeason();
+        address delegate = address(0xDE1E);
+        warriors.mint(player, tokenId);
+        // Without the holder's approval, a delegation alone moves nothing.
+        if (!warriors.isApprovedForAll(player, address(mountain))) {
+            vm.prank(delegate);
+            try mountain.enterFor(seasonId, player, tokenId) {
+                violation = "a delegate entered a Warrior without the holder's approval";
+            } catch {}
+        }
+        vm.prank(player);
+        if (collectionApproval) warriors.setApprovalForAll(address(mountain), true);
+        else warriors.approve(address(mountain), tokenId);
+        vm.prank(STRANGER);
+        try mountain.enterFor(seasonId, player, tokenId) {
+            violation = "a stranger entered a Warrior";
+        } catch {}
+        vm.prank(delegate);
+        mountain.enterFor(seasonId, player, tokenId);
+        enteredBy[seasonId][tokenId] = player;
+        vm.prank(delegate);
+        try mountain.withdraw(tokenId, delegate) {
+            violation = "a delegate pulled out a Warrior";
+        } catch {}
     }
 
     /**
@@ -279,11 +313,12 @@ contract InvariantTest is Test {
             address(prison),
             MuscleMountain.VRFConfig(address(vrf), 1, bytes32(uint256(1)), 200_000, 3, true)
         );
+        vm.etch(address(mountain.DELEGATE_V2()), address(new MockDelegateRegistry()).code);
         handler = new MountainHandler(mountain, warriors, vrf, prison);
         mountain.transferOwnership(address(handler));
         handler.begin();
         targetContract(address(handler));
-        bytes4[] memory actions = new bytes4[](7);
+        bytes4[] memory actions = new bytes4[](8);
         actions[0] = MountainHandler.enter.selector;
         actions[1] = MountainHandler.withdraw.selector;
         actions[2] = MountainHandler.advance.selector;
@@ -291,6 +326,7 @@ contract InvariantTest is Test {
         actions[4] = MountainHandler.ownerActs.selector;
         actions[5] = MountainHandler.stray.selector;
         actions[6] = MountainHandler.closePrison.selector;
+        actions[7] = MountainHandler.enterFor.selector;
         targetSelector(StdInvariant.FuzzSelector({addr: address(handler), selectors: actions}));
     }
 

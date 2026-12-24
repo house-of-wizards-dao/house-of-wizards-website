@@ -11,6 +11,34 @@ import {MockPrison} from "../mocks/MockPrison.sol";
 import {MockVRFCoordinator} from "../mocks/MockVRFCoordinator.sol";
 
 /**
+ * @notice Delegate.xyz grants made by fixture holders on the local fork only.
+ */
+interface IGrantV2 {
+    /**
+     * @notice Grant or revoke a v2 token delegation.
+     */
+    function delegateERC721(address to, address collection, uint256 id, bytes32 rights, bool enabled) external;
+    /**
+     * @notice Grant or revoke a v2 collection delegation.
+     */
+    function delegateContract(address to, address collection, bytes32 rights, bool enabled) external;
+    /**
+     * @notice Grant or revoke a v2 wallet delegation.
+     */
+    function delegateAll(address to, bytes32 rights, bool enabled) external;
+}
+
+/**
+ * @notice Local fork access to the original Delegate.xyz registry.
+ */
+interface IGrantV1 {
+    /**
+     * @notice Grant or revoke a v1 token delegation.
+     */
+    function delegateForToken(address to, address collection, uint256 id, bool enabled) external;
+}
+
+/**
  * @title Mainnet Warriors Integration Test
  * @notice Validate real Warriors entry, withdrawal, burning, claiming, and stray rescue in a pinned fork.
  */
@@ -25,6 +53,48 @@ contract MainnetWarriorsTest is Test {
     MockVRFCoordinator internal vrf;
     uint256[] internal tokens;
     address[] internal holders;
+
+    /**
+     * @notice Verify both registries with the deployed Warriors ABI, including revocation and owner custody.
+     */
+    function testFork_DelegatesCanEnterForTheRealHolder() external {
+        _setUp();
+        MuscleMountain.SeasonConfig memory rules = _rules(0);
+        rules.minEntrants = 32;
+        mountain.createSeason(rules);
+        address delegate = makeAddr("delegate");
+        IGrantV2 v2 = IGrantV2(address(mountain.DELEGATE_V2()));
+        IGrantV1 v1 = IGrantV1(address(mountain.DELEGATE_V1()));
+        vm.prank(holders[0]);
+        v2.delegateERC721(delegate, WARRIORS, tokens[0], bytes32("unrelated"), true);
+        (, MuscleMountain.EntryAccess access,) = mountain.entryAccess(delegate, tokens[0]);
+        assertEq(uint256(access), uint256(MuscleMountain.EntryAccess.None));
+        vm.prank(holders[0]);
+        v2.delegateERC721(delegate, WARRIORS, tokens[0], 0, true);
+        vm.prank(holders[1]);
+        v2.delegateContract(delegate, WARRIORS, 0, true);
+        vm.prank(holders[2]);
+        v2.delegateAll(delegate, 0, true);
+        vm.prank(holders[3]);
+        v1.delegateForToken(delegate, WARRIORS, tokens[3], true);
+        for (uint256 i = 0; i < FIELD; i++) {
+            vm.prank(holders[i]);
+            warriors.approve(address(mountain), tokens[i]);
+            (, access,) = mountain.entryAccess(delegate, tokens[i]);
+            assertEq(uint256(access), uint256(MuscleMountain.EntryAccess.Delegate));
+            vm.prank(delegate);
+            mountain.enterFor(1, holders[i], tokens[i]);
+            assertEq(warriors.ownerOf(tokens[i]), address(mountain));
+            assertEq(mountain.entrantOf(1, tokens[i]).owner, holders[i]);
+            vm.prank(holders[i]);
+            mountain.withdraw(tokens[i], holders[i]);
+            assertEq(warriors.ownerOf(tokens[i]), holders[i]);
+        }
+        vm.prank(holders[0]);
+        v2.delegateERC721(delegate, WARRIORS, tokens[0], 0, false);
+        (, access,) = mountain.entryAccess(delegate, tokens[0]);
+        assertEq(uint256(access), uint256(MuscleMountain.EntryAccess.None));
+    }
 
     /**
      * @notice Run a whole season with real Warriors where every loser falls, then return the champion.

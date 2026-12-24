@@ -5,17 +5,21 @@ import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAccount, useConfig, useSwitchChain, useWriteContract } from "wagmi";
 import { getAccount } from "wagmi/actions";
+import { isAddress } from "viem";
 import { Web3Provider } from "@/components/Web3Provider";
+import { muscleMountainAbi } from "@/lib/muscle-mountain/abi";
 import {
   actionError,
   actionVerb,
+  approvalRequest,
   claimRequest,
+  delegatedEntryRequest,
   enterRequest,
   mountainClient,
   withdrawRequest,
   type WarriorAction,
 } from "@/lib/muscle-mountain/actions";
-import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
+import type { WalletWarrior } from "@/lib/muscle-mountain/warriors";
 import { MyWarriors, type ActionState } from "./my-warriors";
 
 type Props = Omit<
@@ -26,7 +30,27 @@ type Props = Omit<
   onChanged: () => void;
 };
 
-const isWarrior = (value: unknown): value is MountainWarrior =>
+const isPermission = (entry: unknown) => {
+  if (!entry || typeof entry !== "object" || !("kind" in entry)) return false;
+  if (entry.kind === "holder")
+    return (
+      "approval" in entry &&
+      (entry.approval === "none" ||
+        entry.approval === "token" ||
+        entry.approval === "collection")
+    );
+  return (
+    "holder" in entry &&
+    typeof entry.holder === "string" &&
+    isAddress(entry.holder) &&
+    (entry.kind === "operator" ||
+      (entry.kind === "delegate" &&
+        "approved" in entry &&
+        typeof entry.approved === "boolean"))
+  );
+};
+
+const isWarrior = (value: unknown): value is WalletWarrior =>
   typeof value === "object" &&
   value !== null &&
   "tokenId" in value &&
@@ -34,7 +58,8 @@ const isWarrior = (value: unknown): value is MountainWarrior =>
   "name" in value &&
   typeof value.name === "string" &&
   "imageUrl" in value &&
-  typeof value.imageUrl === "string";
+  typeof value.imageUrl === "string" &&
+  (!("entry" in value) || isPermission(value.entry));
 
 // The wallet's Warriors, read while sign-up is open. `version` re-reads them
 // after a transaction.
@@ -43,23 +68,24 @@ const useHoldings = (
   enabled: boolean,
   version: number,
   tokenId: string,
+  delegated = false,
 ) => {
-  const key = address + ":" + tokenId;
+  const key = [address, tokenId, version, delegated].join(":");
   const [holdings, setHoldings] = useState<{
     for: string;
-    warriors: MountainWarrior[] | null;
+    warriors: WalletWarrior[] | null;
     failed: boolean;
   } | null>(null);
   useEffect(() => {
     if (!address || !enabled) return;
     const controller = new AbortController();
-    fetch(
-      `/api/muscle-mountain/wallet?address=${address}${tokenId ? "&tokenId=" + encodeURIComponent(tokenId) : ""}`,
-      {
-        cache: "no-store",
-        signal: controller.signal,
-      },
-    )
+    const query = new URLSearchParams({ address });
+    if (tokenId) query.set("tokenId", tokenId);
+    if (delegated) query.set("delegated", "1");
+    fetch(`/api/muscle-mountain/wallet?${query}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
         const body: unknown = await response.json();
@@ -71,7 +97,11 @@ const useHoldings = (
         setHoldings({
           for: key,
           warriors: list.filter(isWarrior),
-          failed: false,
+          failed:
+            typeof body === "object" &&
+            body !== null &&
+            "incomplete" in body &&
+            body.incomplete === true,
         });
       })
       .catch(() => {
@@ -79,8 +109,8 @@ const useHoldings = (
           setHoldings({ for: key, warriors: null, failed: true });
       });
     return () => controller.abort();
-  }, [address, enabled, version, tokenId, key]);
-  return holdings?.for === key ? holdings : null;
+  }, [address, enabled, delegated, tokenId, key]);
+  return enabled && holdings?.for === key ? holdings : null;
 };
 
 const Connected = ({ onChanged, ...props }: Props) => {
@@ -95,12 +125,16 @@ const Connected = ({ onChanged, ...props }: Props) => {
   const { event, chainNow } = props;
   const contract = event.contract;
   const [lookup, setLookup] = useState("");
-  const holdings = useHoldings(
-    address,
-    signupOpen(event, chainNow),
-    version,
-    lookup,
+  const open = signupOpen(event, chainNow);
+  const holdings = useHoldings(address, open, version, lookup);
+  const delegated = useHoldings(address, open && !lookup, version, "", true);
+  const available = new Map(
+    [...(holdings?.warriors ?? []), ...(delegated?.warriors ?? [])].map((w) => [
+      w.tokenId,
+      w,
+    ]),
   );
+  const loading = !holdings || (!lookup && !delegated);
   const run = useCallback(
     async (action: WarriorAction, onConfirmed?: () => void) => {
       if (!address || lock.current) return;
@@ -118,7 +152,39 @@ const Connected = ({ onChanged, ...props }: Props) => {
         const send = async () => {
           switch (action.kind) {
             case "enter": {
-              const request = enterRequest(contract, action.tokenId, address);
+              const request = enterRequest(
+                contract,
+                action.tokenId,
+                address,
+                action.holder,
+              );
+              await client.simulateContract(request);
+              return writeContractAsync(request);
+            }
+            case "enterFor": {
+              const request = delegatedEntryRequest(contract, action, address);
+              await client.simulateContract(request);
+              return writeContractAsync(request);
+            }
+            case "approveEntry":
+            case "revokeEntry": {
+              const enable = action.kind === "approveEntry";
+              const [holder, , approval] = await client.readContract({
+                address: contract.mountain,
+                abi: muscleMountainAbi,
+                functionName: "entryAccess",
+                args: [address, BigInt(action.tokenId)],
+              });
+              if (holder !== address || approval !== (enable ? 0 : 1))
+                throw new Error(
+                  "Ownership or approval changed. Refresh and try again.",
+                );
+              const request = approvalRequest(
+                contract,
+                action.tokenId,
+                address,
+                enable,
+              );
               await client.simulateContract(request);
               return writeContractAsync(request);
             }
@@ -193,15 +259,16 @@ const Connected = ({ onChanged, ...props }: Props) => {
         run: (action, onConfirmed) => void run(action, onConfirmed),
         lookup: setLookup,
         tokenId: lookup,
-        holdings: holdings?.warriors ?? null,
-        holdingsFailed: holdings?.failed ?? false,
+        holdings: !available.size && loading ? null : [...available.values()],
+        holdingsFailed: !!(holdings?.failed || delegated?.failed),
+        checkingDelegates: !lookup && !delegated,
+        refresh: () => setVersion((current) => current + 1),
       }}
     />
   );
 };
 
-// Signs and sends only what the player asks for: entering, pulling out or
-// claiming back one of their own Warriors.
+// Reuse the navbar's wallet connection without starting another sign-in.
 const MyWarriorsWallet = (props: Props) => (
   <Web3Provider synchronizeSession={false} authenticate={false}>
     <Connected {...props} />

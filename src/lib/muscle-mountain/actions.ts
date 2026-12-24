@@ -3,6 +3,8 @@ import {
   ContractFunctionRevertedError,
   createPublicClient,
   http,
+  parseAbi,
+  zeroAddress,
   type Address,
 } from "viem";
 import { foundry, mainnet } from "viem/chains";
@@ -12,7 +14,9 @@ import type { MountainContract } from "./live-types";
 // What a player can do with one of their Warriors from the live page.
 export type WarriorAction =
   // Send a Warrior up the mountain while sign-up is open.
-  | { kind: "enter"; tokenId: string }
+  | { kind: "enter"; tokenId: string; holder?: Address }
+  | { kind: "enterFor"; tokenId: string; holder: Address; seasonId: number }
+  | { kind: "approveEntry" | "revokeEntry"; tokenId: string }
   // Take an entered Warrior back before the field reaches the minimum.
   | { kind: "withdraw"; tokenId: string }
   // Take back a Warrior that walked away, was crowned, or was refunded.
@@ -50,13 +54,12 @@ const enterAbi = [
   ...muscleMountainAbi.filter((item) => item.type === "error"),
 ];
 
-// The contract call behind each action. Entering is a plain safe transfer of
-// the Warrior to the mountain; the contract signs it up on receipt. Warriors
-// always come back to the wallet that sent them.
+// The collection authorizes the sender. The previous holder keeps claim rights.
 export const enterRequest = (
   contract: MountainContract,
   tokenId: string,
   account: Address,
+  holder: Address = account,
 ) =>
   ({
     account,
@@ -64,7 +67,38 @@ export const enterRequest = (
     address: contract.warriors,
     abi: enterAbi,
     functionName: "safeTransferFrom",
-    args: [account, contract.mountain, BigInt(tokenId)],
+    args: [holder, contract.mountain, BigInt(tokenId)],
+  }) as const;
+
+export const delegatedEntryRequest = (
+  contract: MountainContract,
+  action: Extract<WarriorAction, { kind: "enterFor" }>,
+  account: Address,
+) =>
+  ({
+    account,
+    chainId: contract.chainId,
+    address: contract.mountain,
+    abi: muscleMountainAbi,
+    functionName: "enterFor",
+    args: [BigInt(action.seasonId), action.holder, BigInt(action.tokenId)],
+  }) as const;
+
+const approvalAbi = parseAbi(["function approve(address to, uint256 tokenId)"]);
+
+export const approvalRequest = (
+  contract: MountainContract,
+  tokenId: string,
+  account: Address,
+  enable: boolean,
+) =>
+  ({
+    account,
+    chainId: contract.chainId,
+    address: contract.warriors,
+    abi: approvalAbi,
+    functionName: "approve",
+    args: [enable ? contract.mountain : zeroAddress, BigInt(tokenId)],
   }) as const;
 
 export const withdrawRequest = (
@@ -98,6 +132,9 @@ export const claimRequest = (
 
 export const actionVerb: Record<WarriorAction["kind"], string> = {
   enter: "Sending your Warrior up the mountain",
+  enterFor: "Entering the Warrior for its owner",
+  approveEntry: "Approving this Warrior for delegated entry",
+  revokeEntry: "Removing this Warrior’s approval",
   withdraw: "Withdrawing your Warrior",
   claim: "Bringing your Warrior home",
 };
@@ -107,7 +144,12 @@ const contractErrors: Record<string, string> = {
     "The gate is closed. You can only enter or withdraw during sign-up.",
   EntriesLocked:
     "The trail is sealed. Enough Warriors have entered, so every entry is final.",
-  NotEntrantOwner: "Only the wallet that entered this Warrior can do that.",
+  NotEntrantOwner: "Only the Warrior’s original owner can do that.",
+  NotEntryDelegate:
+    "This wallet no longer has permission to enter this Warrior.",
+  EntryApprovalRequired:
+    "The owner needs to approve the tournament for this Warrior.",
+  WrongStatus: "The season has changed. Refresh to see the current event.",
   NotEntrant: "This Warrior isn't on the mountain.",
   NotClaimable: "This Warrior isn’t available to claim.",
   InvalidRecipient: "That wallet can't receive the Warrior.",

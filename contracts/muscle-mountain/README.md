@@ -20,7 +20,8 @@ sign-up simply stays open until the minimum is reached or the owner aborts.
 2. Holders enter by safe-transferring Warriors to the contract during sign-up, as
    many as they like, and may withdraw any of them until the field reaches the minimum.
    From that moment every entry is final, including later ones, and a 24-hour countdown
-   to the end of sign-up starts. Nothing can restart it.
+   to the end of sign-up starts. Nothing can restart it. Someone else can enter a
+   Warrior for its holder only as described under Entering for a holder.
 3. The keeper or owner calls `closeSignup` once the countdown ends. The bracket is sized to the next power of two
    (the gap filled with first-round byes) and a Chainlink VRF seed is requested.
 4. The keeper or owner calls `seedBracket` in batches to shuffle the entrants with the seed.
@@ -34,6 +35,20 @@ sign-up simply stays open until the minimum is reached or the owner aborts.
    `PrisonBusy`: that happens when someone settles from inside one of the prison's own
    calls, which must not free prisoners. Winners never roll.
 6. After the final, the champion is recorded for the Hall of Champions and claimable.
+
+### Entering for a holder
+
+Two kinds of wallet can enter a Warrior they do not hold. The Warrior is always
+recorded for its holder, who alone can withdraw or claim it.
+
+- An ERC-721 operator, approved for the token or the collection, safe-transfers the
+  Warrior from the holder as usual.
+- A Delegate.xyz delegate (v1 or v2, for the wallet, the collection or the token) calls
+  `enterFor`. A delegation cannot move an NFT, so the holder must also approve the
+  tournament on the Warriors contract. Grants limited to specific rights are ignored.
+
+Both are checked live, so a sale or revocation ends them at once. `entryAccess` reports
+which route, if any, a wallet has. The registry addresses are fixed for mainnet.
 
 ### Opening Bloodbath
 
@@ -122,15 +137,16 @@ Chainlink coordinator and Forgotten Prison, and hands real losers to the prison.
 ## Invariant tests
 
 `test/Invariant.t.sol` drives the contract through random sequences of entries,
-pull-outs, every season step in random batch sizes, claims, owner aborts and
+delegated entries, pull-outs, every season step in random batch sizes, claims, owner aborts and
 reschedules, stray transfers and prison shutdown, and checks after every step
 that:
 
 - the contract holds exactly the Warriors still owed to someone, plus strays,
   and each Warrior's holder matches its fate (burned, imprisoned or held);
-- no stranger can pull out or claim a Warrior, the owner cannot take an entered
+- no stranger can enter, pull out or claim a Warrior, a delegate can only enter one the
+  holder approved, the owner cannot take an entered
   one, and a Warrior is claimable exactly when it should be;
-- the wallet recorded for a Warrior never changes;
+- the holder recorded for a Warrior never changes;
 - burn, prison and champion tallies match the entrants;
 - only the latest season can be live and every earlier one was aborted;
 - during sign-up the countdown runs exactly when the field has reached the minimum, and
