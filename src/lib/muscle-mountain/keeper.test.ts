@@ -1,4 +1,10 @@
-import { nextKeeperStep, oracleIsSlow, type KeeperSeason } from "./keeper";
+import {
+  MIN_SUBSCRIPTION_WEI,
+  nextKeeperStep,
+  oracleIsSlow,
+  subscriptionProblem,
+  type KeeperSeason,
+} from "./keeper";
 
 const season = (overrides: Partial<KeeperSeason>): KeeperSeason => ({
   status: "signup",
@@ -84,6 +90,38 @@ describe("nextKeeperStep", () => {
       expect(nextKeeperStep(season({ status }), 5000n).kind).toBe("done");
     },
   );
+});
+
+describe("subscriptionProblem", () => {
+  const mountain = "0x00000000000000000000000000000000000000F1";
+  const consumers = [mountain.toLowerCase()];
+
+  it("accepts a funded subscription that lists the tournament", () => {
+    expect(
+      subscriptionProblem(
+        { nativeBalance: MIN_SUBSCRIPTION_WEI, consumers },
+        mountain,
+      ),
+    ).toBeNull();
+  });
+
+  it("reports a balance too low for the oracle to answer", () => {
+    expect(
+      subscriptionProblem(
+        { nativeBalance: MIN_SUBSCRIPTION_WEI - 1n, consumers },
+        mountain,
+      ),
+    ).toMatch(/below 0.1 ETH/);
+  });
+
+  it("reports a tournament that was never added", () => {
+    expect(
+      subscriptionProblem(
+        { nativeBalance: 10n ** 18n, consumers: [] },
+        mountain,
+      ),
+    ).toMatch(/not a consumer/);
+  });
 });
 
 describe("oracleIsSlow", () => {

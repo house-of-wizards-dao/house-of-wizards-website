@@ -28,6 +28,7 @@ import {
   nextKeeperStep,
   oracleIsSlow,
   SEASON_STATUS,
+  subscriptionProblem,
   type KeeperSeason,
   type KeeperStep,
 } from "../src/lib/muscle-mountain/keeper";
@@ -50,6 +51,12 @@ const MAX_TX_PER_CHECK = 60;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (message: string) =>
   console.log(`${new Date().toISOString()} ${message}`);
+// Something a person must fix. A scheduled run fails, so GitHub reports it,
+// but only after making every move that is due.
+const alarm = (message: string) => {
+  console.error(`::error::${message}`);
+  if (ONCE) process.exitCode = 1;
+};
 
 type Setup = {
   mountain: Address;
@@ -207,6 +214,33 @@ const main = async () => {
     }
   };
 
+  // An unanswered request ends the event, so check the oracle can be paid
+  // before one is made. The demo chain's oracle has no subscription.
+  const monitorOracle = async () => {
+    if (LOCAL) return;
+    try {
+      const [coordinator, id] = await Promise.all([
+        reader.readContract({ ...contract, functionName: "coordinator" }),
+        reader.readContract({ ...contract, functionName: "subscriptionId" }),
+      ]);
+      const [, nativeBalance, , , consumers] = await reader.readContract({
+        address: coordinator,
+        abi: parseAbi([
+          "function getSubscription(uint256 subId) view returns (uint96 balance, uint96 nativeBalance, uint64 reqCount, address owner, address[] consumers)",
+        ]),
+        functionName: "getSubscription",
+        args: [id],
+      });
+      const problem = subscriptionProblem(
+        { nativeBalance, consumers },
+        mountain,
+      );
+      if (problem) alarm(problem);
+    } catch {
+      console.warn("::warning::Could not read the Chainlink subscription.");
+    }
+  };
+
   // Do everything due now. Returns how long to sleep before looking again.
   const check = async (): Promise<number | "done"> => {
     for (let sent = 0; sent < MAX_TX_PER_CHECK; sent++) {
@@ -216,10 +250,17 @@ const main = async () => {
         return POLL_MS;
       }
       if (sent === 0 && season.status === "running") await monitorPrison();
+      if (
+        sent === 0 &&
+        (season.status === "signup" ||
+          season.status === "seeding" ||
+          season.status === "running")
+      )
+        await monitorOracle();
       const now = (await reader.getBlock()).timestamp;
       if (oracleIsSlow(season, now))
-        log(
-          "Warning: the oracle has not answered for over an hour. Check the Chainlink subscription has funds.",
+        alarm(
+          "The oracle has not answered for over an hour. Check the Chainlink subscription has funds.",
         );
       const step = nextKeeperStep(season, now);
       if (step.kind === "done") {

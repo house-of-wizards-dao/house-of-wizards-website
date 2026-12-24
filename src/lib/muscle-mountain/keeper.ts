@@ -98,6 +98,28 @@ export const nextKeeperStep = (
   }
 };
 
+// Chainlink answers only while the subscription holds the most a request could
+// cost: 200 gwei x 400,000 gas x 1.24. A request left unanswered for 24 hours
+// expires, and the contract can't ask again, so this must reach a person early.
+export const MIN_SUBSCRIPTION_WEI = 10n ** 17n;
+
+export type Subscription = {
+  nativeBalance: bigint;
+  consumers: readonly string[];
+};
+
+// What stops the oracle from answering this tournament, if anything.
+export const subscriptionProblem = (
+  { nativeBalance, consumers }: Subscription,
+  mountain: string,
+) => {
+  if (!consumers.some((c) => c.toLowerCase() === mountain.toLowerCase()))
+    return "The tournament is not a consumer of the Chainlink subscription. Add it now.";
+  return nativeBalance < MIN_SUBSCRIPTION_WEI
+    ? "The Chainlink subscription is below 0.1 ETH, so the oracle may not answer. Top it up now: a request expires after 24 hours and cannot be repeated."
+    : null;
+};
+
 // True when an oracle request has been outstanding long enough to warn about.
 export const oracleIsSlow = (season: KeeperSeason, now: bigint) =>
   (season.status === "seeding" || season.status === "running") &&
