@@ -8,24 +8,18 @@ import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
 import type { MountainWarrior } from "@/lib/muscle-mountain/warriors";
 import { BracketPreview } from "./bracket-preview";
 import { metal, pixelFont } from "./fonts";
+import { eventMetadata } from "./link-preview";
 import { metalChrome } from "./styles";
 import { ScheduleLink, ScheduleOdds } from "./schedule";
 import { LORE as lore } from "./lore";
 import { Trail } from "./trail";
 import { ThemeSong } from "./live/theme-song";
 
-const eventInfo = {
+export const metadata = eventMetadata({
   title: MOUNTAIN_EVENT_NAME,
   description:
     "Enter your Forgotten Runes Warriors in a one-time tournament or watch from the stands. Only one will be crowned King of Muscle Mountain.",
-};
-
-export const metadata = {
-  ...eventInfo,
-  openGraph: eventInfo,
-  twitter: eventInfo,
-  robots: { index: false, follow: false },
-};
+});
 
 // A fixed field for the preview climb. The full Warriors catalog stays on the
 // server; only these sixteen names reach the browser.
