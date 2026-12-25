@@ -5,21 +5,15 @@ import { muscleMountainEnabled } from "@/lib/muscle-mountain/enabled";
 import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
 import { metal, pixelFont } from "../fonts";
 import { ambient } from "../ambient";
+import { eventMetadata } from "../link-preview";
 import { LORE } from "../lore";
 import { LiveView } from "./live-view";
 
-const eventInfo = {
+export const metadata = eventMetadata({
   title: `Live: ${MOUNTAIN_EVENT_NAME}`,
   description:
     "Follow your favorite Warriors up Muscle Mountain. Watch the fights, honor the fallen, and see who takes the crown.",
-};
-
-export const metadata = {
-  ...eventInfo,
-  openGraph: eventInfo,
-  twitter: eventInfo,
-  robots: { index: false, follow: false },
-};
+});
 
 const LivePage = async ({
   searchParams,
