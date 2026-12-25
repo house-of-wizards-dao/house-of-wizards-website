@@ -243,7 +243,7 @@ export const BracketPreview = ({
           <strong className="bg-[#ffd27a] px-3 py-1 tracking-widest text-[#120a0d]">
             Simulation
           </strong>
-          <span className="px-3 text-[#ffd27a]">Proposed odds</span>
+          <span className="px-3 text-[#ffd27a]">Tournament odds</span>
         </div>
         <div
           className={cn(
