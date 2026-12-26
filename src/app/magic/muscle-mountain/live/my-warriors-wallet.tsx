@@ -3,13 +3,20 @@ import { signupOpen } from "@/lib/muscle-mountain/gate";
 
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAccount, useConfig, useSwitchChain, useWriteContract } from "wagmi";
-import { getAccount } from "wagmi/actions";
-import { isAddress } from "viem";
+import {
+  useAccount,
+  useCapabilities,
+  useConfig,
+  useSwitchChain,
+  useWriteContract,
+} from "wagmi";
+import { getAccount, sendCalls, waitForCallsStatus } from "wagmi/actions";
+import { isAddress, type Hash } from "viem";
 import { Web3Provider } from "@/components/Web3Provider";
 import { muscleMountainAbi } from "@/lib/muscle-mountain/abi";
 import {
   actionError,
+  actionTarget,
   actionVerb,
   approvalRequest,
   claimRequest,
@@ -20,6 +27,7 @@ import {
   type WarriorAction,
 } from "@/lib/muscle-mountain/actions";
 import type { WalletWarrior } from "@/lib/muscle-mountain/warriors";
+import { isClaimable } from "./claims";
 import { MyWarriors, type ActionState } from "./my-warriors";
 
 type Props = Omit<
@@ -29,6 +37,9 @@ type Props = Omit<
   // Ask the page to re-read the mountain after a transaction lands.
   onChanged: () => void;
 };
+
+// A transaction hash, or the wallet's own ID for a batch.
+type Sent = Hash | { id: string };
 
 const isPermission = (entry: unknown) => {
   if (!entry || typeof entry !== "object" || !("kind" in entry)) return false;
@@ -114,7 +125,7 @@ const useHoldings = (
 };
 
 const Connected = ({ onChanged, ...props }: Props) => {
-  const { address } = useAccount();
+  const { address, isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
   const config = useConfig();
   const { switchChainAsync } = useSwitchChain();
@@ -124,6 +135,17 @@ const Connected = ({ onChanged, ...props }: Props) => {
   const lock = useRef(false);
   const { event, chainNow } = props;
   const contract = event.contract;
+  const owner = address?.toLowerCase();
+  const claims = event.entrants.filter(
+    (entrant) => entrant.owner === owner && isClaimable(event, entrant),
+  ).length;
+  // Wallets that don't know the question simply keep the separate buttons.
+  const { data: capabilities } = useCapabilities({
+    account: address,
+    chainId: contract.chainId,
+    query: { enabled: isConnected && claims > 1, staleTime: Infinity },
+  });
+  const atomic = capabilities?.atomic?.status;
   const [lookup, setLookup] = useState("");
   const open = signupOpen(event, chainNow);
   const holdings = useHoldings(address, open, version, lookup);
@@ -139,9 +161,10 @@ const Connected = ({ onChanged, ...props }: Props) => {
     async (action: WarriorAction, onConfirmed?: () => void) => {
       if (!address || lock.current) return;
       lock.current = true;
+      const target = actionTarget(action);
       setState({
         kind: "busy",
-        tokenId: action.tokenId,
+        tokenId: target,
         label: "Confirm in your wallet",
       });
       try {
@@ -149,7 +172,7 @@ const Connected = ({ onChanged, ...props }: Props) => {
           await switchChainAsync({ chainId: contract.chainId });
         const client = mountainClient(contract);
         // A dry run first, so a refusal is explained before the wallet asks.
-        const send = async () => {
+        const send = async (): Promise<Sent> => {
           switch (action.kind) {
             case "enter": {
               const request = enterRequest(
@@ -207,20 +230,44 @@ const Connected = ({ onChanged, ...props }: Props) => {
               await client.simulateContract(request);
               return writeContractAsync(request);
             }
+            case "claimAll": {
+              const requests = action.tokenIds.map((tokenId) =>
+                claimRequest(contract, action.seasonId, tokenId, address),
+              );
+              await Promise.all(
+                requests.map((request) => client.simulateContract(request)),
+              );
+              return sendCalls(config, {
+                account: address,
+                chainId: contract.chainId,
+                forceAtomic: true,
+                calls: requests.map(
+                  ({ address: to, abi, functionName, args }) => ({
+                    to,
+                    abi,
+                    functionName,
+                    args,
+                  }),
+                ),
+              });
+            }
           }
         };
-        const hash = await send();
+        const sent = await send();
         setState({
           kind: "busy",
-          tokenId: action.tokenId,
+          tokenId: target,
           label: actionVerb[action.kind],
         });
-        const receipt = await client.waitForTransactionReceipt({
-          hash,
+        const waiting = {
           pollingInterval: contract.chainId === 31337 ? 250 : 3000,
           timeout: 180_000,
-        });
-        if (receipt.status !== "success")
+        };
+        const { status } =
+          typeof sent === "string"
+            ? await client.waitForTransactionReceipt({ hash: sent, ...waiting })
+            : await waitForCallsStatus(config, { id: sent.id, ...waiting });
+        if (status !== "success")
           throw new Error(
             "The transaction reverted and nothing changed. Refresh and try again.",
           );
@@ -231,7 +278,7 @@ const Connected = ({ onChanged, ...props }: Props) => {
       } catch (error) {
         setState({
           kind: "failed",
-          tokenId: action.tokenId,
+          tokenId: target,
           message: actionError(error),
         });
       } finally {
@@ -260,6 +307,8 @@ const Connected = ({ onChanged, ...props }: Props) => {
         lookup: setLookup,
         tokenId: lookup,
         holdings: !available.size && loading ? null : [...available.values()],
+        batch:
+          atomic === "supported" || atomic === "ready" ? atomic : undefined,
         holdingsFailed: !!(holdings?.failed || delegated?.failed),
         checkingDelegates: !lookup && !delegated,
         refresh: () => setVersion((current) => current + 1),
