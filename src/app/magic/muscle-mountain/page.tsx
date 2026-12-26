@@ -13,6 +13,7 @@ import { metalChrome } from "./styles";
 import { ScheduleLink, ScheduleOdds } from "./schedule";
 import { LORE as lore } from "./lore";
 import { Trail } from "./trail";
+import { ClaimReminder } from "./live/claim-reminder";
 import { ThemeSong } from "./live/theme-song";
 
 export const metadata = eventMetadata({
@@ -60,6 +61,7 @@ const MuscleMountainPage = () => {
             {lore.tagline}
           </p>
           <ScheduleLink />
+          <ClaimReminder />
           <div className="mt-4">
             <ThemeSong />
           </div>

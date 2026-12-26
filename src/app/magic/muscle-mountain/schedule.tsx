@@ -1,22 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { gateMessage, type Schedule } from "@/lib/muscle-mountain/gate";
+import { gateMessage } from "@/lib/muscle-mountain/gate";
 import { PROPOSED_ODDS } from "@/lib/muscle-mountain/bracket";
 import { Ledges } from "./ledges";
-
-const useSchedule = () =>
-  useQuery({
-    queryKey: ["mountain-schedule"],
-    queryFn: async (): Promise<Schedule | null> => {
-      const response = await fetch("/api/muscle-mountain/live?summary=1");
-      if (!response.ok) throw new Error("Schedule unavailable");
-      return response.json();
-    },
-    staleTime: 10000,
-    refetchInterval: 30000,
-  });
+import { useSchedule } from "./use-schedule";
 
 export const ScheduleLink = () => {
   const { data, isError } = useSchedule();

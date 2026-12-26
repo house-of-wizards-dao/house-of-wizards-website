@@ -3,22 +3,45 @@ import type { LiveEvent } from "@/lib/muscle-mountain/live-types";
 export const replayScope = ({ contract, seasonId }: LiveEvent) =>
   `muscle-mountain:watched:${contract.chainId}:${contract.mountain}:${seasonId}`;
 
-export const readWatched = (key: string): Set<string> => {
+// Tells the rest of this tab; other tabs hear the browser's storage event.
+const WATCHED = "muscle-mountain:watched";
+
+export const subscribeWatched = (onChange: () => void) => {
+  const events = ["pageshow", "storage", WATCHED];
+  for (const name of events) window.addEventListener(name, onChange);
+  return () => {
+    for (const name of events) window.removeEventListener(name, onChange);
+  };
+};
+
+export const storedWatched = (key: string): string | null => {
   try {
-    const items: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return localStorage.getItem(key);
+  } catch {
+    // Storage can be unavailable in private browsing.
+    return null;
+  }
+};
+
+export const parseWatched = (stored: string | null): Set<string> => {
+  try {
+    const items: unknown = JSON.parse(stored ?? "[]");
     if (Array.isArray(items))
       return new Set(items.filter((s): s is string => typeof s === "string"));
   } catch {
-    // Storage can be unavailable in private browsing.
+    // Treat a damaged record as nothing watched.
   }
   return new Set();
 };
+
+export const readWatched = (key: string) => parseWatched(storedWatched(key));
 
 export const markWatched = (key: string, fights: string[]) => {
   const next = readWatched(key);
   for (const fight of fights) next.add(fight);
   try {
     localStorage.setItem(key, JSON.stringify([...next]));
+    window.dispatchEvent(new Event(WATCHED));
   } catch {
     // The open recap can still reveal results in memory.
   }

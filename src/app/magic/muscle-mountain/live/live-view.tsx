@@ -16,6 +16,7 @@ import type { FateLines, FightLines, MemorialLines } from "../lore";
 import { BracketTree } from "./bracket-tree";
 import { FightNight, type FightCue } from "./fight-night";
 import { Chronicle } from "./chronicle";
+import { ClaimReminder, LiveClaimReminder } from "./claim-reminder";
 import { Memorial } from "./memorial";
 import { MyWarriorsEntry } from "./my-warriors-entry";
 import { UpNext } from "./up-next";
@@ -768,6 +769,12 @@ export const LiveView = ({
         <p className="mb-6 text-center text-sm text-[#ff5a3c]">
           Lost contact with the mountain. Showing the last update.
         </p>
+      ) : null}
+      {/* An archive's claims are frozen, so ask the chain there instead. */}
+      {view.archived ? (
+        <ClaimReminder />
+      ) : snapshot.status !== "unscheduled" && !view.mine ? (
+        <LiveClaimReminder event={snapshot} />
       ) : null}
       {snapshot.status === "unscheduled" ? (
         <Headline

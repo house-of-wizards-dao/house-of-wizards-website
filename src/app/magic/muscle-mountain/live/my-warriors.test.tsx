@@ -565,3 +565,76 @@ it("offers a single replay for two wallet mates, hides the outcome on a new devi
   expect(screen.getByText("Show results and claims")).toBeVisible();
   expect(screen.getByText("Claim back")).toBeVisible();
 });
+
+const stopped = (count: number) =>
+  event({
+    status: "aborted",
+    entrants: Array.from({ length: count }, (_, index) => ({
+      ...entrants[0],
+      tokenId: String(index),
+      name: `Warrior ${index}`,
+    })),
+  });
+
+describe("claiming several at once", () => {
+  it("keeps separate buttons when the wallet can't batch or has one claim", () => {
+    withActions(stopped(3));
+    expect(screen.queryByRole("button", { name: /Claim all/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Claim back" })).toHaveLength(
+      3,
+    );
+    cleanup();
+    withActions(
+      event({
+        status: "aborted",
+        entrants: entrants.map((w) =>
+          w.tokenId === "0" ? { ...w, status: "returned" } : w,
+        ),
+      }),
+      { batch: "supported" },
+    );
+    expect(screen.queryByRole("button", { name: /Claim all/ })).toBeNull();
+  });
+
+  it("claims everyone together and stops offering them once they're home", () => {
+    const run = withActions(stopped(3), { batch: "supported" });
+    expect(screen.queryByText(/smart account/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Claim all 3" }));
+    expect(run).toHaveBeenCalledWith(
+      { kind: "claimAll", tokenIds: ["0", "1", "2"], seasonId: 1 },
+      expect.any(Function),
+    );
+    act(() => run.mock.calls[0][1]());
+    expect(screen.getByText(/3 Warriors are home/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull();
+  });
+
+  it("splits a large wallet into batches of different Warriors", () => {
+    const run = withActions(stopped(12), { batch: "supported" });
+    fireEvent.click(screen.getByRole("button", { name: "Claim 10 of 12" }));
+    act(() => run.mock.calls[0][1]());
+    fireEvent.click(screen.getByRole("button", { name: "Claim all 2" }));
+    const [first, second] = run.mock.calls.map(([action]) => action.tokenIds);
+    expect(new Set([...first, ...second]).size).toBe(12);
+  });
+
+  it("warns before a wallet asks to become a smart account and shows a failure", () => {
+    withActions(stopped(2), {
+      batch: "ready",
+      state: { kind: "failed", tokenId: "all", message: "Cancelled." },
+    });
+    expect(screen.getByText(/smart account/)).toBeVisible();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("leaves out Warriors whose fights haven't been watched", () => {
+    const e = event({ round: 2, roundWords: ["11"] });
+    withActions(
+      { ...e, entrants: e.entrants.map((w) => ({ ...w, status: "freed" })) },
+      { batch: "supported" },
+    );
+    expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull();
+    fireEvent.click(screen.getByText("Show results and claims"));
+    expect(screen.getByRole("button", { name: "Claim all 2" })).toBeVisible();
+  });
+});
