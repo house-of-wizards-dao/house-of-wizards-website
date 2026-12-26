@@ -10,7 +10,7 @@ import { signupOpen, withdrawalOpen } from "@/lib/muscle-mountain/gate";
 
 import { useEffect, useMemo, useState } from "react";
 import { MOUNTAIN_EVENT_NAME } from "@/lib/muscle-mountain/event-name";
-import type { WarriorAction } from "@/lib/muscle-mountain/actions";
+import { ALL_CLAIMS, type WarriorAction } from "@/lib/muscle-mountain/actions";
 import type { SeasonBracket } from "@/lib/muscle-mountain/bracket";
 import type { LiveEntrant, LiveEvent } from "@/lib/muscle-mountain/live-types";
 import {
@@ -29,6 +29,7 @@ import { pixel } from "../pixel";
 import { metalChrome } from "../styles";
 import { EntryReview } from "./entry-review";
 import { EntryShare } from "./entry-share";
+import { CLAIM_BATCH, isClaimable } from "./claims";
 import { clock } from "./clock";
 import type { FightCue } from "./fight-night";
 
@@ -36,7 +37,8 @@ export type WatchFight = (cue: Omit<FightCue, "id">) => void;
 
 type Mine = { entrant: LiveEntrant; standing: Standing; results: Result[] };
 
-// A transaction in flight, or the last one that failed, for one Warrior.
+// A transaction in flight, or the last one that failed, for one Warrior or
+// for ALL_CLAIMS.
 export type ActionState =
   | { kind: "idle" }
   | { kind: "busy"; tokenId: string; label: string }
@@ -50,6 +52,9 @@ export type Actions = {
   // The connected wallet's holdings and delegated Warriors, loaded independently.
   holdings: WalletWarrior[] | null;
   holdingsFailed: boolean;
+  // Whether this wallet can claim several Warriors with one approval, or could
+  // after agreeing to become a smart account.
+  batch?: "supported" | "ready";
   checkingDelegates?: boolean;
   refresh?: () => void;
   lookup?: (id: string) => void;
@@ -67,11 +72,7 @@ const nextAction = (
       action: { kind: "withdraw", tokenId: entrant.tokenId },
       label: "Withdraw",
     };
-  const claimable =
-    entrant.status === "freed" ||
-    (entrant.status === "champion" && event.status === "finished") ||
-    (entrant.status === "entered" && event.status === "aborted");
-  return claimable
+  return isClaimable(event, entrant)
     ? {
         action: {
           kind: "claim",
@@ -133,6 +134,60 @@ const ActionButton = ({
         {label}
       </button>
       <ActionStatus tokenId={tokenId} state={state} />
+    </div>
+  );
+};
+
+// One approval for up to CLAIM_BATCH Warriors. It covers only results the owner
+// has already seen, and either every Warrior in it comes home or none do.
+const ClaimAll = ({
+  tokenIds,
+  updating,
+  seasonId,
+  batch,
+  actions,
+  onHome,
+}: {
+  tokenIds: string[];
+  updating: number;
+  seasonId: number;
+  batch: NonNullable<Actions["batch"]>;
+  actions: Actions;
+  onHome: (tokenIds: string[]) => void;
+}) => {
+  const next = tokenIds.slice(0, CLAIM_BATCH);
+  return (
+    <div className="mt-4 empty:hidden">
+      {tokenIds.length > 1 && (
+        <>
+          <button
+            type="button"
+            className={cn(pixel.buttonOn, "disabled:opacity-60")}
+            disabled={actions.state.kind === "busy"}
+            onClick={() =>
+              actions.run({ kind: "claimAll", tokenIds: next, seasonId }, () =>
+                onHome(next),
+              )
+            }
+          >
+            {next.length === tokenIds.length
+              ? `Claim all ${next.length}`
+              : `Claim ${next.length} of ${tokenIds.length}`}
+          </button>
+          <p className="mt-2 text-xs text-[#f2efe8]/75">
+            One approval in your wallet. Network fees apply.
+            {batch === "ready" &&
+              " Your wallet may first ask to turn your account into a smart account. If you’d rather not, claim one at a time below."}
+          </p>
+        </>
+      )}
+      <ActionStatus tokenId={ALL_CLAIMS} state={actions.state} />
+      {updating > 0 && (
+        <p role="status" className="mt-2 text-xs text-[#ffd27a]">
+          {updating} {updating === 1 ? "Warrior is" : "Warriors are"} home.
+          Updating the roster…
+        </p>
+      )}
     </div>
   );
 };
@@ -319,14 +374,20 @@ const WalletRoster = ({
     setSeen(markWatched(storageKey, [...seen, ...fresh.keys()]));
     setRecap(ordered);
   };
+  // Claimed together a moment ago, though the roster may not show it yet.
+  const [home, setHome] = useState<ReadonlySet<string>>(new Set());
   const claimable = (m: Mine) =>
-    nextAction(event, m, chainNow)?.action.kind === "claim";
+    isClaimable(event, m.entrant) && !home.has(m.entrant.tokenId);
   visible.sort(
     (a, b) =>
       Number(claimable(b)) - Number(claimable(a)) ||
       ORDER[a.standing.kind] - ORDER[b.standing.kind],
   );
-  const claims = visible.filter(claimable).length;
+  const ready = visible.filter(claimable).map((m) => m.entrant.tokenId);
+  const claims = ready.length;
+  const updating = visible.filter(
+    (m) => isClaimable(event, m.entrant) && home.has(m.entrant.tokenId),
+  ).length;
   const summary = [
     [
       "Climbing",
@@ -366,6 +427,16 @@ const WalletRoster = ({
         >
           Jump to claims ({claims})
         </a>
+      )}
+      {actions?.batch && (
+        <ClaimAll
+          tokenIds={ready}
+          updating={updating}
+          seasonId={event.seasonId}
+          batch={actions.batch}
+          actions={actions}
+          onHome={(ids) => setHome((last) => new Set([...last, ...ids]))}
+        />
       )}
       {fresh.size > 0 ? (
         <div className={cn(pixel.frameGold, pixel.stone, "mt-5 p-4")}>
@@ -457,7 +528,7 @@ const WalletRoster = ({
               mine={m}
               event={event}
               chainNow={chainNow}
-              actions={actions}
+              actions={home.has(m.entrant.tokenId) ? undefined : actions}
               onWatch={onWatch}
               onSelect={onSelect}
             />
@@ -591,10 +662,13 @@ const WarriorRow = ({
 const shortAddress = (address: string) =>
   `${address.slice(0, 6)}…${address.slice(-4)}`;
 
+// Entering, or approving an entry: always about a single Warrior.
+type EntryAction = Exclude<WarriorAction, { kind: "claimAll" }>;
+
 const entryAction = (
   warrior: WalletWarrior,
   seasonId: number,
-): WarriorAction | null => {
+): EntryAction | null => {
   const { tokenId, entry } = warrior;
   if (entry?.kind === "operator")
     return { kind: "enter", tokenId, holder: entry.holder };
@@ -615,7 +689,7 @@ const EnterPanel = ({
   chainNow: number;
   actions: Actions;
 }) => {
-  const [review, setReview] = useState<WarriorAction | null>(null);
+  const [review, setReview] = useState<EntryAction | null>(null);
   // An entry made for someone else never joins this wallet's roster below.
   const [enteredFor, setEnteredFor] = useState<{
     name: string;

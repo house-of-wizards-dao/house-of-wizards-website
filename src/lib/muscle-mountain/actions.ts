@@ -1,9 +1,12 @@
 import {
+  AtomicReadyWalletRejectedUpgradeError,
   BaseError,
+  BundleTooLargeError,
   ContractFunctionRevertedError,
   createPublicClient,
   http,
   parseAbi,
+  WaitForCallsStatusTimeoutError,
   zeroAddress,
   type Address,
 } from "viem";
@@ -20,7 +23,14 @@ export type WarriorAction =
   // Take an entered Warrior back before the field reaches the minimum.
   | { kind: "withdraw"; tokenId: string }
   // Take back a Warrior that walked away, was crowned, or was refunded.
-  | { kind: "claim"; tokenId: string; seasonId: number };
+  | { kind: "claim"; tokenId: string; seasonId: number }
+  // Take back several at once, from a wallet that can send them together.
+  | { kind: "claimAll"; tokenIds: string[]; seasonId: number };
+
+// What a transaction's progress belongs to: one Warrior, or the whole batch.
+export const ALL_CLAIMS = "all";
+export const actionTarget = (action: WarriorAction) =>
+  action.kind === "claimAll" ? ALL_CLAIMS : action.tokenId;
 
 export const LOCAL_RPC = "http://127.0.0.1:8546";
 
@@ -137,6 +147,7 @@ export const actionVerb: Record<WarriorAction["kind"], string> = {
   revokeEntry: "Removing this Warrior’s approval",
   withdraw: "Withdrawing your Warrior",
   claim: "Bringing your Warrior home",
+  claimAll: "Bringing your Warriors home",
 };
 
 const contractErrors: Record<string, string> = {
@@ -168,6 +179,12 @@ export const actionError = (error: unknown) => {
         contractErrors[reverted.data.errorName] ??
         "The mountain refused. Refresh the page and try again."
       );
+    if (error.walk((e) => e instanceof AtomicReadyWalletRejectedUpgradeError))
+      return "Your wallet needs a smart account to claim together. You can still claim them one at a time.";
+    if (error.walk((e) => e instanceof BundleTooLargeError))
+      return "Your wallet can’t claim this many at once. Claim them one at a time instead.";
+    if (error.walk((e) => e instanceof WaitForCallsStatusTimeoutError))
+      return "Still waiting for the network. Check your wallet’s activity before trying again.";
     if (/user rejected|user denied/i.test(error.message))
       return "Cancelled in your wallet. Nothing was sent.";
     if (/insufficient funds/i.test(error.message))
