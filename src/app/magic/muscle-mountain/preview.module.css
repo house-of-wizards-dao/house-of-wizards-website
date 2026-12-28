@@ -4,7 +4,7 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 1672/941;
-  min-height: 456px;
+  min-height: 500px;
   width: 100%;
   background: #240f12;
   isolation: isolate;
@@ -24,11 +24,22 @@
   position: absolute;
   left: 0;
   width: 100%;
-  --portrait: clamp(42px, 4.35cqw, 50px);
+  --portrait: clamp(52px, 6.1cqw, 66px);
+}
+
+/* Sixteen Warriors share the opening ledge, so its width sets their size.
+   Once the ledge has to scroll, they can grow again. */
+.opening {
+  --portrait: clamp(48px, 5.2cqw, 56px);
+}
+@container (max-width: 940px) {
+  .opening {
+    --portrait: 56px;
+  }
 }
 
 .summit {
-  --portrait: clamp(46px, 5.6cqw, 62px);
+  --portrait: clamp(56px, 6.8cqw, 72px);
   display: flex;
   justify-content: center;
   filter: drop-shadow(0 0 10px #ffbb4180);
@@ -61,14 +72,14 @@
   display: flex;
   align-items: center;
   justify-content: space-around;
-  gap: clamp(12px, 1.6cqw, 20px);
+  gap: 16px;
 }
 
 .match {
   display: flex;
   align-items: center;
   position: relative;
-  gap: 4px;
+  gap: 2px;
   background-color: #12080de6;
   box-shadow: 0 0 0 4px #12080de6;
 }

@@ -193,7 +193,7 @@ export const PreviewMountain = ({
         return (
           <div
             key={name}
-            className={styles.ledge}
+            className={cn(styles.ledge, i === 0 && styles.opening)}
             style={{ bottom: `${100 - shelf.top}%` }}
           >
             <h3 className={cn(pixel.pixelText, styles.plate)}>{name}</h3>
@@ -236,7 +236,7 @@ export const PreviewMountain = ({
                         <PixelImpact
                           className={cn(
                             motion.impact,
-                            "pointer-events-none absolute left-1/2 z-10 size-9 -translate-x-1/2",
+                            "pointer-events-none absolute left-1/2 z-10 size-12 -translate-x-1/2",
                           )}
                         />
                       )}
