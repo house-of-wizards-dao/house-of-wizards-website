@@ -212,33 +212,76 @@ export const PixelImpact = ({ className }: { className?: string }) => (
 );
 
 const BARS = [
-  "nnnnnnnnnnnn",
-  "smnnmsmnnmsm",
-  ".s..s..s..s.",
-  ".s..s..s..s.",
-  ".s..s..s..s.",
-  ".s..s..s..s.",
-  ".s..s..s..s.",
-  ".s..s..s..s.",
-  ".s..s..s..s.",
-  ".s..s..s..s.",
-  "smnnmsmnnmsm",
-  "nnnnnnnnnnnn",
+  "oooooooooooooooooooooooooooooooo",
+  "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+  "mmmhdmmmmmmhdmmdmmmmhdmmmdmmhdmm",
+  "mmmdommddmmdommmmmmmdomdrmmmdomm",
+  "dddddddddddddddddddddddddddddddd",
+  "oooooooooooooooooooooooooooooooo",
+  "sodddosssodddossssodddosssodddos",
+  "..hmds....hmds.....hmds....hmds.",
+  "..hmds....hmds.....hmds....hmds.",
+  "..hmds....hmds.....hmds....hmds.",
+  "..lmds....lmds.....lmds....lmds.",
+  "..lmds....lmds.....lmds....dmds.",
+  "..lmds....lmds.....lmds....lmds.",
+  "..lmds....lmds.....lmds....lmds.",
+  "..lmds....lmds.....dmds....lmds.",
+  "..lrds....lmds.....lmds....lmds.",
+  "..lrrs....lmds.....lmds....lmds.",
+  "..lmds....lmds.....lmds....lrds.",
+  "..lmds....lmds.....lmds....lmrs.",
+  "..lmds....dmds.....lmds....lmds.",
+  "..mdds....mddsolmo.mdds....mdds.",
+  "..mdds....mddol..momrds....mdds.",
+  "..mdds....mddol..momrds....mdds.",
+  "oooooooooooooooooooooooooooooooo",
+  "lohhlolllohhoyyyyybohlolllohhlol",
+  "molomomdrolooyyoobboomomdmolomom",
+  "domddodddomdoyyoobboddodddomddod",
+  "oooooooooooooybbbbbooooooooooooo",
+  "..lmds....lmobbbbbbomds....lmds.",
+  "..lmds....lmoooooooomds....lmds.",
+  "...ms......ms.......ms......ms..",
+  "...ds......ds.......ds......ds..",
 ] as const;
 
-// Forgotten Prison bars that drop over an imprisoned Warrior.
+const GATE: Palette = {
+  h: "#d9cbe6",
+  l: "#a593b5",
+  m: "#75647f",
+  d: "#46374f",
+  o: "#140b18",
+  r: "#7a4636",
+  y: "#e6b860",
+  b: "#94632b",
+  s: "#0b050799",
+};
+
+// The gate has too many pixels for one element each, so every colour is a
+// single path made of horizontal runs.
+const GATE_PATHS = Object.entries(GATE).map(([cell, fill]) => ({
+  fill,
+  d: BARS.flatMap((row, y) =>
+    [...row.matchAll(new RegExp(`${cell}+`, "g"))].map(
+      ({ 0: run, index }) => `M${index} ${y}h${run.length}v1h-${run.length}z`,
+    ),
+  ).join(""),
+}));
+
+// The Forgotten Prison's gate: a padlocked iron portcullis that drops over
+// an imprisoned Warrior. Anything that isn't square crops it, never stretches it.
 export const PixelBars = ({ className }: { className?: string }) => (
   <svg
     aria-hidden
-    viewBox="0 0 12 12"
+    viewBox="0 0 32 32"
     shapeRendering="crispEdges"
-    preserveAspectRatio="none"
+    preserveAspectRatio="xMidYMid slice"
     className={className}
   >
-    <Sprite
-      rows={BARS}
-      palette={{ ...IRON, n: "#2a1d33", s: "#b9a7c9", m: "#7d6a8c" }}
-    />
+    {GATE_PATHS.map(({ fill, d }) => (
+      <path key={fill} fill={fill} d={d} />
+    ))}
   </svg>
 );
 
