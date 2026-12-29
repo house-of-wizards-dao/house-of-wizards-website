@@ -37,6 +37,7 @@ export const Portrait = ({
   fate,
   size = "size-11",
   facingRight = false,
+  caged = false,
 }: {
   warrior: MountainWarrior;
   fate: Fate;
@@ -44,6 +45,9 @@ export const Portrait = ({
   // Warrior art faces left; the left corner of a match is mirrored so the
   // two face each other.
   facingRight?: boolean;
+  // Prison bars are drawn on top, padlock included, so the portrait skips its
+  // own lock and stays bright enough to see between them.
+  caged?: boolean;
 }) => (
   <span className="relative inline-flex shrink-0" title={warrior.name}>
     {/* Warrior portraits come from the Forgotten Runes image API. */}
@@ -60,10 +64,11 @@ export const Portrait = ({
         fate === "waiting" && "ring-1 ring-[#f2efe8]/20",
         fate === "out" && "opacity-35 grayscale",
         fate === "fallen" && "opacity-40 grayscale",
-        fate === "jailed" && "opacity-40 grayscale",
+        fate === "jailed" &&
+          (caged ? "opacity-75 grayscale-[.6]" : "opacity-40 grayscale"),
       )}
     />
-    {fate === "jailed" ? (
+    {fate === "jailed" && !caged ? (
       <PixelLock className="absolute -bottom-1 -right-1 h-4 w-[14px]" />
     ) : null}
     {fate === "fallen" ? (

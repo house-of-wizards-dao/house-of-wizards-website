@@ -49,6 +49,7 @@ const Spot = ({
         fate={fate}
         size="size-full"
         facingRight={facingRight}
+        caged={fate === "jailed"}
       />
       {fate === "fallen" && (
         <PixelFlame
