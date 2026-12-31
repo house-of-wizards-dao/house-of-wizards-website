@@ -19,6 +19,7 @@ import { Chronicle } from "./chronicle";
 import { ClaimReminder, LiveClaimReminder } from "./claim-reminder";
 import { Memorial } from "./memorial";
 import { MyWarriorsEntry } from "./my-warriors-entry";
+import { SignupBoard } from "./signup-board";
 import { UpNext } from "./up-next";
 import type { WatchFight } from "./my-warriors";
 import { WarriorCard } from "./warrior-card";
@@ -290,24 +291,6 @@ const RoundBoard = ({
     </section>
   );
 };
-
-const RecentEntrants = ({ event }: { event: LiveEvent }) => (
-  <section aria-labelledby="latest-entries" className="mt-16">
-    <h2 id="latest-entries" className={`${metalChrome} text-4xl tracking-wide`}>
-      Latest to sign up
-    </h2>
-    <ul className="mt-4 flex flex-wrap gap-2">
-      {event.entrants
-        .slice(-24)
-        .reverse()
-        .map((w) => (
-          <li key={w.tokenId}>
-            <Portrait warrior={w} fate="waiting" />
-          </li>
-        ))}
-    </ul>
-  </section>
-);
 
 type View = {
   archived?: boolean;
@@ -663,7 +646,9 @@ export const EventView = ({
           onChanged={onChanged}
         />
       )}
-      {event.status === "signup" ? <RecentEntrants event={event} /> : null}
+      {event.status === "signup" || event.status === "seeding" ? (
+        <SignupBoard entrants={event.entrants} onSelect={setSelected} />
+      ) : null}
       {bracket ? (
         <>
           <FightNight
