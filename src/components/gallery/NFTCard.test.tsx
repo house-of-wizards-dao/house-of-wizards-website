@@ -131,3 +131,19 @@ it("shows traits, rarity, and affinity as soon as the overlay opens", async () =
     "https://opensea.io/item/0",
   );
 });
+
+it("links a local character to the poster page", async () => {
+  render(
+    <NFTCard
+      nft={localNft(frwcAddresses.wizards)}
+      contract={frwcAddresses.wizards}
+      companionIds={["1", "2"]}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Holy Arcanist" }));
+
+  expect(screen.getByRole("link", { name: "Make poster" })).toHaveAttribute(
+    "href",
+    "/gallery/poster/wizards/0?companions=1,2",
+  );
+});

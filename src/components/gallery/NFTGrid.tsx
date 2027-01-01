@@ -1,21 +1,49 @@
 "use client";
 
+import { useMemo } from "react";
 import type { GalleryNFT } from "@/types/gallery";
+import type { LocalNftCollection } from "@/types/nft-metadata";
 import type { WalletNFTsByCollection } from "@/hooks/useWalletNFTs";
 import { useGallery } from "@/contexts/GalleryContext";
 import { frwcAddresses } from "@/config/addresses";
+import { localCharacterCollection } from "@/lib/local-character-contract";
 import { NFTCard } from "./NFTCard";
 
 type NFTGridProps = {
   nfts: WalletNFTsByCollection | null;
 };
 
+type CompanionIdsByCollection = Record<LocalNftCollection, string[]>;
+
+const emptyCompanionIds = (): CompanionIdsByCollection => ({
+  wizards: [],
+  warriors: [],
+  souls: [],
+});
+
+const loadedCompanionIdsByCollection = (
+  nfts: WalletNFTsByCollection,
+): CompanionIdsByCollection => {
+  const ids = emptyCompanionIds();
+  for (const nftsArray of Object.values(nfts)) {
+    if (!nftsArray) continue;
+    for (const nft of nftsArray) {
+      const collection = localCharacterCollection(nft.contract);
+      if (!collection) continue;
+      ids[collection].push(nft.identifier);
+    }
+  }
+  return ids;
+};
+
 const CollectionGrid = ({
   nfts,
   title,
+  companionIdsByCollection,
 }: {
   nfts: GalleryNFT[];
   title?: string;
+  companionIdsByCollection: CompanionIdsByCollection;
 }) => {
   const { imagesOnly, imageSize } = useGallery();
   // Gap is constant relative to image size (4% of image size)
@@ -33,15 +61,22 @@ const CollectionGrid = ({
         className="flex flex-row flex-wrap items-start justify-stretch"
         style={{ gap: `${gapSize}px` }}
       >
-        {nfts.map((nft, index) => (
-          <NFTCard
-            nft={nft}
-            contract={nft.contract}
-            imagesOnly={imagesOnly}
-            imageSize={imageSize}
-            key={`${nft.contract}-${nft.identifier}-${index}`}
-          />
-        ))}
+        {nfts.map((nft, index) => {
+          const collection = localCharacterCollection(nft.contract);
+          const companionIds = collection
+            ? companionIdsByCollection[collection]
+            : [];
+          return (
+            <NFTCard
+              nft={nft}
+              contract={nft.contract}
+              imagesOnly={imagesOnly}
+              imageSize={imageSize}
+              companionIds={companionIds}
+              key={`${nft.contract}-${nft.identifier}-${index}`}
+            />
+          );
+        })}
       </div>
     </div>
   );
@@ -49,6 +84,10 @@ const CollectionGrid = ({
 
 export const NFTGrid = ({ nfts }: NFTGridProps) => {
   const { enabledCollections, viewMode, showCollectionTitles } = useGallery();
+  const companionIdsByCollection = useMemo(
+    () => (nfts ? loadedCompanionIdsByCollection(nfts) : emptyCompanionIds()),
+    [nfts],
+  );
 
   if (!nfts) {
     return (
@@ -102,11 +141,15 @@ export const NFTGrid = ({ nfts }: NFTGridProps) => {
                 key={name}
                 nfts={nfts}
                 title={showCollectionTitles ? name : undefined}
+                companionIdsByCollection={companionIdsByCollection}
               />
             ))}
           </>
         ) : (
-          <CollectionGrid nfts={collections.flatMap((c) => c.nfts ?? [])} />
+          <CollectionGrid
+            nfts={collections.flatMap((c) => c.nfts ?? [])}
+            companionIdsByCollection={companionIdsByCollection}
+          />
         )}
       </div>
     </div>

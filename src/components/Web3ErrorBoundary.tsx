@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { AlertTriangle, RefreshCw, Wallet } from "lucide-react";
 import { logger } from "@/lib/logger";
 
@@ -22,6 +23,8 @@ export default class Web3ErrorBoundary extends Component<Props, State> {
   };
 
   public static getDerivedStateFromError(error: Error): State {
+    unstable_rethrow(error);
+
     // Categorize Web3 errors
     let errorType: State["errorType"] = "generic";
 

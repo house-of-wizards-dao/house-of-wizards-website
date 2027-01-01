@@ -12,6 +12,7 @@ type NFTCardProps = {
   contract: string;
   imagesOnly?: boolean;
   imageSize?: number;
+  companionIds?: string[];
 };
 
 const NFTImageOnly = ({
@@ -53,6 +54,7 @@ export const NFTCard = ({
   nft,
   imagesOnly = false,
   imageSize = 200,
+  companionIds = [],
 }: NFTCardProps) => {
   const [open, setOpen] = useState(false);
   const label = nft.name || `NFT #${nft.identifier}`;
@@ -86,7 +88,11 @@ export const NFTCard = ({
         {content}
       </button>
       {open && (
-        <GalleryCharacterOverlay nft={nft} onClose={() => setOpen(false)} />
+        <GalleryCharacterOverlay
+          nft={nft}
+          companionIds={companionIds}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

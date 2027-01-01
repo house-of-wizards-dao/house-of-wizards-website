@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import type { Components, UrlTransform } from "react-markdown";
 import { useMemo } from "react";
@@ -9,6 +10,9 @@ import { useAccount } from "wagmi";
 import type { CharacterPageData } from "@/types/character";
 import { TraitRarityChip } from "@/components/characters/TraitRarityChip";
 import { getCharacterImageUrl } from "@/lib/character-image";
+import { localCharacterCollection } from "@/lib/local-character-contract";
+import { posterPageHref } from "@/lib/poster/companions";
+
 type NFT = {
   identifier: string;
   collection: string;
@@ -106,6 +110,10 @@ export default function CharacterBackpackClient({
 }: CharacterPageData) {
   const loreCollectionPath = getLoreCollectionPath(collectionName);
   const characterImageUrl = getCharacterImageUrl(collectionName, tokenId);
+  const posterCollection = localCharacterCollection(contract);
+  const posterHref = posterCollection
+    ? posterPageHref(posterCollection, tokenId, [])
+    : null;
   const loreUrl = loreCollectionPath
     ? `https://forgottenrunes.com/lore/${loreCollectionPath}/${tokenId}`
     : null;
@@ -180,6 +188,16 @@ export default function CharacterBackpackClient({
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-4">{characterName}</h1>
+      {posterHref && (
+        <p className="mb-4">
+          <Link
+            href={posterHref}
+            className="text-sm text-blue-400 hover:text-blue-300"
+          >
+            Make poster
+          </Link>
+        </p>
+      )}
       {(characterImageUrl ||
         characterTraits.length > 0 ||
         characterAffinity) && (
