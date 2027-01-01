@@ -2,14 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId } from "react";
+import { useEffect, useId, useMemo } from "react";
 import { TraitRarityChip } from "@/components/characters/TraitRarityChip";
 import { getLocalCharacterImageUrl } from "@/lib/character-image";
 import { localCharacterCollection } from "@/lib/local-character-contract";
+import {
+  chooseGalleryCompanionIds,
+  posterPageHref,
+} from "@/lib/poster/companions";
 import type { LocalGalleryNFT } from "@/types/gallery";
 
 type GalleryCharacterOverlayProps = {
   nft: LocalGalleryNFT;
+  companionIds?: string[];
   onClose: () => void;
 };
 
@@ -17,6 +22,7 @@ const formatAttunement = (attunement: number) => `${attunement}%`;
 
 export const GalleryCharacterOverlay = ({
   nft,
+  companionIds = [],
   onClose,
 }: GalleryCharacterOverlayProps) => {
   const titleId = useId();
@@ -26,6 +32,15 @@ export const GalleryCharacterOverlay = ({
     ? getLocalCharacterImageUrl(collection, nft.identifier)
     : nft.image_url;
   const title = nft.name || `#${nft.identifier}`;
+  const posterHref = useMemo(() => {
+    if (!collection) return null;
+    const chosen = chooseGalleryCompanionIds({
+      tokenId: nft.identifier,
+      walletIds: companionIds,
+      random: Math.random,
+    });
+    return posterPageHref(collection, nft.identifier, chosen);
+  }, [collection, companionIds, nft.identifier]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -97,6 +112,14 @@ export const GalleryCharacterOverlay = ({
                 >
                   View character
                 </Link>
+                {posterHref && (
+                  <Link
+                    href={posterHref}
+                    className="text-brand-500 hover:text-white"
+                  >
+                    Make poster
+                  </Link>
+                )}
                 <a
                   href={nft.opensea_url}
                   target="_blank"
