@@ -1,6 +1,6 @@
 import type { LocalNftCollection } from "@/types/nft-metadata";
 
-export const POSTER_COMPANION_COUNT = 24;
+export const POSTER_COMPANION_COUNT = 26;
 
 const tokenIdPattern = /^(0|[1-9]\d*)$/;
 

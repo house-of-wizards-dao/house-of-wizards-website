@@ -41,8 +41,8 @@ export const POSTER_FEATURED_SIZE = Math.trunc(
   Math.min(POSTER_WIDTH * 0.55, POSTER_HEIGHT / 2),
 );
 export const POSTER_COMPANION_SIZE = Math.trunc(POSTER_FEATURED_SIZE / 3.8);
-export const POSTER_X_PADDING = 60;
-export const POSTER_Y_PADDING = 120;
+export const POSTER_X_PADDING = 55;
+export const POSTER_Y_PADDING = 112;
 
 const featuredSize = POSTER_FEATURED_SIZE;
 const companionSize = POSTER_COMPANION_SIZE;
@@ -58,11 +58,11 @@ export const posterCompanionSlots = () => {
   const slots: { x: number; y: number; size: number }[] = [];
   const ySpacing =
     Math.trunc(
-      (POSTER_HEIGHT - 2 * yPadding - 8 * companionSize) / 7,
+      (POSTER_HEIGHT - 2 * yPadding - 9 * companionSize) / 8,
     ) + companionSize;
   let rowY = yPadding;
-  for (let row = 0; row < 8; row += 1) {
-    if (row === 0 || row === 7) {
+  for (let row = 0; row < 9; row += 1) {
+    if (row === 0 || row === 8) {
       const xSpacing =
         Math.trunc(
           (POSTER_WIDTH - 2 * xPadding - 6 * companionSize) / 5,

@@ -11,3 +11,12 @@ export const localCharacterCollection = (
   contract: string,
 ): LocalNftCollection | null =>
   localCharacterContracts[contract.toLowerCase()] ?? null;
+
+const localCollectionContracts: Record<LocalNftCollection, string> = {
+  wizards: frwcAddresses.wizards,
+  warriors: frwcAddresses.warriors,
+  souls: frwcAddresses.souls,
+};
+
+export const localCharacterContract = (collection: LocalNftCollection) =>
+  localCollectionContracts[collection];

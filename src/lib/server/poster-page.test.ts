@@ -12,7 +12,7 @@ it("loads wizard traits and completes companions", () => {
   expect(data?.collection).toBe("wizards");
   expect(data?.tokenId).toBe("0");
   expect(data?.labels.length).toBeGreaterThan(0);
-  expect(data?.companionIds).toHaveLength(24);
+  expect(data?.companionIds).toHaveLength(26);
   expect(data?.companionIds.slice(0, 2)).toEqual(["1", "2"]);
   expect(data?.companionIds).not.toContain("0");
 });

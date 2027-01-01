@@ -1,5 +1,8 @@
 import { frwcAddresses } from "@/config/addresses";
-import { localCharacterCollection } from "./local-character-contract";
+import {
+  localCharacterCollection,
+  localCharacterContract,
+} from "./local-character-contract";
 
 it("maps local character contracts in any letter case", () => {
   expect(localCharacterCollection(frwcAddresses.wizards)).toBe("wizards");
@@ -8,4 +11,10 @@ it("maps local character contracts in any letter case", () => {
   );
   expect(localCharacterCollection(frwcAddresses.souls)).toBe("souls");
   expect(localCharacterCollection(frwcAddresses.beasts)).toBeNull();
+});
+
+it("maps a poster collection back to its character contract", () => {
+  expect(localCharacterContract("wizards")).toBe(frwcAddresses.wizards);
+  expect(localCharacterContract("warriors")).toBe(frwcAddresses.warriors);
+  expect(localCharacterContract("souls")).toBe(frwcAddresses.souls);
 });

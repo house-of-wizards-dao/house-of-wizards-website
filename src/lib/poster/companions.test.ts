@@ -12,7 +12,7 @@ it("reads a comma-separated companion query", () => {
   expect(parseCompanionQuery(undefined)).toEqual([]);
 });
 
-it("keeps supplied ids, drops the featured token, and fills to 24", () => {
+it("keeps supplied ids, drops the featured token, and fills to 26", () => {
   const ids = completeCompanionIds({
     tokenId: "0",
     supplied: ["0", "1", "1", "9"],
@@ -20,13 +20,13 @@ it("keeps supplied ids, drops the featured token, and fills to 24", () => {
     random: () => 0,
   });
 
-  expect(ids).toHaveLength(24);
+  expect(ids).toHaveLength(26);
   expect(ids[0]).toBe("1");
   expect(ids).not.toContain("0");
-  expect(new Set(ids).size).toBe(24);
+  expect(new Set(ids).size).toBe(26);
 });
 
-it("chooses at most 24 wallet companions and skips the featured token", () => {
+it("chooses at most 26 wallet companions and skips the featured token", () => {
   const walletIds = ["7", ...Array.from({ length: 30 }, (_, index) => String(index))];
   const chosen = chooseGalleryCompanionIds({
     tokenId: "7",
@@ -34,7 +34,7 @@ it("chooses at most 24 wallet companions and skips the featured token", () => {
     random: () => 0,
   });
 
-  expect(chosen).toHaveLength(24);
+  expect(chosen).toHaveLength(26);
   expect(chosen).not.toContain("7");
 });
 

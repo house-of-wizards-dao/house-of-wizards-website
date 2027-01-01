@@ -1,8 +1,8 @@
 import { posterCompanionSlots, posterTraitPosition } from "@/lib/poster/layout";
 import { renderCharacterPoster } from "./render-poster";
 
-it("places 24 companion slots", () => {
-  expect(posterCompanionSlots()).toHaveLength(24);
+it("places 26 companion slots", () => {
+  expect(posterCompanionSlots()).toHaveLength(26);
 });
 
 it("places wizard and warrior trait labels", () => {

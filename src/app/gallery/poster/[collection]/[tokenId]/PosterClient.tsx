@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { renderCharacterPoster } from "@/components/gallery/poster/render-poster";
+import { localCharacterContract } from "@/lib/local-character-contract";
 import { posterPageHref } from "@/lib/poster/companions";
 import {
   POSTER_HEIGHT,
@@ -91,24 +93,83 @@ export const PosterClient = ({ data, fontFamily }: PosterClientProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawKey, router]);
 
+  const characterHref = `/characters/${localCharacterContract(data.collection)}/${data.tokenId}`;
+  const posterHref = posterPageHref(
+    data.collection,
+    data.tokenId,
+    data.companionIds,
+  );
+
+  const copyPosterLink = async () => {
+    await navigator.clipboard.writeText(
+      new URL(posterHref, window.location.origin).href,
+    );
+  };
+
+  const shuffleCompanions = () => {
+    router.replace(posterPageHref(data.collection, data.tokenId, []), {
+      scroll: false,
+    });
+    router.refresh();
+  };
+
+  const chrome = (
+    <div className="flex flex-wrap items-center justify-center gap-4">
+      <Link href={characterHref} className="underline">
+        Back to character
+      </Link>
+      {shownView.kind === "ready" && (
+        <>
+          <a
+            href={shownView.src}
+            download={`${data.collection}-${data.tokenId}-poster.png`}
+            className="underline"
+          >
+            Download poster
+          </a>
+          <button
+            type="button"
+            onClick={() => void copyPosterLink()}
+            className="underline"
+          >
+            Copy link
+          </button>
+          <button
+            type="button"
+            onClick={shuffleCompanions}
+            className="underline"
+          >
+            Shuffle
+          </button>
+        </>
+      )}
+    </div>
+  );
+
   if (shownView.kind === "drawing") {
     return (
-      <p role="status" className="px-4 py-8 text-center">
-        Making your poster…
-      </p>
+      <div className="flex flex-col items-center gap-4 px-4 pb-8 pt-0">
+        <p role="status" className="text-center">
+          Making your poster…
+        </p>
+        {chrome}
+      </div>
     );
   }
 
   if (shownView.kind === "failed") {
     return (
-      <p role="alert" className="px-4 py-8 text-center">
-        The poster could not be drawn.
-      </p>
+      <div className="flex flex-col items-center gap-4 px-4 pb-8 pt-0">
+        <p role="alert" className="text-center">
+          The poster could not be drawn.
+        </p>
+        {chrome}
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 px-4 py-8">
+    <div className="flex flex-col items-center gap-4 px-4 pb-8 pt-0">
       {/* Blob URLs are local canvas output, so a plain img is the right fit. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -118,13 +179,7 @@ export const PosterClient = ({ data, fontFamily }: PosterClientProps) => {
         height={POSTER_HEIGHT}
         className="h-auto max-h-[80vh] w-auto max-w-full"
       />
-      <a
-        href={shownView.src}
-        download={`${data.collection}-${data.tokenId}-poster.png`}
-        className="underline"
-      >
-        Download poster
-      </a>
+      {chrome}
     </div>
   );
 };
